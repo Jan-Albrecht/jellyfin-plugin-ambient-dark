@@ -5,7 +5,7 @@ interface from it, the logo included. The theme arrives together with the page, 
 never flashes up first. Ambient Dark also brings an avatar gallery for profile pictures and a few extras for the
 web interface.
 
-[Picture Ambient Dark home page with the logo, Glow library tiles and recently added movies]
+![Ambient Dark home page with the logo, Glow library tiles and recently added movies](docs/images/home.png)
 
 ## Features
 
@@ -27,11 +27,11 @@ web interface.
 
 | Slim tiles for "My Media (small)" | Detail page |
 |---|---|
-| [Picture Slim library tiles for My Media (small)] | [Picture Detail page of the film Sintel] |
+| ![Slim library tiles for My Media (small)](docs/images/my-media-small.png) | ![Detail page of the film Sintel](docs/images/detail-page.png) |
 | **Sign-in page** | **Avatar picker** |
-| [Picture Sign-in page] | [Picture Choose avatar dialog with the starter pictures] |
+| ![Sign-in page](docs/images/sign-in.png) | ![Choose avatar dialog with the starter pictures](docs/images/avatar-picker.png) |
 
-[Picture The same page with four accent colours: the default purple, green, pink and orange]
+![The same page with four accent colours: the default purple, blue, green and pink](docs/images/accent-colours.png)
 
 <sub>One setting, four looks: the default accent `#8080FF` (top left) and three others. The logo, the lines and the
 tiles follow it, like every other colour of the theme.</sub>
@@ -73,7 +73,7 @@ and the permissions the folder needs.
 
 **Dashboard → Plugins → Ambient Dark → Settings.** After saving, reload the browser with Ctrl+Shift+R.
 
-[Picture Ambient Dark settings page with the status box and the Branding section]
+![Ambient Dark settings page with the status box and the Branding section](docs/images/settings.png)
 
 | Section | What it does |
 |---|---|

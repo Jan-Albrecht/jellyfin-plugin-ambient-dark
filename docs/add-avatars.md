@@ -3,7 +3,7 @@
 Admins put pictures into the gallery; users pick one as their profile picture. The picked picture becomes a
 normal Jellyfin profile picture, so every Jellyfin app shows it, native apps included.
 
-[Picture The Choose avatar dialog with the starter pictures in the group "Basic"]
+![The Choose avatar dialog with the starter pictures in the group "Basic"](images/avatar-picker.png)
 
 ## Switching it on
 
@@ -20,7 +20,7 @@ Save the settings after changing them.
 
 Drop picture files onto the box in the **Avatar gallery** section, or click the box to choose files.
 
-[Picture The Avatar gallery section on the settings page with the upload box and the starter pictures]
+![The Avatar gallery section on the settings page with the upload box and the starter pictures](images/avatar-gallery-settings.png)
 
 - PNG, JPEG or WebP. Ambient Dark checks the file's content, not just its name.
 - At most 1 MB per file.
@@ -63,7 +63,7 @@ picture into the user's profile.
 2. Click **Choose avatar**.
 3. Click a picture. It becomes the profile picture right away.
 
-[Picture Profile page with the Choose avatar button]
+![Profile page with the Choose avatar button](images/profile-page.png)
 
 The button only appears on the user's own profile. To set another user's picture, an admin uses
 Jellyfin's own **Add Image** on that user's profile; admins can always upload.

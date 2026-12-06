@@ -13,7 +13,7 @@ Ambient Dark needs Jellyfin 12.1 or newer. There are two ways to install it:
    - Repository Name: `Ambient Dark`
    - Repository URL: `https://raw.githubusercontent.com/Jan-Albrecht/jellyfin-plugin-ambient-dark/main/manifest.json`
 
-   [Picture The New Repository dialog with the name Ambient Dark and the repository address]
+   ![The New Repository dialog with the name Ambient Dark and the repository address](images/new-repository.png)
 
 3. Go back to **Plugins**, choose **Available** and open **Ambient Dark**.
 4. Click **Install** and confirm.
@@ -99,7 +99,7 @@ lists only the installed version.
 
 Open **Dashboard → Plugins → Ambient Dark → Settings**. The status box at the top shows whether everything works:
 
-[Picture Status box on the Ambient Dark settings page]
+![Status box on the Ambient Dark settings page](images/status-box.png)
 
 | Line | Good | If not |
 |---|---|---|
