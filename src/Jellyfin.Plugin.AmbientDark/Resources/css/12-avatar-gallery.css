@@ -1,0 +1,88 @@
+/* =====================================================================
+   AVATAR GALLERY (Ambient Dark script, EnableAvatarGallery)
+   "Choose avatar" button on the profile page and the picker dialog:
+   glass panel with a glowing accent top edge, grid of round avatars.
+   ===================================================================== */
+.ambientdark-avatar-button { margin-top: .6em !important; }
+
+.ambientdark-avatar-backdrop {
+  position: fixed; inset: 0; z-index: 1200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  background: rgba(0,0,0,.6);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.ambientdark-avatar-dialog {
+  position: relative;
+  width: 100%; max-width: 640px; max-height: 85vh; overflow: auto;
+  padding: 22px 22px 18px;
+  background: rgba(var(--t-panel-rgb),.95);
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(var(--t-accent-rgb),.18);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,.75), 0 0 24px -10px rgba(var(--t-accent-rgb),.35);
+  color: var(--t-text, #F4F4F5);
+}
+.ambientdark-avatar-dialog::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1.5px; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--t-accent-bright-rgb),1) 18%, rgba(var(--t-accent-rgb),.55) 55%, transparent 100%);
+  box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.6);
+}
+.ambientdark-avatar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.ambientdark-avatar-title {
+  margin: 0; font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 1.3em; font-weight: 700; letter-spacing: -.02em;
+}
+.ambientdark-avatar-close {
+  width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04);
+  color: var(--t-text, #F4F4F5); font-size: 1.2em; line-height: 1;
+}
+.ambientdark-avatar-close:hover { border-color: rgba(var(--t-accent-rgb),.5); color: var(--t-accent); }
+
+.ambientdark-avatar-grid {
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+/* groups (file name prefix, e.g. cars-…): small accent heading with a fading line */
+.ambientdark-avatar-group + .ambientdark-avatar-group { margin-top: 20px; }
+.ambientdark-avatar-group-title {
+  display: flex; align-items: center; gap: 12px;
+  margin: 0 0 10px; color: var(--t-accent);
+  font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: .78em; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.ambientdark-avatar-group-title::after {
+  content: ""; flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(var(--t-accent-rgb),.35), transparent);
+}
+.ambientdark-avatar-item {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 8px 4px; border: 0; border-radius: 14px; cursor: pointer;
+  background: transparent; color: var(--t-muted, #A0A0AB); font: inherit; font-size: .85em; font-weight: 600;
+  transition: background .15s ease, color .15s ease;
+}
+.ambientdark-avatar-item img {
+  width: 80px; height: 80px; border-radius: 50%; object-fit: cover;
+  background: var(--t-surface-2, #1F2024);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.14);
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+.ambientdark-avatar-item:hover, .ambientdark-avatar-item:focus-visible { background: rgba(var(--t-accent-rgb),.07); color: #FFFFFF; outline: none; }
+.ambientdark-avatar-item:hover img, .ambientdark-avatar-item:focus-visible img {
+  box-shadow: 0 0 0 3px var(--t-accent), 0 0 14px rgba(var(--t-accent-rgb),.5);
+  transform: translateY(-2px);
+}
+.ambientdark-avatar-item[disabled] { opacity: .5; cursor: progress; }
+.ambientdark-avatar-message { margin: 8px 0 0; color: var(--t-muted, #A0A0AB); text-align: center; }
+
+/* top-bar avatar right after choosing: Jellyfin only shows the new picture after the next page load */
+.MuiAvatar-root.ambientdark-avatar-override { background-size: cover !important; background-position: center !important; }
+.MuiAvatar-root.ambientdark-avatar-override > * { visibility: hidden; }
+/* ...and right after deleting: the default person icon (MUI's fallback) instead of the old picture */
+.MuiAvatar-root.ambientdark-avatar-cleared > * { visibility: hidden; }
+.MuiAvatar-root.ambientdark-avatar-cleared::before {
+  content: ""; position: absolute; inset: 12.5%; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ambientdark-avatar-message.ambientdark-error { color: #FF8A80; }

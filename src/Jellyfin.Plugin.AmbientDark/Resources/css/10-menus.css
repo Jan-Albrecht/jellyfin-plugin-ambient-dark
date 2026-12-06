@@ -1,0 +1,132 @@
+/* =====================================================================
+   DROP-DOWN MENUS (Shows ▾ view menu, More, user menu …)
+   Glass panel with a glowing accent top edge, roomy items, a glowing marker on
+   the current one. Delete this section to undo.
+   ===================================================================== */
+.MuiMenu-paper,
+.MuiPopover-paper {
+  min-width: 220px;
+  margin-top: 8px;
+  padding: 6px 0 !important;
+  background: rgba(var(--t-panel-rgb),.93) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(var(--t-accent-rgb),.18) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.4), 0 0 24px -10px rgba(var(--t-accent-rgb),.35) !important;
+  overflow: hidden !important;
+}
+/* glowing accent edge along the top, same style as the header line */
+.MuiMenu-paper::before,
+.MuiPopover-paper::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1.5px; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--t-accent-bright-rgb),1) 18%, rgba(var(--t-accent-rgb),.55) 55%, transparent 100%);
+  box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.6);
+}
+.MuiMenu-list { padding: 4px 0 !important; }
+
+.MuiMenu-list .MuiMenuItem-root {
+  position: relative;
+  min-height: 0 !important;
+  margin: 2px 8px !important;
+  padding: 10px 14px 10px 18px !important;
+  border-radius: 10px !important;
+  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif !important;
+  font-size: .95rem !important; font-weight: 500 !important;
+  color: rgba(255,255,255,.78) !important;
+  background: transparent !important;
+  transition: background .15s ease, color .15s ease, padding .15s ease;
+}
+.MuiMenu-list .MuiMenuItem-root:hover,
+.MuiMenu-list .MuiMenuItem-root.Mui-focusVisible {
+  color: #fff !important;
+  background: rgba(var(--t-accent-rgb),.07) !important;
+  padding-left: 22px !important;
+}
+/* current item: accent text, soft accent wash, glowing bar on the left */
+.MuiMenu-list .MuiMenuItem-root.Mui-selected,
+.MuiMenu-list .MuiMenuItem-root.Mui-selected:hover {
+  color: var(--t-accent) !important;
+  font-weight: 600 !important;
+  background: linear-gradient(90deg, rgba(var(--t-accent-rgb),.16), rgba(var(--t-accent-rgb),.03) 85%) !important;
+}
+.MuiMenu-list .MuiMenuItem-root::before {
+  content: ""; position: absolute; left: 7px; top: 50%; width: 3px; height: 0; border-radius: 3px;
+  background: var(--t-accent); box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.8);
+  transform: translateY(-50%); transition: height .18s ease;
+}
+.MuiMenu-list .MuiMenuItem-root.Mui-selected::before { height: 18px; }
+.MuiMenu-list .MuiMenuItem-root .MuiListItemIcon-root { color: inherit !important; min-width: 32px !important; }
+.MuiMenu-list .MuiDivider-root { margin: 6px 14px !important; border-color: rgba(255,255,255,.07) !important; }
+
+/* the "Shows ▾" title button: accent arrow in a small round chip */
+.MuiButton-root[aria-controls="library-view-menu"] .MuiButton-endIcon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; margin-left: 10px !important; border-radius: 50%;
+  background: rgba(var(--t-accent-rgb),.1); border: 1px solid rgba(var(--t-accent-rgb),.3);
+  color: var(--t-accent) !important;
+  transition: background .15s ease;
+}
+.MuiButton-root[aria-controls="library-view-menu"]:hover .MuiButton-endIcon { background: rgba(var(--t-accent-rgb),.2); }
+.MuiButton-root[aria-controls="library-view-menu"]:hover { background: transparent !important; }
+
+/* --- the older pop-up menus (⋮ on movies/shows, card ⋮, sort & play menus): same design --- */
+.actionSheet.actionsheet-not-fullscreen {
+  min-width: 240px;
+  background: rgba(var(--t-panel-rgb),.93) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(var(--t-accent-rgb),.18) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.4), 0 0 24px -10px rgba(var(--t-accent-rgb),.35) !important;
+  overflow: hidden !important;
+}
+.actionSheet.actionsheet-not-fullscreen::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1.5px; z-index: 2; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--t-accent-bright-rgb),1) 18%, rgba(var(--t-accent-rgb),.55) 55%, transparent 100%);
+  box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.6);
+}
+.actionSheet .actionSheetContent { padding: 8px 0 !important; }
+.actionSheet .actionSheetTitle { font-size: .8rem !important; font-weight: 700 !important; letter-spacing: .08em; text-transform: uppercase; color: var(--t-muted) !important; margin: .4em 22px .5em !important; }
+
+.actionSheet .actionSheetMenuItem {
+  position: relative;
+  margin: 2px 8px !important;
+  width: auto !important; align-self: stretch;
+  min-height: 0 !important;
+  padding: 0 10px 0 12px !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: rgba(255,255,255,.78) !important;
+  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif !important;
+  font-size: .95rem !important; font-weight: 500 !important;
+  transition: background .15s ease, color .15s ease, padding .15s ease;
+}
+.actionSheet .actionsheetListItemBody { padding: 9px 4px 9px 2px !important; }
+.actionSheet .actionsheetMenuItemIcon {
+  font-size: 1.2em !important; width: 1.2em; margin-right: 12px !important;
+  color: rgba(255,255,255,.5) !important; background: none !important;
+  transition: color .15s ease;
+}
+.actionSheet .actionSheetMenuItem:hover,
+.actionSheet .actionSheetMenuItem:focus-visible {
+  color: #fff !important;
+  background: rgba(var(--t-accent-rgb),.07) !important;
+  padding-left: 16px !important;
+}
+.actionSheet .actionSheetMenuItem:hover .actionsheetMenuItemIcon { color: var(--t-accent) !important; }
+/* the ticked option in sort / choice menus: accent with the glowing bar */
+.actionSheet .actionSheetMenuItem:has(.actionsheetMenuItemIcon.check:not([style*="hidden"])) {
+  color: var(--t-accent) !important; font-weight: 600 !important;
+  background: linear-gradient(90deg, rgba(var(--t-accent-rgb),.16), rgba(var(--t-accent-rgb),.03) 85%) !important;
+}
+.actionSheet .actionsheetMenuItemIcon.check { color: var(--t-accent) !important; }
+.actionSheet .actionSheetMenuItem::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 0; border-radius: 3px;
+  background: var(--t-accent); box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.8);
+  transform: translateY(-50%); transition: height .18s ease;
+}
+.actionSheet .actionSheetMenuItem:has(.actionsheetMenuItemIcon.check:not([style*="hidden"]))::before { height: 18px; }
+.actionSheet .actionsheetDivider { height: 1px !important; margin: 6px 14px !important; background: rgba(255,255,255,.07) !important; }
+.actionSheet .actionSheetItemAsideText { color: var(--t-muted) !important; }
+.actionSheet .buttons .btnCloseActionSheet { border-radius: 999px !important; }

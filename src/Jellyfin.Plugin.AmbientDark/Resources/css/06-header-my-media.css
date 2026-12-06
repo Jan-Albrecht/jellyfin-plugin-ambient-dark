@@ -1,0 +1,185 @@
+/* =====================================================================
+   HEADER + MY MEDIA
+   Taller top bar with everything centred, accent icons, glow line,
+   and accent-framed library tiles. Delete this section to undo.
+   ===================================================================== */
+
+/* --- top bar: 72px tall, items vertically centred --- */
+.MuiAppBar-root {
+  background-color: rgba(10,11,13,.94) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='72' viewBox='0 0 900 72' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='0'/%3E%3Cstop offset='.14' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.55'/%3E%3Cstop offset='.32' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.62' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_BRIGHT}}' stop-opacity='1'/%3E%3Cstop offset='.86' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cfilter id='w' x='-5%25' y='-80%25' width='110%25' height='260%25'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3Cfilter id='m' x='-5%25' y='-80%25' width='110%25' height='260%25'%3E%3CfeGaussianBlur stdDeviation='1.6'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M0 72 C160 72 260 70 360 52 S520 14 640 16 S780 34 900 24' fill='none' stroke='url(%23g)' stroke-width='9' stroke-opacity='.4' filter='url(%23w)'/%3E%3Cpath d='M0 72 C160 72 260 70 360 52 S520 14 640 16 S780 34 900 24' fill='none' stroke='url(%23g)' stroke-width='3.5' stroke-opacity='.75' filter='url(%23m)'/%3E%3Cpath d='M0 72 C160 72 260 70 360 52 S520 14 640 16 S780 34 900 24' fill='none' stroke='url(%23g)' stroke-width='1.5'/%3E%3Cpath d='M0 72 C160 72 260 70 360 52 S520 14 640 16 S780 34 900 24' fill='none' stroke='url(%23g)' stroke-opacity='.5' stroke-width='.6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 280px bottom !important;
+  background-size: 30% 100% !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+/* accent line along the bottom edge: crisp core (::after) + glow that follows it (::before) */
+.MuiAppBar-root::after,
+.MuiAppBar-root::before {
+  content: ""; position: absolute; left: 0; right: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--t-accent-rgb),.0) 1.5%, rgba(var(--t-accent-bright-rgb),1) 4%, rgba(var(--t-accent-bright-rgb),1) 12%, rgba(var(--t-accent-rgb),.5) 24%, rgba(var(--t-accent-rgb),.3) 40%, rgba(var(--t-accent-rgb),.3) 60%, rgba(var(--t-accent-rgb),.3) 80%, transparent 100%);
+}
+.MuiAppBar-root::after { bottom: -1px; height: 1.5px; }
+.MuiAppBar-root::before { bottom: -4px; height: 7px; filter: blur(4px); opacity: .85; }
+.MuiAppBar-root > .MuiToolbar-root {
+  min-height: 72px !important;
+  align-items: center !important;
+  column-gap: 6px;
+}
+.MuiAppBar-root > .MuiToolbar-root .MuiStack-root { align-items: center; }
+
+/* library buttons in the bar */
+.MuiAppBar-root .MuiButton-root {
+  min-height: 42px; padding: 6px 12px !important;
+  border-radius: 999px !important;
+  color: var(--t-text) !important;
+  font-size: .9rem !important; font-weight: 600 !important;
+}
+.MuiAppBar-root .MuiButton-root:hover { background: rgba(var(--t-accent-rgb),.08) !important; }
+.MuiAppBar-root .MuiButton-startIcon { color: var(--t-text) !important; }
+
+/* main menu (Favorites, Movies, Shows …): plain text links, no icons, no pills */
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:not(:first-child) {
+  position: relative;
+  min-height: 40px; padding: 6px 11px !important; min-width: 0 !important;
+  background: transparent !important; border-radius: 0 !important;
+  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif !important;
+  font-size: 1rem !important; font-weight: 500 !important; letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: rgba(255,255,255,.86) !important;
+  transition: color .15s ease;
+}
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:not(:first-child) .MuiButton-startIcon { display: none !important; }
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:not(:first-child):hover,
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:not(:first-child):focus-visible { color: var(--t-accent) !important; background: transparent !important; }
+/* current page: accent text with a small glowing underline */
+.MuiAppBar-root .MuiStack-root > .MuiButton-root.MuiButton-textPrimary { color: var(--t-accent) !important; }
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:not(:first-child)::after {
+  content: ""; position: absolute; left: 11px; right: 11px; bottom: 2px; height: 2px; border-radius: 2px;
+  background: var(--t-accent); box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.7);
+  transform: scaleX(0); transition: transform .2s ease;
+}
+.MuiAppBar-root .MuiStack-root > .MuiButton-root.MuiButton-textPrimary::after { transform: scaleX(1); }
+/* hover = accent text only; the underline marks the current page */
+
+/* filled buttons in the bar (Play All, Shuffle on library pages): accent, text + icons in the text colour on the accent */
+.MuiAppBar-root .MuiButton-contained,
+.MuiAppBar-root .MuiButton-contained:hover {
+  background: var(--t-accent) !important;
+  color: var(--t-accent-ink) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 12px -2px rgba(var(--t-accent-rgb),.55) !important;
+}
+.MuiAppBar-root .MuiButton-contained:hover { filter: brightness(1.08); }
+.MuiAppBar-root .MuiButton-contained .MuiButton-startIcon,
+.MuiAppBar-root .MuiButton-contained .MuiSvgIcon-root { color: var(--t-accent-ink) !important; }
+.MuiAppBar-root .MuiButton-contained.Mui-disabled { background: rgba(var(--t-accent-rgb),.25) !important; color: rgba(var(--t-accent-ink-rgb),.6) !important; box-shadow: none !important; }
+
+/* space between the accent line and the page (Jellyfin's spacer sits right under the bar) */
+.MuiAppBar-root + div[aria-hidden="true"] { margin-bottom: 18px !important; }
+/* server name + logo: bigger, the logo in the accent */
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child {
+  font-family: 'Space Grotesk', 'Inter', sans-serif !important; font-size: 1.1rem !important; font-weight: 700 !important;
+  margin-right: 14px !important;
+}
+/* Jellyfin's icon in the accent (section 7 hides it when the Ambient Dark logo is on). A filter can't turn an
+   image into any given colour, but a shadow can: the icon moves up out of sight, and its shadow, a copy
+   of its shape in the accent, lands where the icon was. */
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child img {
+  max-height: 1.45em !important; max-width: 1.45em !important;
+  transform: translateY(-100vh);
+  filter: drop-shadow(0 100vh 0 var(--t-accent)) drop-shadow(0 0 6px rgba(var(--t-accent-rgb),.55));
+}
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child,
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child:hover { background: transparent !important; }
+
+/* right-side icons + avatar */
+.MuiAppBar-root .MuiIconButton-root { width: 44px; height: 44px; color: var(--t-text) !important; }
+.MuiAppBar-root .MuiAvatar-root {
+  width: 40px !important; height: 40px !important;
+  background-color: var(--t-accent) !important; color: var(--t-accent-ink) !important;
+  box-shadow: 0 0 14px -2px rgba(var(--t-accent-rgb),.6);
+}
+
+/* --- section titles with an accent bar --- */
+.sectionTitle-cards, .sectionTitle {
+  display: flex; align-items: center; gap: .55em;
+  font-family: 'Space Grotesk', 'Inter', sans-serif !important; font-weight: 700 !important;
+}
+.sectionTitle-cards::before {
+  content: ""; flex: 0 0 auto; width: 4px; height: 1.05em; border-radius: 4px;
+  background: var(--t-accent); box-shadow: 0 0 10px rgba(var(--t-accent-rgb),.6);
+}
+
+/* --- scroll arrows in small accent boxes ---
+   Jellyfin pins the arrows to the section's top-right corner, so they sit
+   level with the title; the title gets a little room underneath so the
+   cards (and their hover lift) never run into the arrows. */
+.emby-scrollbuttons { gap: 6px; padding-top: .3em !important; min-height: 0 !important; align-items: flex-start !important; }
+.emby-scroller-container > .sectionTitle-cards,
+.verticalSection > .sectionTitle-cards { padding-bottom: .75em !important; }
+.emby-scrollbuttons-button {
+  width: 30px; height: 30px; margin: 0 !important; padding: 0 !important;
+  display: flex !important; align-items: center; justify-content: center;
+  border-radius: 10px !important; border: 1px solid rgba(var(--t-accent-rgb),.3) !important;
+  background: rgba(var(--t-accent-rgb),.06) !important; color: var(--t-accent) !important;
+}
+.emby-scrollbuttons-button:disabled { opacity: .35; }
+.emby-scrollbuttons-button:hover:not(:disabled) { background: rgba(var(--t-accent-rgb),.16) !important; }
+
+
+/* --- library toolbar (Shows ▾ … Play All, Shuffle, filter, sort, view): more room --- */
+.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root {
+  min-height: 60px !important;
+  padding-top: 4px !important; padding-bottom: 12px !important;
+}
+.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root .MuiStack-root { align-items: center; }
+/* space between the play group and the filter/sort/view group */
+.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root .MuiStack-root > * + * { margin-left: 22px !important; }
+/* buttons inside each group: separate pills/circles instead of joined together */
+.MuiAppBar-root .MuiButtonGroup-root { gap: 10px; box-shadow: none !important; background: none !important; border: 0 !important; }
+.MuiAppBar-root .MuiButtonGroup-root .MuiButtonGroup-grouped {
+  margin: 0 !important; border-radius: 999px !important; border: 0 !important;
+}
+.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root .MuiButton-contained {
+  min-height: 38px !important; padding: 6px 18px !important;
+}
+.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root .MuiButton-contained:not(:has(.MuiButton-startIcon)) {
+  min-width: 44px !important; padding: 6px 12px !important;
+}
+.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root .MuiButtonGroup-root:not(.MuiButtonGroup-contained) .MuiButtonGroup-grouped {
+  min-width: 40px !important; width: 40px; height: 40px; min-height: 40px !important; padding: 0 !important;
+  border: 1px solid rgba(255,255,255,.08) !important; background: rgba(255,255,255,.03) !important;
+}
+.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root .MuiButtonGroup-root:not(.MuiButtonGroup-contained) .MuiButtonGroup-grouped:hover {
+  border-color: rgba(var(--t-accent-rgb),.4) !important; background: rgba(var(--t-accent-rgb),.08) !important; color: var(--t-accent) !important;
+}
+/* the "1-100 of 284" chip a little more air */
+.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root .MuiChip-root { margin-left: 8px; }
+
+/* --- while a movie or episode is playing: no accent line, glow or wave at the top --- */
+body:has(#videoOsdPage:not(.hide)) .MuiAppBar-root,
+body:has(.videoPlayerContainer) .MuiAppBar-root,
+html.transparentDocument .MuiAppBar-root {
+  background-image: none !important;
+  background-color: transparent !important;
+}
+body:has(#videoOsdPage:not(.hide)) .MuiAppBar-root::before,
+body:has(#videoOsdPage:not(.hide)) .MuiAppBar-root::after,
+body:has(.videoPlayerContainer) .MuiAppBar-root::before,
+body:has(.videoPlayerContainer) .MuiAppBar-root::after,
+html.transparentDocument .MuiAppBar-root::before,
+html.transparentDocument .MuiAppBar-root::after { display: none !important; }
+/* player header: Jellyfin's own soft dark fade, no glass band, no line */
+.skinHeader.osdHeader,
+.skinHeader-withBackground.osdHeader {
+  background: linear-gradient(180deg, rgba(16,16,16,.75) 0%, rgba(16,16,16,0) 100%) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border-bottom: 0 !important; box-shadow: none !important;
+}
+/* no extra space under the (hidden) top bar on the player page */
+body:has(#videoOsdPage:not(.hide)) .MuiAppBar-root + div[aria-hidden="true"],
+body:has(.videoPlayerContainer) .MuiAppBar-root + div[aria-hidden="true"],
+html.transparentDocument .MuiAppBar-root + div[aria-hidden="true"] { margin-bottom: 0 !important; }
+.osdHeader::before, .osdHeader::after { display: none !important; }

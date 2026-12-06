@@ -1,0 +1,57 @@
+/* --- "My Media (small)" home section: slim glow tiles -----------------
+   Same look as the big library tiles, as a slim bar: dark panel, thin
+   accent frame, a soft accent glow at the right end, Jellyfin's library
+   icon in a small tinted box and the name in white Outfit.
+   Delete from here to "end of small glow tiles" to undo. */
+.homeLibraryButtonContainer .homeLibraryButton.raised,
+.homeLibraryButtonContainer .homeLibraryButton {
+  position: relative !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  min-height: 56px;
+  padding: 0 16px !important;
+  display: flex !important; align-items: center !important; justify-content: flex-start !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(var(--t-accent-light-rgb),.45) !important;
+  background-color: var(--t-tile-base) !important;
+  background-image: radial-gradient(60% 160% at 100% 50%, rgba(var(--t-accent-rgb),.33) 0%, transparent 70%) !important;
+  box-shadow: none !important;
+  transition: box-shadow .25s ease, border-color .25s ease, transform .25s ease !important;
+}
+/* Jellyfin's icon for the library type, centred in a small tinted box */
+.homeLibraryButtonContainer .homeLibraryButton .homeLibraryIcon {
+  flex: none;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  box-sizing: border-box;
+  width: 32px !important; height: 32px !important;
+  margin: 0 14px 0 0 !important; padding: 0 !important;
+  border-radius: 8px;
+  background: rgba(var(--t-accent-rgb),.2);
+  color: var(--t-accent-pale) !important;
+  font-size: 18px !important; line-height: 1;
+  filter: none;
+}
+/* the name: one line, cut with "…" when too long. The vertical padding keeps
+   descenders (g, y) clear of the clip. */
+.homeLibraryButtonContainer .homeLibraryButton .homeLibraryText {
+  position: relative; z-index: 1;
+  min-width: 0;
+  padding: .1em 0 !important;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: #FFFFFF !important;
+  font-family: 'Outfit', 'Inter', sans-serif !important;
+  font-weight: 700 !important; font-style: normal; text-transform: none;
+  font-size: 21px !important; letter-spacing: .2px; line-height: 1.1;
+  text-shadow: none;
+}
+.homeLibraryButtonContainer .homeLibraryButton:hover,
+.homeLibraryButtonContainer .homeLibraryButton:focus-visible {
+  border-color: var(--t-accent-light) !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 0 9px rgba(var(--t-accent-rgb),.55), 0 0 25px rgba(var(--t-accent-rgb),.23) !important;
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .homeLibraryButtonContainer .homeLibraryButton:hover { transform: none !important; }
+}
+/* end of small glow tiles */

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Ambient Dark</title>
+</head>
+<body>
+    <div id="ambientDarkConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
+         data-require="emby-input,emby-button,emby-checkbox,emby-textarea" data-controller="__plugin/AmbientDarkConfigJs">
+        <style>
+            #ambientDarkConfigPage .ambientdark-status { display: grid; grid-template-columns: max-content 1fr; gap: .5em 1.2em; margin: 0 0 1em; }
+            #ambientDarkConfigPage .ambientdark-status dt { opacity: .7; }
+            #ambientDarkConfigPage .ambientdark-status dd { margin: 0; }
+            #ambientDarkConfigPage .ambientdark-status a, #ambientDarkConfigPage .ambientdark-status a:visited { color: var(--jf-palette-primary-main); }
+            #ambientDarkConfigPage .ambientdark-accent-row { display: flex; align-items: center; gap: 1em; }
+            #ambientDarkConfigPage .ambientdark-dropzone { display: block; padding: 1.4em; border: 2px dashed rgba(255,255,255,.2); border-radius: 12px; text-align: center; cursor: pointer; }
+            #ambientDarkConfigPage .ambientdark-dropzone.ambientdark-dragover { border-color: var(--jf-palette-primary-main); background: rgb(var(--jf-palette-primary-mainChannel) / .06); }
+            #ambientDarkConfigPage .ambientdark-dropzone input { display: none; }
+            #ambientDarkConfigPage .ambientdark-admin-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; margin: 1em 0; }
+            #ambientDarkConfigPage .ambientdark-admin-avatar-group-title { margin: 1.2em 0 0; font-size: .8em; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+            #ambientDarkConfigPage .ambientdark-admin-avatar { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.04); cursor: grab; }
+            #ambientDarkConfigPage .ambientdark-admin-avatar.ambientdark-dragging { opacity: .4; }
+            #ambientDarkConfigPage .ambientdark-admin-avatar img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,.06); }
+            #ambientDarkConfigPage .ambientdark-admin-avatar span { font-size: .85em; text-align: center; overflow-wrap: anywhere; }
+            #ambientDarkConfigPage .ambientdark-admin-avatar-delete { border: 0; background: none; color: #ff8a80; cursor: pointer; font: inherit; font-size: .85em; }
+        </style>
+        <div data-role="content">
+            <div class="content-primary">
+                <form id="ambientDarkConfigForm">
+                    <div class="verticalSection">
+                        <h2 class="sectionTitle">Ambient Dark</h2>
+                        <p>Ambient Dark theme without flash, avatar gallery and web extras. Reload the browser (Ctrl/Cmd + Shift + R) after saving to see changes.</p>
+                    </div>
+
+                    <div class="verticalSection">
+                        <h3 class="sectionTitle">Status</h3>
+                        <dl class="ambientdark-status">
+                            <dt>Flash fix</dt><dd id="ambientDarkStatusFlashFix">…</dd>
+                            <dt>Client script</dt><dd id="ambientDarkStatusScript">…</dd>
+                            <dt>Plugin version</dt><dd id="ambientDarkStatusVersion">…</dd>
+                            <dt>Theme file</dt><dd><a id="ambientDarkThemeLink" target="_blank" rel="noopener">AmbientDark/theme.css</a></dd>
+                            <dt>Repository</dt><dd id="ambientDarkStatusRepository">…</dd>
+                        </dl>
+                        <p id="ambientDarkStatusReason" class="fieldDescription"></p>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="InjectIntoIndexHtml">
+                                <span>Load the theme from index.html (no flash)</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Off: the theme is loaded via Branding → Custom CSS instead; the default theme shows briefly and the extras below don't run.</div>
+                        </div>
+                    </div>
+
+                    <div class="verticalSection">
+                        <h3 class="sectionTitle">Branding</h3>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="EnableLogo">
+                                <span>Show the Ambient Dark logo and name in the top bar</span>
+                            </label>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ambientDarkBrandFirst">Name, first part (white)</label>
+                            <input is="emby-input" type="text" id="ambientDarkBrandFirst" data-config="BrandFirst" maxlength="30">
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ambientDarkBrandSecond">Name, second part (accent colour)</label>
+                            <input is="emby-input" type="text" id="ambientDarkBrandSecond" data-config="BrandSecond" maxlength="30">
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel" for="ambientDarkAccent">Accent colour</label>
+                            <div class="ambientdark-accent-row">
+                                <input type="color" id="ambientDarkAccent" data-config="AccentColor">
+                                <button is="emby-button" type="button" id="ambientDarkAccentReset" class="raised emby-button">Reset to default</button>
+                            </div>
+                            <div class="fieldDescription">Recolours the whole theme: the accent, its lighter and darker shades, the tiles and the logo. Text on the accent turns white when the colour is dark. "Reset to default" sets the default #8080FF again; save to apply it.</div>
+                        </div>
+                    </div>
+
+                    <div class="verticalSection">
+                        <h3 class="sectionTitle">Look</h3>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="EnableLoginLayout">
+                                <span>Sign-in page: user picker above the card</span>
+                            </label>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="EnableLibraryTiles">
+                                <span>Library tiles: Glow cards</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">A library with its own picture (Dashboard → Libraries → ⋮ → Edit images) keeps it and only gets the frame. Reload the page after changing a picture.</div>
+                        </div>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="EnableSmallTiles">
+                                <span>"My Media (small)": slim glow tiles</span>
+                            </label>
+                        </div>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="EnableAmbientGlow">
+                                <span>Ambient background glow in the accent colour</span>
+                            </label>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="HideExtraDetailButtons">
+                                <span>Detail pages: hide Download, Instant Mix, Shuffle and Cancel recording</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">They stay available in the ⋮ menu.</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="HideTrailerButton">
+                                <span>Detail pages: hide the Trailer button</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">The ⋮ menu has no trailer entry; local trailers stay in the "Trailers" section.</div>
+                        </div>
+                    </div>
+
+                    <div class="verticalSection">
+                        <h3 class="sectionTitle">Avatar gallery</h3>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="EnableAvatarGallery">
+                                <span>Users can pick a gallery image as their profile picture</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Adds "Choose avatar" to the profile page. The picture then shows in all apps.</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="AllowOwnUploads">
+                                <span>Users may also upload their own picture (Jellyfin's "Add Image")</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Off: users can only pick gallery images. "Add Image" is hidden and the server refuses other pictures from non-admins. "Delete Image" stays.</div>
+                        </div>
+                        <label class="ambientdark-dropzone" id="ambientDarkDropzone">
+                            <input type="file" id="ambientDarkAvatarFiles" accept="image/png,image/jpeg,image/webp" multiple>
+                            <span>Drop PNG, JPEG or WebP images here, or click to choose. Max 1 MB each; square 512×512 works best.</span>
+                        </label>
+                        <div class="fieldDescription">Groups come from the file name: everything before the first "-" is the group, the rest is the caption. <code>cars-red_porsche.png</code> → group "Cars", caption "red porsche". Images without a "-" show under "Other".</div>
+                        <p id="ambientDarkAvatarMessage" class="fieldDescription"></p>
+                        <div id="ambientDarkAvatarGrid"></div>
+                        <div class="fieldDescription">Groups are sorted A–Z. Drag images to change their order within a group. Gallery changes are saved immediately.</div>
+                    </div>
+
+                    <div class="verticalSection">
+                        <h3 class="sectionTitle">Extras</h3>
+                        <p class="fieldDescription">These only affect the web interface and Jellyfin Desktop, not native TV apps.</p>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="EnableAlphaHighlight">
+                                <span>A–Z bar: highlight the letter of the title at the top while scrolling</span>
+                            </label>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="AlphaClickJumps">
+                                <span>A–Z bar: clicking a letter jumps to it instead of filtering</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Works best together with "No pagination".</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" data-config="ForceNoPagination">
+                                <span>No pagination: show all items on one page for every user</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Set in each browser at sign-in; the setting lives in the browser, not on the server.</div>
+                        </div>
+                    </div>
+
+                    <div class="verticalSection">
+                        <h3 class="sectionTitle">Extra CSS</h3>
+                        <div class="inputContainer">
+                            <textarea is="emby-textarea" class="emby-textarea" id="ambientDarkExtraCss" data-config="ExtraCss" rows="8" spellcheck="false"></textarea>
+                            <div class="fieldDescription">Added after the theme, so it overrides it.</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

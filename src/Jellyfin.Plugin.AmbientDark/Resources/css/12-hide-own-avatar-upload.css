@@ -1,0 +1,5 @@
+/* AllowOwnUploads off: hide Jellyfin's own "Add Image" button and the invisible upload
+   field over the picture on the profile page. "Delete Image" stays: it only removes the
+   picture. The Ambient Dark script still hands gallery picks to the hidden field. */
+#userProfilePage #btnAddImage,
+#userProfilePage #uploadImage { display: none !important; }

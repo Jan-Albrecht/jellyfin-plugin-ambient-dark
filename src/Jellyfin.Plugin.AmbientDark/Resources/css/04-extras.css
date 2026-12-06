@@ -1,0 +1,18 @@
+/* ---------- extras: headings, tabs, badges, avatars ---------- */
+.sectionTitle, .sectionTitle-cards, .pageTitle, .itemDetailPage .itemName, #loginPage h1, .dialog h1, .formDialogHeaderTitle {
+  font-family: 'Space Grotesk', 'Inter', sans-serif !important; letter-spacing: -0.02em;
+}
+/* tabs sit in one rounded track */
+.headerTabs .emby-tabs-slider { background: var(--t-surface-2); border-radius: 999px; padding: 4px; }
+.headerTabs .emby-tab-button { margin: 0 !important; }
+/* played/selected badges in the accent */
+.playedIndicator, .countIndicator { box-shadow: 0 0 0 3px var(--t-bg); }
+/* round avatars */
+.headerUserButton, .headerUserButtonRound, .userImage { border-radius: 50% !important; }
+/* subtle accent dot on the active drawer item */
+.navMenuOption-selected { position: relative; }
+.navMenuOption-selected::before { content: ""; position: absolute; left: -6px; top: 50%; width: 4px; height: 18px; margin-top: -9px; border-radius: 4px; background: var(--t-accent); }
+
+.MuiAppBar-root .MuiTypography-root, .MuiTypography-h1, .MuiTypography-h2, .MuiTypography-h3 { font-family: 'Space Grotesk', 'Inter', sans-serif !important; }
+.MuiListItemButton-root.Mui-selected { position: relative; }
+.MuiListItemButton-root.Mui-selected::before { content: ""; position: absolute; left: -6px; top: 50%; width: 4px; height: 18px; margin-top: -9px; border-radius: 4px; background: var(--t-accent); }

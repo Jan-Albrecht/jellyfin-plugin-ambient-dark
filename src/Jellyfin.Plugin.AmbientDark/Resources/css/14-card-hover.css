@@ -1,0 +1,17 @@
+/* --- hovering a card: its title (and the line under it) takes the accent too ---
+   Jellyfin puts the title lines either straight into the card box or into a
+   .cardFooter, so both are covered. Kept at the very end on purpose. */
+.card .cardBox > .cardText, .card .cardBox > .cardText *,
+.card .cardFooter > .cardText, .card .cardFooter > .cardText * { transition: color .2s ease; }
+html body .card:hover .cardBox > .cardText,
+html body .card:hover .cardBox > .cardText *,
+html body .card:hover .cardFooter > .cardText,
+html body .card:hover .cardFooter > .cardText *,
+html body .card:focus-visible .cardBox > .cardText,
+html body .card:focus-visible .cardBox > .cardText *,
+html body .card:focus-visible .cardFooter > .cardText,
+html body .card:focus-visible .cardFooter > .cardText *,
+html body .card:focus-within .cardBox > .cardText,
+html body .card:focus-within .cardBox > .cardText *,
+html body .card:focus-within .cardFooter > .cardText,
+html body .card:focus-within .cardFooter > .cardText * { color: var(--t-accent) !important; }

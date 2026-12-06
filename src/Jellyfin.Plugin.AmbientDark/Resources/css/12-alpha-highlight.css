@@ -1,0 +1,18 @@
+/* =====================================================================
+   A–Z POSITION (Ambient Dark script, EnableAlphaHighlight)
+   The letter of the first title in view gets accent text and a small
+   glowing dot. The filled pill stays reserved for the active filter.
+   ===================================================================== */
+.alphaPicker-fixed-right .MuiToggleButton-root.ambientdark-current:not(.Mui-selected),
+.alphaPicker .alphaPickerButton.ambientdark-current:not(.alphaPickerButton-selected) {
+  position: relative;
+  color: var(--t-accent) !important;
+  font-weight: 800 !important;
+}
+.alphaPicker-fixed-right .MuiToggleButton-root.ambientdark-current:not(.Mui-selected)::after,
+.alphaPicker .alphaPickerButton.ambientdark-current:not(.alphaPickerButton-selected)::after {
+  content: ""; position: absolute; left: 3px; top: 50%;
+  width: 4px; height: 4px; margin-top: -2px; border-radius: 50%;
+  background: var(--t-accent); box-shadow: 0 0 6px rgba(var(--t-accent-rgb),.9);
+  pointer-events: none;
+}

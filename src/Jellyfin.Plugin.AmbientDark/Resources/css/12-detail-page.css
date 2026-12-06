@@ -1,0 +1,157 @@
+/* =====================================================================
+   DETAIL PAGE BUTTONS (play, trailer, watched, favorite, more …)
+   Separate round buttons with space between them; Play is the filled
+   accent one, "watched" and "favorite" take the accent when they're on.
+   Delete this section to undo.
+   ===================================================================== */
+.mainDetailButtons { gap: 12px; flex-wrap: wrap; }
+.mainDetailButtons .detailButton {
+  width: 48px; height: 48px; min-width: 0 !important;
+  margin: 0 !important; padding: 0 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  border-radius: 50% !important;
+  background: rgba(255,255,255,.04) !important;
+  border: 1px solid rgba(255,255,255,.1) !important;
+  color: var(--t-text) !important;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.mainDetailButtons .detailButton .detailButton-icon { font-size: 1.45em !important; }
+.mainDetailButtons .detailButton:hover {
+  background: rgba(var(--t-accent-rgb),.1) !important;
+  border-color: rgba(var(--t-accent-rgb),.5) !important;
+  color: var(--t-accent) !important;
+  transform: translateY(-2px);
+}
+/* Play / Resume: the main button, in the accent */
+.mainDetailButtons .btnPlay {
+  width: 56px; height: 56px;
+  background: var(--t-accent) !important; border-color: var(--t-accent) !important;
+  color: var(--t-accent-ink) !important;
+  box-shadow: 0 0 16px -3px rgba(var(--t-accent-rgb),.6);
+  margin-right: 6px !important;
+}
+.mainDetailButtons .btnPlay:hover { color: var(--t-accent-ink) !important; background: var(--t-accent-bright) !important; box-shadow: 0 0 22px -2px rgba(var(--t-accent-rgb),.75); }
+.mainDetailButtons .btnPlay .detailButton-icon { font-size: 1.75em !important; }
+/* watched + favorite when switched on */
+.mainDetailButtons .detailButton[data-played="true"],
+.mainDetailButtons .detailButton[data-isfavorite="true"] {
+  color: var(--t-accent) !important;
+  border-color: rgba(var(--t-accent-rgb),.45) !important;
+  background: rgba(var(--t-accent-rgb),.1) !important;
+}
+.mainDetailButtons .ratingbutton-icon-withrating,
+.mainDetailButtons .playstatebutton-icon-played { color: var(--t-accent) !important; }
+
+/* --- Version / Video / Audio / Subtitles picker on movie & episode pages --- */
+.trackSelections .selectContainer { align-items: center; margin: 0 0 .6em !important; position: relative; }
+.trackSelections .selectContainer .selectLabel { line-height: 1.2 !important; color: var(--t-muted) !important; font-weight: 500; }
+.trackSelections .selectContainer .detailTrackSelect {
+  height: auto !important;
+  padding: .5em 2.6em .5em .9em !important;
+  border-radius: 10px !important;
+  background: #18191c !important;   /* solid: the pop-up list takes this colour */
+  border: 1px solid rgba(255,255,255,.1) !important;
+  color: var(--t-text) !important;
+  font-size: .95em !important; line-height: 1.3 !important;
+  white-space: nowrap; text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.trackSelections .selectContainer .detailTrackSelect:hover:not([disabled]) {
+  border-color: rgba(var(--t-accent-rgb),.45) !important; background: var(--t-field-hover) !important;
+}
+.trackSelections .selectContainer .detailTrackSelect:focus { border-color: var(--t-accent) !important; }
+/* only one choice (e.g. Video): plain text, lined up with the text in the boxes */
+.trackSelections .selectContainer .detailTrackSelect[disabled] {
+  background: transparent !important; border-color: transparent !important; cursor: default; opacity: 1 !important;
+}
+.trackSelections .selectContainer .detailTrackSelect[disabled] + .selectArrowContainer { display: none !important; }
+/* arrow: in the accent, centred vertically */
+.trackSelections .selectContainer .selectArrowContainer {
+  top: 50% !important; transform: translateY(-50%); right: .8em !important; left: auto !important;
+  color: var(--t-accent) !important; line-height: 0;
+}
+.trackSelections .selectContainer .selectArrowContainer .selectArrow { margin: 0 !important; font-size: 1.3em !important; }
+.trackSelections .selectContainer .selectArrowContainer > div:not(.selectArrow) { display: none; }
+
+/* the open list of the Audio / Subtitles picker.
+   Older browsers / apps: dark list with the chosen line in the accent. */
+@supports not (appearance: base-select) {
+.trackSelections .detailTrackSelect option {
+  background-color: #18191c !important; color: #e6e6e6 !important; font-weight: 500;
+  border-radius: 0; margin: 0; padding: 6px 10px;
+}
+.trackSelections .detailTrackSelect option:checked { background-color: var(--t-selected-bg) !important; color: var(--t-accent) !important; }
+}
+
+/* Chrome / Edge 135+: same glass menu as the other drop-downs */
+@supports (appearance: base-select) {
+  .trackSelections .detailTrackSelect,
+  .trackSelections .detailTrackSelect::picker(select) { appearance: base-select; }
+  .trackSelections .detailTrackSelect::picker-icon { display: none; }
+  .trackSelections .detailTrackSelect::picker(select) {
+    margin-top: 6px;
+    padding: 6px 0;
+    background: rgba(var(--t-panel-rgb),.95);
+    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid rgba(var(--t-accent-rgb),.18);
+    border-top: 1.5px solid rgba(var(--t-accent-bright-rgb),.85);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px -12px rgba(0,0,0,.75), 0 0 24px -10px rgba(var(--t-accent-rgb),.35);
+    color: var(--t-text);
+  }
+  .trackSelections .detailTrackSelect option {
+    position: relative;
+    margin: 2px 8px; padding: 9px 14px 9px 18px;
+    border-radius: 10px;
+    background: transparent;
+    color: rgba(255,255,255,.8);
+    font-size: .95rem; font-weight: 500;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, padding .15s ease;
+  }
+  .trackSelections .detailTrackSelect option::checkmark { display: none; }
+  .trackSelections .detailTrackSelect option:hover,
+  .trackSelections .detailTrackSelect option:focus-visible {
+    background: rgba(var(--t-accent-rgb),.07); color: #fff; padding-left: 22px; outline: none;
+  }
+  .trackSelections .detailTrackSelect option:checked {
+    background: linear-gradient(90deg, rgba(var(--t-accent-rgb),.16), rgba(var(--t-accent-rgb),.03) 85%);
+    color: var(--t-accent); font-weight: 600;
+  }
+  .trackSelections .detailTrackSelect option:checked::before {
+    content: ""; position: absolute; left: 7px; top: 50%; width: 3px; height: 18px; border-radius: 3px;
+    transform: translateY(-50%); background: var(--t-accent); box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.8);
+  }
+}
+
+/* --- A–Z bar on library pages: slim glass pill, chosen letter in the accent --- */
+.alphaPicker-fixed-right .MuiPaper-root {
+  background: rgba(var(--t-panel-rgb),.78) !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(var(--t-accent-rgb),.16) !important;
+  border-radius: 999px !important;
+  padding: 6px 0 !important;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.7) !important;
+}
+.alphaPicker-fixed-right .MuiToggleButton-root {
+  min-width: 26px; width: auto !important; align-self: stretch; margin: 1px 4px !important;
+  border: 0 !important; border-radius: 999px !important;
+  color: var(--t-muted) !important;
+  font-weight: 600 !important; line-height: 1.35 !important;
+  background: transparent !important;
+  transition: color .15s ease, background .15s ease;
+}
+.alphaPicker-fixed-right .MuiToggleButton-root:hover { color: var(--t-accent) !important; background: rgba(var(--t-accent-rgb),.08) !important; }
+.alphaPicker-fixed-right .MuiToggleButton-root.Mui-selected,
+.alphaPicker-fixed-right .MuiToggleButton-root.Mui-selected:hover {
+  background: var(--t-accent) !important; color: var(--t-accent-ink) !important; font-weight: 800 !important;
+  box-shadow: 0 0 10px rgba(var(--t-accent-rgb),.6);
+}
+/* the older A–Z bar on classic pages */
+.alphaPicker .alphaPickerButton { color: var(--t-muted) !important; border-radius: 999px !important; background: transparent !important; font-weight: 600; }
+.alphaPicker .alphaPickerButton:hover { color: var(--t-accent) !important; background: rgba(var(--t-accent-rgb),.08) !important; }
+.alphaPicker .alphaPickerButton.alphaPickerButton-selected {
+  background: var(--t-accent) !important; color: var(--t-accent-ink) !important; font-weight: 800;
+  box-shadow: 0 0 10px rgba(var(--t-accent-rgb),.6);
+}

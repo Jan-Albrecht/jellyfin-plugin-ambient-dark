@@ -1,0 +1,55 @@
+/* =====================================================================
+   SIGN-IN LAYOUT: user picker on top, one combined card
+   Jellyfin normally hides the user picker while the password form is
+   open. This keeps it visible above the card, so clicking another user
+   just switches the name. The extra buttons sit inside the card's
+   bottom edge. Delete this section to go back to the standard layout.
+   ===================================================================== */
+#loginPage > div { display: flex; flex-direction: column; }
+
+/* user picker above the card */
+#loginPage .visualLoginForm { order: -1; width: 100%; max-width: 520px; margin: 0 auto 22px !important; text-align: center; }
+#loginPage .manualLoginForm:not(.hide) ~ .visualLoginForm.hide { display: block !important; }
+#loginPage .visualLoginForm h1 { font-weight: var(--t-heading-weight); letter-spacing: -0.02em; margin: 0 0 .7em !important; }
+#loginPage .manualLoginForm:not(.hide) ~ .visualLoginForm h1 { display: none; }
+#loginPage #divUsers { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+#loginPage #divUsers .card { width: 92px !important; margin: 0 !important; padding: 0; background: transparent; border: 0; color: var(--t-text); cursor: pointer; font: inherit; }
+#loginPage #divUsers .cardBox { margin: 0 !important; }
+#loginPage #divUsers .cardScalable,
+#loginPage #divUsers .cardContent,
+#loginPage #divUsers .cardImageContainer,
+#loginPage #divUsers .cardImage { border-radius: 50% !important; }
+#loginPage #divUsers .cardScalable { transform: none !important; box-shadow: 0 0 0 2px var(--t-border-hi) !important; transition: box-shadow .2s; }
+#loginPage #divUsers .card:hover .cardScalable,
+#loginPage #divUsers .card:focus-visible .cardScalable { box-shadow: 0 0 0 3px var(--t-accent) !important; }
+#loginPage #divUsers .cardText { font-size: .9em; font-weight: 600; text-align: center; padding-top: .55em !important; }
+
+/* the picker replaces "Cancel" */
+#loginPage .manualLoginForm .btnCancel { display: none !important; }
+
+/* card + extra buttons = one card */
+#loginPage .manualLoginForm:not(.hide) {
+  border-bottom: 0 !important;
+  border-radius: var(--t-radius) var(--t-radius) 0 0 !important;
+  padding-bottom: 1.4em !important;
+}
+#loginPage .manualLoginForm:not(.hide) ~ .readOnlyContent {
+  margin-top: 0 !important;
+  flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 4px;
+  background: var(--t-surface);
+  border: 1px solid var(--t-border-hi); border-top: 1px solid var(--t-border);
+  border-radius: 0 0 var(--t-radius) var(--t-radius);
+  padding: .7em .6em .9em;
+}
+#loginPage .manualLoginForm:not(.hide) ~ .readOnlyContent > .emby-button {
+  width: auto !important; flex: 0 0 auto;
+  background: transparent !important; border: 0 !important;
+  color: var(--t-muted) !important; font-weight: 600 !important; font-size: .84em; white-space: nowrap;
+  padding: .6em .65em !important; border-radius: var(--t-btn-radius) !important;
+}
+#loginPage .manualLoginForm:not(.hide) ~ .readOnlyContent > .emby-button:hover {
+  color: var(--t-text) !important; background: var(--t-hover) !important;
+}
+#loginPage .manualLoginForm:not(.hide) ~ .readOnlyContent .loginDisclaimerContainer {
+  flex-basis: 100%; margin-top: .5em; padding-top: .9em; border-top: 1px solid var(--t-border);
+}

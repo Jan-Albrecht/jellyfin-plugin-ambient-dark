@@ -1,0 +1,27 @@
+/* =====================================================================
+   AMBIENT DARK LOGO + NAME in the top-left corner
+   Replaces the Jellyfin icon with the Ambient Dark icon (built in, no hosting
+   needed) and shows "Ambient Dark" instead of the server name.
+   Delete this section to get the Jellyfin icon and server name back.
+   ===================================================================== */
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child {
+  display: inline-flex !important; align-items: center !important;
+  font-size: 0 !important;            /* hides the server name text */
+  gap: 0; padding-left: 4px !important;
+}
+/* the icon */
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child .MuiButton-startIcon {
+  order: 1;
+  width: 72px; height: 72px; margin: -15px 4px -15px -15px !important;   /* eclipse ≈ 40px, same as the profile icon */
+  background: url("{{AMBIENTDARK_ICON}}") center / contain no-repeat;
+}
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child .MuiButton-startIcon img { visibility: hidden !important; }
+/* the name: "Ambient" white + "Dark" in the accent */
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child::before,
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child::after {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 1.45rem; font-weight: 700; letter-spacing: -.01em; line-height: 1;
+  text-transform: none;
+}
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child::before { content: "{{AMBIENTDARK_BRAND_FIRST}}"; order: 2; color: #FFFFFF; }
+.MuiAppBar-root .MuiStack-root > .MuiButton-root:first-child::after  { content: "{{AMBIENTDARK_BRAND_SECOND}}";   order: 3; color: var(--t-accent); text-shadow: 0 0 12px rgba(var(--t-accent-rgb),.35); }

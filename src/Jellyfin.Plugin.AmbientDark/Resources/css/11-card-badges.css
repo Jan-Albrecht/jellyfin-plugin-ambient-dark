@@ -1,0 +1,19 @@
+/* =====================================================================
+   CARD BADGES: slim glass chip (unwatched count + watched check)
+   Delete this section to go back to the round accent badges.
+   ===================================================================== */
+.cardIndicators { top: .4em !important; right: .4em !important; }
+.cardIndicators .countIndicator,
+.cardIndicators .playedIndicator {
+  width: auto !important; min-width: 0 !important; height: auto !important;
+  padding: .22em .55em !important;
+  border-radius: 999px !important;
+  font-size: .78em !important; font-weight: 700 !important; line-height: 1.2 !important;
+  background: rgba(var(--t-badge-bg-rgb),.72) !important;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  color: var(--t-accent) !important;
+  border: 1px solid rgba(var(--t-accent-rgb),.45) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.45) !important;
+}
+.cardIndicators .playedIndicator .indicatorIcon { font-size: 1.15em !important; width: auto; height: auto; line-height: 1; }
+.cardIndicators .indicator + .indicator { margin-left: .3em !important; }

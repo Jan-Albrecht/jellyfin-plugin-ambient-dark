@@ -1,0 +1,122 @@
+import { JSDOM } from 'jsdom';
+
+export const SERVER = 'https://jellyfin.example/';
+
+/** jsdom has no layout: offsetParent and scrollIntoView are stubbed, timers run at once. */
+export function createWindow(bodyHtml, url = `${SERVER}web/#/home`) {
+    const { window: win } = new JSDOM(`<!DOCTYPE html><html><head></head><body>${bodyHtml}</body></html>`, { url });
+    Object.defineProperty(win.HTMLElement.prototype, 'offsetParent', {
+        get() {
+            return this.hidden ? null : this.parentNode;
+        },
+    });
+    win.HTMLElement.prototype.scrollIntoView = function scrollIntoView() {
+        this.dataset.scrolled = 'true';
+    };
+    win.requestAnimationFrame = (callback) => callback();
+    win.setTimeout = (callback) => callback();
+    installFastInterval(win);
+    win.clearTimeout = () => {};
+    // jsdom has no DataTransfer constructor (used to hand a file to an <input type="file">).
+    win.DataTransfer = class FakeDataTransfer {
+        constructor() {
+            const files = [];
+            this.items = { add: (file) => files.push(file) };
+            this.files = files;
+        }
+    };
+    win.URL.createObjectURL = () => 'blob:avatar';
+    win.URL.revokeObjectURL = () => {};
+    win.console.debug = () => {};
+    return win;
+}
+
+const MAX_INTERVAL_TICKS = 200;
+
+/** setInterval that ticks on every event-loop turn (like a real timer, never synchronously). */
+function installFastInterval(win) {
+    const active = new Set();
+    let nextId = 1;
+    win.setInterval = (callback) => {
+        const id = nextId++;
+        let ticks = 0;
+        const tick = () => {
+            if (active.has(id) && ticks < MAX_INTERVAL_TICKS) {
+                ticks += 1;
+                callback();
+                setImmediate(tick);
+            }
+        };
+        active.add(id);
+        setImmediate(tick);
+        return id;
+    };
+    win.clearInterval = (id) => active.delete(id);
+}
+
+/** Fake ApiClient; `jellyfinCalls` records Jellyfin's own picture upload and delete requests. */
+export function createApiClient(userId = 'u1') {
+    const jellyfinCalls = [];
+    return {
+        jellyfinCalls,
+        getUrl: (path) => SERVER + path,
+        accessToken: () => 'tok',
+        getCurrentUserId: () => userId,
+        uploadUserImage: async (id) => {
+            jellyfinCalls.push(`upload ${id}`);
+        },
+        deleteUserImage: async (id) => {
+            jellyfinCalls.push(`delete ${id}`);
+        },
+    };
+}
+
+/**
+ * Jellyfin 12.1's profile page (userprofile.tsx): a file put into #uploadImage goes to
+ * window.ApiClient.uploadUserImage, the Delete button to deleteUserImage; afterwards the page
+ * refreshes its cached user. jsdom's input.files has no setter, so it is made writable here.
+ */
+export function fakeJellyfinProfilePage(win, userId = 'u1') {
+    const input = win.document.querySelector('#uploadImage');
+    const page = { files: [], refreshed: 0, failed: 0 };
+    const refresh = () => {
+        page.refreshed += 1;
+    };
+    const fail = () => {
+        page.failed += 1;
+    };
+    Object.defineProperty(input, 'files', { value: null, writable: true });
+    input.addEventListener('change', () => {
+        page.files.push(input.files[0]);
+        win.ApiClient.uploadUserImage(userId, 'Primary', input.files[0]).then(refresh, fail);
+    });
+    win.document.querySelector('#btnDeleteImage').addEventListener('click', () => {
+        win.ApiClient.deleteUserImage(userId, 'Primary').then(refresh, fail);
+    });
+    return page;
+}
+
+/** Fake fetch: `routes` maps "METHOD path" to a JSON body, an Error (network) or a number (HTTP status). */
+export function createFetch(routes) {
+    const calls = [];
+    const fetch = async (url, init = {}) => {
+        const method = init.method ?? 'GET';
+        const key = `${method} ${String(url).replace(SERVER, '')}`;
+        calls.push({ key, init });
+        const route = routes[key];
+        if (route instanceof Error) {
+            throw route;
+        }
+        const status = typeof route === 'number' ? route : 200;
+        return {
+            ok: status < 400,
+            status,
+            json: async () => route,
+            text: async () => (status < 400 ? '' : `error ${status}`),
+            blob: async () => new Blob(['img'], { type: 'image/png' }),
+        };
+    };
+    return { fetch, calls };
+}
+
+export const flush = () => new Promise((resolve) => setImmediate(resolve));

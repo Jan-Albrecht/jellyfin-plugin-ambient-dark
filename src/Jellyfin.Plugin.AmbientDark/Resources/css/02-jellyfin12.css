@@ -1,0 +1,110 @@
+/* =====================================================================
+   1. JELLYFIN 12 COLOUR VARIABLES
+   Jellyfin 12 builds its colours from --jf-palette-* variables (MUI).
+   Setting them here recolours the new header, menus, settings pages,
+   buttons and the classic pages in one go.
+   ===================================================================== */
+:root, :root[data-theme], [data-theme] {
+  --jf-palette-primary-main: var(--t-accent) !important;
+  --jf-palette-primary-mainChannel: var(--t-accent-channel) !important;
+  --jf-palette-primary-dark: var(--t-accent-dark) !important;
+  --jf-palette-primary-darkChannel: var(--t-accent-dark-channel) !important;
+  --jf-palette-primary-light: var(--t-accent-bright) !important;
+  --jf-palette-primary-lightChannel: var(--t-accent-bright-channel) !important;
+  --jf-palette-primary-contrastText: var(--t-accent-ink) !important;
+  --jf-palette-primary-contrastTextChannel: var(--t-accent-ink-channel) !important;
+  --jf-palette-secondary-main: var(--t-accent) !important;
+  --jf-palette-secondary-mainChannel: var(--t-accent-channel) !important;
+  --jf-palette-secondary-contrastText: var(--t-accent-ink) !important;
+  --jf-palette-background-default: #0f1012 !important;
+  --jf-palette-background-defaultChannel: 15 16 18 !important;
+  --jf-palette-background-defaultImage: none !important;
+  --jf-palette-background-paper: #17181b !important;
+  --jf-palette-background-paperChannel: 23 24 27 !important;
+  --jf-palette-text-primary: #f4f4f5 !important;
+  --jf-palette-text-primaryChannel: 244 244 245 !important;
+  --jf-palette-text-secondary: rgba(255,255,255,.72) !important;
+  --jf-palette-divider: rgba(255,255,255,.14) !important;
+  --jf-palette-action-hover: rgba(255,255,255,.06) !important;
+  --jf-palette-action-focus: rgba(255,255,255,.14) !important;
+  --jf-palette-action-selectedOpacity: 0.16 !important;
+  --jf-palette-AppBar-defaultBg: #0f1012 !important;
+  --jf-palette-AppBar-transparentBg: rgba(15,16,18,.72) !important;
+  --jf-palette-AppBar-gradient: none !important;
+  --jf-palette-FilledInput-bg: #1f2024 !important;
+  --jf-palette-FilledInput-hoverBg: #2a2b30 !important;
+  --jf-palette-FilledInput-borderColor: rgba(255,255,255,.14) !important;
+  --jf-palette-Button-inheritContainedBg: #2a2b30 !important;
+  --jf-palette-Button-inheritContainedHoverBg: #2a2b30 !important;
+  --jf-palette-SnackbarContent-bg: #1f2024 !important;
+  --jf-palette-SnackbarContent-color: #f4f4f5 !important;
+  --jf-palette-starIcon-main: var(--t-accent) !important;
+  --jf-card-borderRadius: 16px !important;
+  --jf-shape-borderRadius: 12px !important;
+}
+
+/* =====================================================================
+   2. JELLYFIN 12 LAYOUT (header, side menu, menus, settings)
+   ===================================================================== */
+.MuiTypography-root, .MuiButtonBase-root, .MuiInputBase-root, .MuiFormLabel-root,
+.MuiListItemText-primary, .MuiListSubheader-root, .MuiMenuItem-root, .MuiTooltip-tooltip {
+  font-family: var(--t-font) !important;
+}
+.MuiTypography-h1, .MuiTypography-h2, .MuiTypography-h3 { font-weight: var(--t-heading-weight) !important; letter-spacing: -0.02em; }
+
+/* header bar: frosted glass (colour, picture and bottom line: section 6) */
+.MuiAppBar-root {
+  backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  color: var(--t-text) !important;
+}
+.MuiAppBar-root .MuiIconButton-root { border-radius: var(--t-btn-radius); }
+.MuiAppBar-root .MuiIconButton-root:hover { background: var(--t-hover) !important; }
+
+/* flat surfaces (no grey "elevation" tint) with soft corners */
+.MuiPaper-root { background-image: none !important; }
+.MuiDrawer-paper { background: var(--t-surface) !important; border-right: 1px solid var(--t-border) !important; }
+/* menus and pop-ups have their own frame in section 10 */
+.MuiDialog-paper, .MuiAccordion-root {
+  border: 1px solid var(--t-border-hi);
+  border-radius: var(--t-radius) !important;
+}
+.MuiDialog-paper { background: var(--t-surface) !important; }
+.MuiBackdrop-root:not(.MuiBackdrop-invisible) { background: rgba(0,0,0,.6) !important; backdrop-filter: blur(4px); }
+
+/* side menu + settings lists */
+.MuiListItemButton-root, .MuiMenuItem-root { border-radius: var(--t-radius-sm) !important; margin: 1px 8px; }
+.MuiListItemButton-root:hover, .MuiMenuItem-root:hover { background: var(--t-hover) !important; }
+.MuiListItemButton-root.Mui-selected, .MuiMenuItem-root.Mui-selected {
+  background: var(--t-accent-soft) !important;
+  color: var(--t-accent-text) !important;
+}
+.MuiListItemButton-root.Mui-selected .MuiListItemIcon-root { color: var(--t-accent-text) !important; }
+.MuiListSubheader-root { color: var(--t-muted) !important; text-transform: uppercase; font-size: .72rem !important; letter-spacing: .12em; font-weight: 700 !important; }
+.MuiDivider-root { border-color: var(--t-border) !important; }
+
+/* buttons */
+.MuiButton-root { border-radius: var(--t-btn-radius) !important; font-weight: 700 !important; text-transform: none !important; box-shadow: none !important; }
+.MuiButton-containedPrimary { background: var(--t-accent) !important; color: var(--t-accent-ink) !important; }
+.MuiButton-containedPrimary:hover { filter: brightness(1.08); }
+
+/* tabs (library toolbar) */
+.MuiTab-root { text-transform: none !important; font-weight: 600 !important; color: var(--t-muted) !important; border-radius: var(--t-btn-radius); min-height: 44px; }
+.MuiTab-root.Mui-selected { color: var(--t-text) !important; }
+.MuiTabs-indicator { background-color: var(--t-accent) !important; height: 3px !important; border-radius: 3px; }
+
+/* inputs, selects, checkboxes, switches */
+.MuiFilledInput-root {
+  border-radius: var(--t-radius-sm) !important;
+  background: var(--t-surface-2) !important;
+  border: 1px solid var(--t-border-hi);
+}
+.MuiFilledInput-root::before, .MuiFilledInput-root::after { display: none !important; }
+.MuiFilledInput-root.Mui-focused { border-color: var(--t-accent); box-shadow: 0 0 0 3px var(--t-accent-soft); }
+.MuiOutlinedInput-root { border-radius: var(--t-radius-sm) !important; }
+.MuiFormLabel-root.Mui-focused { color: var(--t-accent-text) !important; }
+.MuiCheckbox-root.Mui-checked, .MuiRadio-root.Mui-checked, .MuiSwitch-switchBase.Mui-checked { color: var(--t-accent) !important; }
+.MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track { background-color: var(--t-accent) !important; opacity: .6 !important; }
+
+/* tooltips & snackbars */
+.MuiTooltip-tooltip { background: var(--t-surface-3) !important; color: var(--t-text) !important; border-radius: 8px !important; }
+.MuiSnackbarContent-root, .MuiAlert-root { border-radius: var(--t-radius-sm) !important; }

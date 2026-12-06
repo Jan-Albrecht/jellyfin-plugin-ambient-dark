@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#202020"/><stop offset=".55" stop-color="#151515"/><stop offset="1" stop-color="#101010"/></radialGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="inside"><circle cx="256" cy="256" r="200"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g clip-path="url(#inside)">
+    <path d="M146 480 V420 C146 386 172 362 206 362 H306 C340 362 366 386 366 420 V480 Z" fill="#2B2B2B" stroke="#E2E2E2" stroke-width="8"/>
+    <circle cx="256" cy="410" r="16" fill="#E2E2E2"/>
+    <rect x="234" y="330" width="44" height="36" fill="#202020"/>
+    <line x1="256" y1="152" x2="256" y2="120" stroke="#E2E2E2" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="256" cy="108" r="15" fill="#E7E7E7" filter="url(#glow)"/>
+    <rect x="128" y="210" width="32" height="68" rx="10" fill="#E2E2E2"/>
+    <rect x="352" y="210" width="32" height="68" rx="10" fill="#E2E2E2"/>
+    <rect x="152" y="150" width="208" height="186" rx="44" fill="#2B2B2B" stroke="#E2E2E2" stroke-width="8"/>
+    <rect x="176" y="184" width="160" height="84" rx="36" fill="#111111"/>
+    <circle cx="218" cy="226" r="23" fill="#E2E2E2" filter="url(#glow)"/>
+    <circle cx="294" cy="226" r="23" fill="#E2E2E2" filter="url(#glow)"/>
+    <circle cx="226" cy="217" r="6" fill="#F8F8F8"/>
+    <circle cx="302" cy="217" r="6" fill="#F8F8F8"/>
+    <rect x="212" y="288" width="88" height="26" rx="13" fill="#111111"/>
+    <path d="M234 288 V314 M256 288 V314 M278 288 V314" stroke="#E2E2E2" stroke-width="4"/>
+  </g>
+  <circle cx="256" cy="256" r="206" fill="none" stroke="#E2E2E2" stroke-width="12" filter="url(#glow)"/>
+</svg>

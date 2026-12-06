@@ -1,0 +1,8 @@
+/* only the most needed buttons: Play/Resume, Play from start, Trailer, Watched, Favorite, ⋮
+   These four are hidden because the ⋮ menu already has them
+   (Download, Instant Mix, Shuffle, Cancel recording). */
+.mainDetailButtons .btnDownload,
+.mainDetailButtons .btnInstantMix,
+.mainDetailButtons .btnShuffle,
+.mainDetailButtons .btnCancelTimer,
+.mainDetailButtons .btnCancelSeriesTimer { display: none !important; }

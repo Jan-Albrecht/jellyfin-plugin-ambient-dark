@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#202020"/><stop offset=".55" stop-color="#151515"/><stop offset="1" stop-color="#101010"/></radialGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="inside"><circle cx="256" cy="256" r="200"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g clip-path="url(#inside)">
+    <path d="M136 480 C136 412 190 382 256 382 C322 382 376 412 376 480 Z" fill="#9D9D9D"/>
+    <path d="M256 386 C206 354 146 308 138 238 L146 114 L222 186 H290 L366 114 L374 238 C366 308 306 354 256 386 Z" fill="#E2E2E2" stroke="#E2E2E2" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M160 146 L166 214 L206 190 Z" fill="#111111" opacity=".3"/>
+    <path d="M352 146 L346 214 L306 190 Z" fill="#111111" opacity=".3"/>
+    <path d="M256 386 C226 364 182 326 164 278 C206 272 238 294 256 332 C274 294 306 272 348 278 C330 326 286 364 256 386 Z" fill="#F4F4F4"/>
+    <path d="M188 250 Q214 222 240 250 Q214 266 188 250 Z" fill="#111111"/>
+    <path d="M324 250 Q298 222 272 250 Q298 266 324 250 Z" fill="#111111"/>
+    <circle cx="220" cy="244" r="5" fill="#F4F4F4"/>
+    <circle cx="304" cy="244" r="5" fill="#F4F4F4"/>
+    <ellipse cx="256" cy="370" rx="17" ry="12" fill="#111111"/>
+  </g>
+  <circle cx="256" cy="256" r="206" fill="none" stroke="#E2E2E2" stroke-width="12" filter="url(#glow)"/>
+</svg>

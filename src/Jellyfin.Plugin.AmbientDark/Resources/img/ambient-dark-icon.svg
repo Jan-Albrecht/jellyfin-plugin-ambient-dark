@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512">
+  <title>Ambient Dark — Eclipse Play with Ambient Smoke</title>
+  <!-- Drawn in greys: the theme turns #B5B5B5 into the accent and every other grey into the accent shade
+       that is as much lighter or darker, so black and white stay (AccentPalette.TintGrey). -->
+  <defs>
+    <radialGradient id="surface" gradientUnits="userSpaceOnUse" cx="118" cy="228" r="270">
+      <stop offset="0" stop-color="#353535"/>
+      <stop offset=".24" stop-color="#1F1F1F"/>
+      <stop offset=".50" stop-color="#0D0D0D"/>
+      <stop offset=".83" stop-color="#080808"/>
+      <stop offset="1" stop-color="#0A0A0A"/>
+    </radialGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="110" y1="220" x2="342" y2="284">
+      <stop offset="0" stop-color="#FDFDFD"/>
+      <stop offset=".18" stop-color="#F4F4F4"/>
+      <stop offset=".46" stop-color="#D2D2D2"/>
+      <stop offset=".77" stop-color="#959595"/>
+      <stop offset="1" stop-color="#535353" stop-opacity=".35"/>
+    </linearGradient>
+    <linearGradient id="halo-color" gradientUnits="userSpaceOnUse" x1="116" y1="240" x2="336" y2="260">
+      <stop offset="0" stop-color="#B5B5B5"/>
+      <stop offset=".6" stop-color="#9C9C9C"/>
+      <stop offset="1" stop-color="#7F7F7F" stop-opacity=".12"/>
+    </linearGradient>
+    <filter id="wide-glow" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="27"/></filter>
+    <filter id="near-glow" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7.5"/></filter>
+    <filter id="edge-glow" x="-35%" y="-35%" width="170%" height="170%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.4"/></filter>
+    <path id="crescent" d="M 336.30,141.32 A 140,140 0 1 0 336.30,370.68 A 134,134 0 1 1 336.30,141.32 Z"/>
+    <linearGradient id="play-fill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F5F5F5"/>
+      <stop offset="1" stop-color="#CDCDCD"/>
+    </linearGradient>
+    <filter id="play-glow" x="-70%" y="-70%" width="240%" height="240%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8"/></filter>
+    <path id="play-shape" d="M 227,207 Q 222,204 222,210 L 222,302 Q 222,308 227,305 L 306,261 Q 314,256 306,251 Z"/>
+    <linearGradient id="smoke-color" gradientUnits="userSpaceOnUse" x1="32" y1="0" x2="480" y2="0">
+      <stop offset="0" stop-color="#868686" stop-opacity="0"/>
+      <stop offset=".17" stop-color="#9C9C9C" stop-opacity=".35"/>
+      <stop offset=".33" stop-color="#CCCCCC" stop-opacity=".7"/>
+      <stop offset=".55" stop-color="#8F8F8F" stop-opacity=".38"/>
+      <stop offset=".77" stop-color="#B0B0B0" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#787878" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="smoke-soft" x="-30%" y="-100%" width="160%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="smoke-detail" x="-30%" y="-100%" width="160%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.6"/></filter>
+    <filter id="smoke-fine" x="-30%" y="-100%" width="160%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.1"/></filter>
+  </defs>
+  <g id="outer-halo" fill="url(#halo-color)">
+    <use xlink:href="#crescent" filter="url(#wide-glow)" opacity=".78"/>
+    <use xlink:href="#crescent" filter="url(#near-glow)" opacity=".95"/>
+  </g>
+  <g id="background-smoke" fill="url(#smoke-color)">
+    <g filter="url(#smoke-soft)">
+      <path opacity=".8" d="M 26 320 C 69 294 83 331 115 320 S 153 276 187 299 S 235 355 281 331 S 348 278 382 299 S 448 330 486 294 C 458 348 406 322 379 318 S 324 357 280 354 S 221 333 186 319 S 141 357 103 343 S 58 315 26 320 Z"/>
+      <path opacity=".65" d="M 35 381 C 75 361 103 396 141 376 S 190 342 223 373 S 277 415 318 390 S 365 345 400 357 S 454 366 483 338 C 465 387 426 389 398 381 S 354 405 320 413 S 250 402 218 388 S 166 410 136 396 S 73 386 35 381 Z"/>
+    </g>
+    <g filter="url(#smoke-detail)">
+      <path opacity=".55" d="M 30 314 C 69 303 79 334 113 324 C 144 316 144 292 175 298 C 200 301 211 335 248 334 C 287 333 311 300 343 296 C 369 292 389 312 417 313 C 448 314 468 307 484 290 C 464 325 433 330 410 322 C 379 314 364 302 341 308 C 309 314 288 348 250 345 C 205 342 195 312 174 311 C 148 310 139 338 112 336 C 79 332 68 315 30 314 Z"/>
+    </g>
+  </g>
+  <circle id="eclipse" cx="256" cy="256" r="140" fill="url(#surface)"/>
+  <g id="illuminated-rim">
+    <use xlink:href="#crescent" fill="#C5C5C5" filter="url(#near-glow)" opacity=".65"/>
+    <use xlink:href="#crescent" fill="url(#rim)" filter="url(#edge-glow)" opacity=".95"/>
+    <use xlink:href="#crescent" fill="url(#rim)"/>
+  </g>
+  <g id="foreground-smoke" fill="url(#smoke-color)">
+    <g filter="url(#smoke-soft)">
+      <path opacity=".65" d="M 18 347 C 66 325 89 358 124 352 C 161 347 165 331 193 339 C 227 349 236 383 276 382 C 312 382 336 354 363 350 C 402 344 435 376 493 340 C 463 387 409 369 371 371 C 339 373 314 399 276 399 C 235 397 220 363 193 361 C 164 358 154 375 124 372 C 82 366 62 350 18 347 Z"/>
+    </g>
+    <g filter="url(#smoke-detail)">
+      <path opacity=".57" d="M 22 345 C 65 331 91 359 123 354 C 154 350 163 337 188 343 C 215 349 233 377 257 381 C 300 390 323 362 348 355 C 375 346 394 355 414 361 C 444 370 472 352 489 342 C 468 370 443 382 413 373 C 382 365 369 358 348 367 C 320 380 295 397 258 391 C 229 387 210 361 188 353 C 165 347 150 365 122 364 C 86 363 61 345 22 345 Z"/>
+      <path opacity=".4" d="M 40 395 C 86 385 97 403 128 392 C 157 381 177 370 197 379 C 225 391 243 416 273 412 C 309 409 321 394 346 389 C 382 383 401 401 458 383 C 419 409 384 396 352 398 C 326 400 306 422 273 423 C 235 422 220 400 195 388 C 175 379 153 400 129 401 C 92 403 80 392 40 395 Z"/>
+    </g>
+    <path filter="url(#smoke-fine)" opacity=".31" d="M 34 350 C 71 344 99 366 129 359 S 167 341 192 350 S 232 387 260 386 S 311 381 345 361 S 404 374 434 367 C 396 388 377 356 349 365 S 298 395 260 390 S 216 361 191 354 S 151 368 128 363 S 66 350 34 350 Z"/>
+  </g>
+  <g id="play-icon">
+    <use xlink:href="#play-shape" fill="#B3B3B3" opacity=".55" filter="url(#play-glow)"/>
+    <use xlink:href="#play-shape" fill="url(#play-fill)"/>
+  </g>
+</svg>

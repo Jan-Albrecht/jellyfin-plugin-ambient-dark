@@ -1,0 +1,173 @@
+/* =====================================================================
+   3. CLASSIC PAGES (posters, folders, movie page, player, login)
+   Jellyfin 12 still renders these with the classic class names.
+   ===================================================================== */
+
+/* ---------- Base ---------- */
+html, body, .dashboardDocument, .skinBody, .backgroundContainer { background-color: var(--t-bg) !important; }
+body, button, input, select, textarea, h1, h2, h3, h4, .emby-button { font-family: var(--t-font) !important; -webkit-font-smoothing: antialiased; }
+body { color: var(--t-text); }
+::selection { background: var(--t-accent); color: var(--t-accent-ink); }
+* { scrollbar-width: thin; scrollbar-color: var(--t-surface-3) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--t-surface-3); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+.backdropContainer .backdropImage { filter: var(--t-backdrop-filter); }
+.backgroundContainer.withBackdrop { background: linear-gradient(180deg, transparent 0%, var(--t-bg) 85%) !important; }
+
+/* ---------- Header ---------- */
+.skinHeader, .skinHeader.semiTransparent, .skinHeader-withBackground {
+  background: var(--t-glass) !important;
+  backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-bottom: 1px solid var(--t-border); box-shadow: none !important; color: var(--t-text);
+}
+.pageTitle { font-weight: var(--t-heading-weight); }
+.headerButton:hover { background: var(--t-hover) !important; border-radius: var(--t-btn-radius); }
+.emby-tab-button {
+  border-radius: var(--t-btn-radius) !important; padding: .55em 1.1em !important; margin: .35em .15em !important;
+  color: var(--t-muted) !important; font-weight: 600 !important; text-transform: none !important;
+  transition: background .2s, color .2s;
+}
+.emby-tab-button:hover { color: var(--t-text) !important; background: var(--t-hover); }
+.emby-tab-button-active, .emby-tab-button.emby-button-foreground { background: var(--t-tab-bg) !important; color: var(--t-tab-ink) !important; }
+.emby-tab-button-active::after { display: none; }
+
+/* ---------- Drawer ---------- */
+.mainDrawer, .mainDrawer-scrollContainer { background: var(--t-surface) !important; border-right: 1px solid var(--t-border); }
+.navMenuOption { border-radius: var(--t-radius-sm); margin: 2px 10px !important; font-weight: 600; color: var(--t-muted) !important; }
+.navMenuOption:hover { background: var(--t-hover) !important; color: var(--t-text) !important; }
+.navMenuOption-selected { background: var(--t-accent-soft) !important; color: var(--t-accent-text) !important; }
+.sidebarHeader { color: var(--t-muted) !important; text-transform: uppercase; font-size: .72em !important; letter-spacing: .12em; font-weight: 700; }
+
+/* ---------- Sections ---------- */
+.sectionTitle, .sectionTitle-cards { font-size: 1.3em !important; }
+
+/* ---------- Cards ---------- */
+.cardBox, .visualCardBox, .cardBox-bottompadded { background: transparent !important; border: 0 !important; margin: .55em !important; }
+.cardScalable, .cardImageContainer, .cardContent, .cardOverlayContainer { border-radius: var(--t-radius) !important; overflow: hidden; }
+.cardScalable { transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; box-shadow: 0 0 0 1px var(--t-border); }
+.card:hover .cardScalable, .card:focus .cardScalable { transform: var(--t-lift); box-shadow: var(--t-hover-shadow); }
+.cardImageContainer.defaultCardBackground { background-color: var(--t-surface-2) !important; color: var(--t-muted) !important; }
+.cardText { font-weight: 600; padding-top: .5em !important; color: var(--t-text); }
+.cardText-secondary, .cardText-secondary * { color: var(--t-muted) !important; font-weight: 500; }
+.cardOverlayContainer { background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.7)) !important; }
+.cardOverlayFab-primary, .cardOverlayButton-centered { background: var(--t-accent) !important; color: var(--t-accent-ink) !important; border-radius: 50% !important; }
+.itemProgressBar { height: 4px !important; border-radius: 4px; background: rgba(127,127,127,.35) !important; margin: 0 8px 8px; }
+.itemProgressBarForeground { background: var(--t-accent) !important; border-radius: 4px; }
+.countIndicator, .playedIndicator, .indicator { background: var(--t-accent) !important; color: var(--t-accent-ink) !important; font-weight: 800; }
+
+/* Folders (your genre folders) and collections get bold labels;
+   collections get a subtle "stacked" edge. Uses Jellyfin's data-type attribute. */
+.card[data-type="Folder"] .cardText-first, .card[data-type="CollectionFolder"] .cardText-first,
+.card[data-type="BoxSet"] .cardText-first { font-weight: 800; }
+.card[data-type="BoxSet"] .cardScalable {
+  box-shadow: 0 0 0 1px var(--t-border), 5px -5px 0 -1px var(--t-surface-3), 10px -10px 0 -2px var(--t-surface-2);
+  overflow: visible;
+}
+
+/* ---------- Buttons ---------- */
+.emby-button.raised, .raised, .button-submit, .btnPlay {
+  border-radius: var(--t-btn-radius) !important; font-weight: 700 !important; text-transform: none !important; transition: filter .2s, transform .15s;
+}
+.emby-button.raised { background: var(--t-surface-3) !important; color: var(--t-text) !important; }
+.button-submit, .emby-button.raised.button-submit, .btnPlay.raised { background: var(--t-accent) !important; color: var(--t-accent-ink) !important; }
+.emby-button.raised:hover, .button-submit:hover { filter: brightness(1.08); }
+.emby-button.raised:active { transform: scale(.97); }
+.detailButton { background: var(--t-hover) !important; border: 1px solid var(--t-border-hi); border-radius: var(--t-btn-radius) !important; }
+
+/* ---------- Detail page ---------- */
+.detailPagePrimaryContainer, .detailRibbon { background: linear-gradient(180deg, transparent, var(--t-bg) 70%) !important; }
+.itemDetailPage .itemName, .itemName.infoText { font-weight: var(--t-heading-weight) !important; letter-spacing: -0.03em; }
+.itemMiscInfo { color: var(--t-muted); font-weight: 600; }
+/* info row (year, runtime, rating …): plain text like the original; only the age rating outlined */
+.mediaInfoOfficialRating { border-radius: 4px !important; border: 1px solid rgba(255,255,255,.4) !important; padding: .05em .45em !important; }
+.itemOverview { line-height: 1.65; max-width: 70ch; }
+
+/* ---------- Lists, forms, dialogs ---------- */
+.listItem { border-radius: var(--t-radius-sm); }
+.listItem:hover { background: var(--t-hover); }
+.emby-input, .emby-select, .emby-select-withcolor, .emby-textarea {
+  background: var(--t-surface-2) !important; border: 1px solid var(--t-border-hi) !important;
+  border-radius: var(--t-radius-sm) !important; color: var(--t-text) !important;
+}
+.emby-input:focus, .emby-select:focus, .emby-textarea:focus { border-color: var(--t-accent) !important; box-shadow: 0 0 0 3px var(--t-accent-soft) !important; }
+.inputLabel, .selectLabel { color: var(--t-muted) !important; font-weight: 600; }
+.inputLabelFocused, .selectLabelFocused { color: var(--t-accent-text) !important; }
+.dialog, .formDialog, .actionSheet { background: var(--t-surface) !important; color: var(--t-text); border: 1px solid var(--t-border-hi); border-radius: var(--t-radius) !important; }
+.dialogBackdropOpened { background: rgba(0,0,0,.6) !important; backdrop-filter: blur(4px); }
+.formDialogHeader { background: transparent !important; border-bottom: 1px solid var(--t-border); }
+.actionSheetMenuItem:hover { background: var(--t-hover) !important; }
+
+/* ---------- Login ---------- */
+#loginPage, .loginPage { background: var(--t-bg) !important; }
+/* one column: card, buttons and disclaimer share the same width */
+#loginPage .manualLoginForm,
+#loginPage .readOnlyContent {
+  width: 100% !important; max-width: 420px !important; box-sizing: border-box;
+  margin-left: auto !important; margin-right: auto !important;
+}
+#loginPage .manualLoginForm {
+  background: var(--t-surface); border: 1px solid var(--t-border-hi);
+  border-radius: var(--t-radius); padding: 2em 2em 1.6em !important;
+}
+#loginPage .manualLoginForm .sectionTitle { margin: 0 0 .6em !important; font-size: 1.5em !important; }
+#loginPage .manualLoginForm .button-submit { margin-top: .4em !important; }
+#loginPage .readOnlyContent { display: flex; flex-direction: column; gap: 10px; margin-top: 16px !important; }
+#loginPage .readOnlyContent > .emby-button { margin: 0 !important; }
+/* secondary buttons (Quick Connect, Forgot password, Change server, Cancel) as quiet outlines */
+#loginPage .emby-button.raised.cancel,
+#loginPage .btnSelectServer {
+  background: transparent !important; color: var(--t-text) !important;
+  border: 1px solid var(--t-border-hi) !important; font-weight: 600 !important;
+}
+#loginPage .emby-button.raised.cancel:hover,
+#loginPage .btnSelectServer:hover { background: var(--t-hover) !important; filter: none; }
+#loginPage .loginDisclaimerContainer { margin-top: 1.4em; }
+#loginPage .loginDisclaimer { color: var(--t-muted); font-size: .9em; line-height: 1.55; text-align: center; margin: 0 auto; }
+#loginPage .loginDisclaimer p { margin: 0 0 .6em; }
+
+/* ---------- Checkboxes ---------- */
+.checkboxOutline { border-radius: 6px !important; border: 2px solid var(--t-border-hi) !important; color: var(--t-muted); transition: background .15s, border-color .15s; }
+.emby-checkbox-label:hover .checkboxOutline { border-color: var(--t-muted) !important; }
+.emby-checkbox:checked + span + .checkboxOutline { background: var(--t-accent) !important; border-color: var(--t-accent) !important; }
+.emby-checkbox:checked + span + .checkboxOutline .checkboxIcon { color: var(--t-accent-ink) !important; }
+.emby-checkbox:focus + span + .checkboxOutline,
+.emby-checkbox:focus:not(:checked) + span + .checkboxOutline { box-shadow: 0 0 0 3px var(--t-accent-soft) !important; }
+
+/* ---------- Players ---------- */
+.nowPlayingBar { background: var(--t-glass) !important; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--t-border); color: var(--t-text); }
+
+/* timeline + volume sliders: accent only on the track and the handle */
+.mdl-slider { color: var(--t-accent); }
+.mdl-slider-background-lower { background-color: var(--t-accent) !important; }
+.mdl-slider-background-upper { background: rgba(255,255,255,.28) !important; }
+.mdl-slider::-webkit-slider-thumb { background: var(--t-accent) !important; box-shadow: 0 0 0 3px rgba(0,0,0,.35); }
+.mdl-slider::-moz-range-thumb { background: var(--t-accent) !important; box-shadow: 0 0 0 3px rgba(0,0,0,.35); }
+.sliderMarker.watched { background-color: var(--t-accent) !important; }
+
+/* the bubble that shows the time (or volume) while hovering: always dark, white text */
+.sliderBubble {
+  background: rgba(12,13,15,.94) !important; color: #fff !important;
+  border: 1px solid rgba(255,255,255,.16); border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.55); overflow: hidden;
+}
+.sliderBubbleText { color: #fff !important; font-family: var(--t-font) !important; font-weight: 700 !important; font-size: 1.05em !important; padding: .45em .8em !important; font-variant-numeric: tabular-nums; }
+.chapterThumbContainer { border-radius: 10px; overflow: hidden; }
+.chapterThumbTextContainer { background: linear-gradient(180deg, transparent, rgba(0,0,0,.8)) !important; }
+.chapterThumbText { color: #fff !important; }
+
+/* keyboard focus ring — not on text fields, they already glow */
+:focus-visible:not(input):not(select):not(textarea) { outline: 2px solid var(--t-accent) !important; outline-offset: 2px; }
+.emby-input:focus, .emby-select:focus, .emby-textarea:focus { outline: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .card:hover .cardScalable { transform: none !important; } }
+
+/* video playing in Jellyfin Desktop / Media Player: the video is drawn BEHIND the page,
+   so the page has to be see-through (Jellyfin switches this on with .transparentDocument) */
+html.transparentDocument,
+html.transparentDocument body,
+html.transparentDocument .skinBody,
+html.transparentDocument .backgroundContainer,
+.backgroundContainer.backgroundContainer-transparent:not(.withBackdrop) {
+  background: none !important;
+  background-color: transparent !important;
+}

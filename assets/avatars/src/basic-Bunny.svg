@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#202020"/><stop offset=".55" stop-color="#151515"/><stop offset="1" stop-color="#101010"/></radialGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="inside"><circle cx="256" cy="256" r="200"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g clip-path="url(#inside)">
+    <path d="M140 480 C140 412 192 386 256 386 C320 386 372 412 372 480 Z" fill="#9D9D9D"/>
+    <ellipse cx="208" cy="172" rx="30" ry="82" transform="rotate(-12 208 172)" fill="#E2E2E2"/>
+    <ellipse cx="304" cy="172" rx="30" ry="82" transform="rotate(12 304 172)" fill="#E2E2E2"/>
+    <ellipse cx="208" cy="178" rx="13" ry="58" transform="rotate(-12 208 178)" fill="#111111" opacity=".25"/>
+    <ellipse cx="304" cy="178" rx="13" ry="58" transform="rotate(12 304 178)" fill="#111111" opacity=".25"/>
+    <ellipse cx="256" cy="300" rx="122" ry="100" fill="#E2E2E2"/>
+    <circle cx="186" cy="322" r="16" fill="#F8F8F8" opacity=".45"/>
+    <circle cx="326" cy="322" r="16" fill="#F8F8F8" opacity=".45"/>
+    <circle cx="212" cy="288" r="15" fill="#111111"/>
+    <circle cx="300" cy="288" r="15" fill="#111111"/>
+    <circle cx="217" cy="282" r="5" fill="#F4F4F4"/>
+    <circle cx="305" cy="282" r="5" fill="#F4F4F4"/>
+    <rect x="244" y="342" width="24" height="20" rx="4" fill="#F4F4F4"/>
+    <path d="M256 342 V362" stroke="#A1A1A1" stroke-width="2"/>
+    <ellipse cx="256" cy="322" rx="13" ry="9" fill="#111111"/>
+    <path d="M256 330 V340 M256 340 Q246 350 234 344 M256 340 Q266 350 278 344" fill="none" stroke="#111111" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+  <circle cx="256" cy="256" r="206" fill="none" stroke="#E2E2E2" stroke-width="12" filter="url(#glow)"/>
+</svg>

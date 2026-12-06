@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#202020"/><stop offset=".55" stop-color="#151515"/><stop offset="1" stop-color="#101010"/></radialGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="inside"><circle cx="256" cy="256" r="200"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g clip-path="url(#inside)">
+    <g fill="#F8F8F8" stroke="#101010" stroke-width="5">
+      <circle cx="258" cy="166" r="28"/>
+      <circle cx="194" cy="232" r="34"/>
+      <circle cx="318" cy="232" r="34"/>
+      <circle cx="234" cy="200" r="36"/>
+      <circle cx="284" cy="198" r="34"/>
+      <circle cx="256" cy="242" r="34"/>
+      <circle cx="212" cy="256" r="28"/>
+      <circle cx="302" cy="256" r="28"/>
+    </g>
+    <path d="M170 262 H342 L318 420 H194 Z" fill="#F4F4F4"/>
+    <path d="M192 262 H222 L231 420 H210 Z M241 262 H271 L267 420 H245 Z M290 262 H320 L302 420 H281 Z" fill="#E2E2E2"/>
+    <rect x="160" y="252" width="192" height="24" rx="8" fill="#E7E7E7"/>
+  </g>
+  <circle cx="256" cy="256" r="206" fill="none" stroke="#E2E2E2" stroke-width="12" filter="url(#glow)"/>
+</svg>

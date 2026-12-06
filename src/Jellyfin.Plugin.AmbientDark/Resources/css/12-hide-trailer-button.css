@@ -1,0 +1,3 @@
+/* HideTrailerButton: the ⋮ menu has no trailer entry, so trailers are then only
+   reachable from the "Trailers" section further down (if you have local trailers). */
+.mainDetailButtons .btnPlayTrailer { display: none !important; }
