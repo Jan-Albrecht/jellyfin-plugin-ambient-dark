@@ -1,0 +1,127 @@
+# Ambient Dark
+
+A dark theme plugin for Jellyfin. You pick one accent colour and Ambient Dark derives every colour of the web
+interface from it, the logo included. The theme arrives together with the page, so the default theme
+never flashes up first. Ambient Dark also brings an avatar gallery for profile pictures and a few extras for the
+web interface.
+
+[Picture Ambient Dark home page with the logo, Glow library tiles and recently added movies]
+
+## Features
+
+- **Theme without a flash.** Ambient Dark adds the theme to Jellyfin's `index.html` while the server sends it,
+  so the browser never shows the default theme first. Nothing on disk is changed for that.
+- **One accent colour.** Every colour of the theme follows the accent you choose (default `#8080FF`):
+  buttons, highlights, tiles, the background glow and the logo. Text on the accent turns white when the
+  colour is dark.
+- **Look.** Logo and name in the top bar, "Glow" library tiles (a library with its own picture keeps it),
+  slim tiles for "My Media (small)", a soft background glow, a sign-in page with the user picker above
+  the card, and fewer buttons on detail pages. Each part can be switched off.
+- **Avatar gallery.** Admins upload pictures; users pick one as their profile picture. It becomes a normal
+  Jellyfin profile picture, so every Jellyfin app shows it. By default users can only pick gallery
+  pictures; their own uploads can be allowed.
+- **Web extras.** An A–Z bar that highlights the letter you are at and can jump instead of filter, and
+  "no pagination" for every user.
+- **Works offline.** The fonts are built into the plugin; nothing is loaded from Google Fonts or any other
+  site.
+
+| Slim tiles for "My Media (small)" | Detail page |
+|---|---|
+| [Picture Slim library tiles for My Media (small)] | [Picture Detail page of the film Sintel] |
+| **Sign-in page** | **Avatar picker** |
+| [Picture Sign-in page] | [Picture Choose avatar dialog with the starter pictures] |
+
+[Picture The same page with four accent colours: the default purple, green, pink and orange]
+
+<sub>One setting, four looks: the default accent `#8080FF` (top left) and three others. The logo, the lines and the
+tiles follow it, like every other colour of the theme.</sub>
+
+<sub>The films in the screenshots are *Sintel*, © Blender Foundation | [durian.blender.org](https://durian.blender.org),
+and *Big Buck Bunny*, © Blender Foundation | [peach.blender.org](https://peach.blender.org), both licensed under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Their posters and logo are shown here as they appear in
+Jellyfin.</sub>
+
+## Requirements
+
+- **Jellyfin 12.1 or newer.** Ambient Dark is built against Jellyfin 12.1.0 and tested on 12.4, where the
+  screenshots come from.
+- The theme and the extras apply to the web interface in a browser and to Jellyfin Desktop. Native apps
+  (Android TV, Swiftfin and others) keep their own look. Profile pictures from the gallery show in
+  every app.
+
+## Install
+
+### From the Ambient Dark repository (recommended)
+
+1. In Jellyfin, open **Dashboard → Plugins → Manage Repositories** and add a repository:
+   - Repository Name: `Ambient Dark`
+   - Repository URL: `https://raw.githubusercontent.com/Jan-Albrecht/jellyfin-plugin-ambient-dark/main/manifest.json`
+2. Back on **Plugins**, choose **Available**, open **Ambient Dark** and click **Install**.
+3. Restart Jellyfin.
+4. Reload the browser without its cache: Ctrl+Shift+R (Cmd+Shift+R on a Mac).
+
+New versions come through the same repository.
+
+### By hand
+
+Download `ambient-dark_<version>.zip` from [Releases](https://github.com/Jan-Albrecht/jellyfin-plugin-ambient-dark/releases),
+unpack it into a new folder in Jellyfin's plugins folder and restart Jellyfin.
+[docs/install-plugin.md](docs/install-plugin.md) has the folder for Docker, Linux, Windows and TrueNAS,
+and the permissions the folder needs.
+
+## Settings
+
+**Dashboard → Plugins → Ambient Dark → Settings.** After saving, reload the browser with Ctrl+Shift+R.
+
+[Picture Ambient Dark settings page with the status box and the Branding section]
+
+| Section | What it does |
+|---|---|
+| Status | Shows whether the theme loads without a flash, whether the client script runs, the version, a link to the theme file and the repository state. If something doesn't work, the reason is shown here. |
+| Branding | Logo and name in the top bar (two parts: white and accent) and the accent colour, with a button that resets it to the default `#8080FF`. |
+| Look | Sign-in layout, library tiles, slim tiles, background glow, hidden detail-page buttons (Download, Instant Mix, Shuffle, Cancel recording; they stay in the ⋮ menu) and the Trailer button. |
+| Avatar gallery | Turns the gallery on, allows or blocks users' own uploads, and holds the gallery itself. See [docs/add-avatars.md](docs/add-avatars.md). |
+| Extras | A–Z highlight, A–Z jump and no pagination. Web interface and Jellyfin Desktop only. |
+| Extra CSS | Your own CSS, added after the theme, so it wins over it. |
+
+## Uninstall
+
+Open **Dashboard → Plugins → Ambient Dark**, click **Uninstall** and restart Jellyfin. Ambient Dark removes what it
+added to Jellyfin: the theme block in `index.html` (if it had to write to that file), the `@import` line in
+Branding → Custom CSS (if it used one) and its repository entry "Ambient Dark (this server)".
+
+It leaves these in place:
+
+- the gallery pictures, in `plugins/configurations/AmbientDark` inside Jellyfin's data folder; delete that
+  folder if you don't need them any more;
+- the profile pictures users picked, which are normal Jellyfin profile pictures;
+- the "Ambient Dark" repository, if you added it; remove it under Manage Repositories.
+
+## Troubleshooting
+
+- **Nothing changed after installing or saving.** Reload with Ctrl+Shift+R. Browsers keep the old theme in
+  their cache.
+- **The default theme still flashes up.** Look at "Flash fix" in the status box on the settings page. If it
+  says "Not active", the reason is shown below the status box.
+- **The plugin page says "An error occurred while getting the plugin details from the repository".** Look
+  at "Repository" in the status box; it names the problem and what to do.
+
+## Documentation
+
+- [Installing Ambient Dark](docs/install-plugin.md): from the repository and by hand
+- [The avatar gallery](docs/add-avatars.md): adding pictures, groups, the starter set
+- [Development](docs/development.md): building, tests, how Ambient Dark works, releases
+- [Changelog](CHANGELOG.md)
+- [Security policy](SECURITY.md): how to report a security problem
+
+## Licence
+
+Ambient Dark is licensed under the [GNU General Public License v3.0](LICENSE).
+
+The built-in fonts are [Inter](https://github.com/rsms/inter),
+[Outfit](https://github.com/Outfitio/Outfit-Fonts) and
+[Space Grotesk](https://github.com/floriankarsten/space-grotesk), each under the SIL Open Font License 1.1.
+Their licence texts are in [src/Jellyfin.Plugin.AmbientDark/Resources/fonts](src/Jellyfin.Plugin.AmbientDark/Resources/fonts)
+and in every release zip.
+
+Ambient Dark is not affiliated with or endorsed by the Jellyfin project.
