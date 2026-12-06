@@ -1,0 +1,101 @@
+# Publishes a version when its tag is pushed, for example v1.2.0.0:
+#   1. build.ps1 -Release: tests, build, zip (it stops early if CHANGELOG.md has no section for the version).
+#   2. GitHub release with the zip; its notes are the CHANGELOG.md section.
+#   3. The version with the zip's MD5 goes into manifest.json on main, where Jellyfin reads it.
+# Re-running a failed run is safe: it replaces the zip in the release, so manifest.json always gets the MD5
+# of the zip that is online.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*.*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    # build.ps1 is written for Windows paths, like the machine Ambient Dark is developed on.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # All of main's history: the tag must be on main, and manifest.json is committed to main.
+          fetch-depth: 0
+          # No token in .git/config while the tests and npm packages run; the last step adds it.
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/js/package-lock.json
+
+      - name: Version from the tag
+        run: |
+          $version = $env:TAG -replace '^v', ''
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "ZIP=artifacts/ambient-dark_$version.zip" >> $env:GITHUB_ENV
+
+      - name: Check that the tag is on main
+        run: |
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE -ne 0) { throw "$env:TAG is not on main. Tag a commit that is on main." }
+
+      - name: Tests, build and zip
+        run: ./build.ps1 -Version $env:VERSION -Release
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $entry = (Get-Content manifest.json -Raw -Encoding utf8 | ConvertFrom-Json).versions | Where-Object version -eq $env:VERSION
+          $notes = Join-Path $env:RUNNER_TEMP 'notes.md'
+          Set-Content -Path $notes -Value $entry.changelog -Encoding utf8NoBOM
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # A re-run: the release exists. Replace its zip with the one built now.
+            gh release upload $env:TAG $env:ZIP --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'Uploading the zip failed.' }
+            gh release edit $env:TAG --notes-file $notes
+          } else {
+            gh release create $env:TAG $env:ZIP --title "Ambient Dark $env:VERSION" --notes-file $notes --verify-tag
+          }
+
+      - name: Add the version to manifest.json on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $targetAbi = ((Get-Content manifest.json -Raw -Encoding utf8 | ConvertFrom-Json).versions | Where-Object version -eq $env:VERSION).targetAbi
+          $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$basic"
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $basic"
+          # Main may have moved on since the tag: add the entry to main's current manifest.json.
+          git fetch origin main
+          if ($LASTEXITCODE -ne 0) { throw 'Fetching main failed.' }
+          git checkout --force -B main FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Switching to main failed.' }
+          node tools/update-manifest.mjs --version $env:VERSION --zip $env:ZIP --target-abi $targetAbi
+          if ($LASTEXITCODE -ne 0) { throw 'Updating manifest.json failed.' }
+          git add manifest.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898583+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore: add Ambient Dark $env:VERSION to manifest.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Committing manifest.json failed.' }
+          git push origin main

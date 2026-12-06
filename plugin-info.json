@@ -1,0 +1,11 @@
+{
+  "guid": "565ef841-7f04-45ca-959b-3e0efd29738d",
+  "name": "Ambient Dark",
+  "description": "Dark theme for the Jellyfin web interface: one accent colour restyles everything, with no flash of the default theme. Plus an avatar gallery for user profile pictures and a few web extras.",
+  "overview": "Dark accent-colour theme, avatar gallery and web extras",
+  "owner": "Jan Albrecht",
+  "category": "General",
+  "imagePath": "ambient-dark-plugin-image.svg",
+  "imageUrl": "https://raw.githubusercontent.com/Jan-Albrecht/jellyfin-plugin-ambient-dark/main/assets/ambient-dark-plugin-image.svg",
+  "sourceUrl": "https://github.com/Jan-Albrecht/jellyfin-plugin-ambient-dark/releases/download/v{version}/ambient-dark_{version}.zip"
+}

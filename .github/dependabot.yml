@@ -1,0 +1,39 @@
+# Once a month, Dependabot opens one pull request per ecosystem with new versions of the GitHub actions, the
+# JS test packages and the C# test packages. CI runs on each pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+    groups:
+      github-actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /tests/js
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+    groups:
+      js-tests:
+        patterns: ['*']
+
+  - package-ecosystem: nuget
+    directories:
+      - /src/Jellyfin.Plugin.AmbientDark
+      - /tests/Jellyfin.Plugin.AmbientDark.Tests
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+    ignore:
+      # Ambient Dark is built against Jellyfin 12.1 on purpose, to run on every server from 12.1 on. Raise
+      # JellyfinVersion in Directory.Build.props by hand, and only when Ambient Dark needs a newer Jellyfin API.
+      - dependency-name: 'Jellyfin.*'
+    groups:
+      nuget:
+        patterns: ['*']
