@@ -7,6 +7,6 @@
     "test": "node --test --experimental-test-coverage --test-coverage-include=../../src/**/*.js --test-coverage-include=../../tools/**/*.mjs \"*.test.mjs\""
   },
   "devDependencies": {
-    "jsdom": "^29.1.1"
+    "jsdom": "^31.0.1"
   }
 }
