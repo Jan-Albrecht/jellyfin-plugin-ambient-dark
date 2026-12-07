@@ -17,6 +17,12 @@ public sealed partial class ThemeBuilderTests
     private const string LibraryCard = ".card[data-type=\"CollectionFolder\"]";
     private const string CoverName = " .cardImageContainer::after,";
     private const string Frame = " .cardScalable,";
+    private const string GlowCards = "library tiles (My Media): Glow cards";
+    private const string GlowSmallTiles = "\"My Media (small)\" home section: slim glow tiles";
+    private const string CinemaCards = "library tiles (My Media): Cinema cards";
+    private const string CinemaSmallTiles = "\"My Media (small)\" home section: Cinema buttons";
+    private const string StreakCards = "library tiles (My Media): Light Streak cards";
+    private const string StreakSmallTiles = "\"My Media (small)\" home section: Light Streak buttons";
 
     // A colour at least this saturated is visibly coloured, not a grey.
     private const double ColouredMinSaturation = 0.1;
@@ -31,11 +37,37 @@ public sealed partial class ThemeBuilderTests
     {
         { nameof(PluginConfiguration.EnableLoginLayout), "SIGN-IN LAYOUT" },
         { nameof(PluginConfiguration.EnableLogo), LogoMarker },
-        { nameof(PluginConfiguration.EnableLibraryTiles), "library tiles (My Media): Glow cards" },
-        { nameof(PluginConfiguration.EnableSmallTiles), "\"My Media (small)\" home section" },
+        { nameof(PluginConfiguration.EnableLibraryTiles), GlowCards },
+        { nameof(PluginConfiguration.EnableSmallTiles), GlowSmallTiles },
         { nameof(PluginConfiguration.EnableAmbientGlow), AmbientMarker },
         { nameof(PluginConfiguration.HideExtraDetailButtons), ".mainDetailButtons .btnInstantMix" },
         { nameof(PluginConfiguration.EnableAvatarGallery), ".ambientdark-avatar-dialog" },
+    };
+
+    /// <summary>A design other than the default, a tile switch and the section of that design it turns on.</summary>
+    public static TheoryData<string, string, string> DesignSectionSwitches => new()
+    {
+        { LibraryTileDesigns.Cinema, nameof(PluginConfiguration.EnableLibraryTiles), CinemaCards },
+        { LibraryTileDesigns.Cinema, nameof(PluginConfiguration.EnableSmallTiles), CinemaSmallTiles },
+        { LibraryTileDesigns.LightStreak, nameof(PluginConfiguration.EnableLibraryTiles), StreakCards },
+        { LibraryTileDesigns.LightStreak, nameof(PluginConfiguration.EnableSmallTiles), StreakSmallTiles },
+    };
+
+    /// <summary>Stored design, the tile sections it shows and those of the other designs.</summary>
+    public static TheoryData<string, string[], string[]> DesignSections => new()
+    {
+        { LibraryTileDesigns.Glow, [GlowCards, GlowSmallTiles], [CinemaCards, CinemaSmallTiles, StreakCards, StreakSmallTiles] },
+        { LibraryTileDesigns.Cinema, [CinemaCards, CinemaSmallTiles], [GlowCards, GlowSmallTiles, StreakCards, StreakSmallTiles] },
+        { LibraryTileDesigns.LightStreak, [StreakCards, StreakSmallTiles], [GlowCards, GlowSmallTiles, CinemaCards, CinemaSmallTiles] },
+        { "Neon", [GlowCards, GlowSmallTiles], [CinemaCards, CinemaSmallTiles, StreakCards, StreakSmallTiles] },
+    };
+
+    /// <summary>Each design and the section with its cover rules.</summary>
+    public static TheoryData<string, string> DesignCovers => new()
+    {
+        { LibraryTileDesigns.Glow, "css.08-library-tiles.css" },
+        { LibraryTileDesigns.Cinema, "css.08-library-tiles-cinema.css" },
+        { LibraryTileDesigns.LightStreak, "css.08-library-tiles-streak.css" },
     };
 
     [Fact]
@@ -84,6 +116,75 @@ public sealed partial class ThemeBuilderTests
         typeof(PluginConfiguration).GetProperty(switchName)!.SetValue(config, false);
 
         Assert.DoesNotContain(marker, ThemeBuilder.Build(config), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(DesignSectionSwitches))]
+    public void Build_DesignSwitchOff_RemovesSection(string design, string switchName, string marker)
+    {
+        var config = new PluginConfiguration { LibraryTileDesign = design };
+        Assert.Contains(marker, ThemeBuilder.Build(config), StringComparison.Ordinal);
+
+        typeof(PluginConfiguration).GetProperty(switchName)!.SetValue(config, false);
+
+        Assert.DoesNotContain(marker, ThemeBuilder.Build(config), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(DesignSections))]
+    public void Build_Design_ShowsOnlyItsOwnTileSections(string design, string[] shown, string[] hidden)
+    {
+        var css = ThemeBuilder.Build(new PluginConfiguration { LibraryTileDesign = design });
+
+        Assert.All(shown, marker => Assert.Contains(marker, css, StringComparison.Ordinal));
+        Assert.All(hidden, marker => Assert.DoesNotContain(marker, css, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Sections_InTheTilePreview_AreTheFontsColoursAndTileSections() =>
+        Assert.Equal(
+            [
+                "01-header.css",
+                "08-library-tiles.css", "08-library-tiles-cinema.css", "08-library-tiles-streak.css",
+                "09-small-tiles.css", "09-small-tiles-cinema.css", "09-small-tiles-streak.css",
+            ],
+            ThemeBuilder.Sections.Where(section => section.InTilePreview).Select(section => section.FileName));
+
+    [Fact]
+    public void BuildTilePreview_ShowsTheDesignInTheAccent()
+    {
+        var css = ThemeBuilder.BuildTilePreview(LibraryTileDesigns.Cinema, "#3366FF");
+
+        Assert.Contains("@font-face", css, StringComparison.Ordinal);
+        Assert.Contains("--t-accent: #3366FF;", css, StringComparison.Ordinal);
+        Assert.Contains("stop-color='%233366FF'", css, StringComparison.Ordinal);
+        Assert.Contains(CinemaCards, css, StringComparison.Ordinal);
+        Assert.Contains(CinemaSmallTiles, css, StringComparison.Ordinal);
+        Assert.DoesNotContain(GlowCards, css, StringComparison.Ordinal);
+        Assert.DoesNotContain("{{", css, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BuildTilePreview_LeavesOutTheRestOfTheTheme()
+    {
+        var css = ThemeBuilder.BuildTilePreview(LibraryTileDesigns.Glow, PluginConfiguration.DefaultAccentColor);
+
+        Assert.DoesNotContain(LogoMarker, css, StringComparison.Ordinal);
+        Assert.DoesNotContain(AmbientMarker, css, StringComparison.Ordinal);
+        Assert.DoesNotContain(HoverMarker, css, StringComparison.Ordinal);
+        Assert.DoesNotContain("Extra CSS", css, StringComparison.Ordinal);
+        Assert.DoesNotContain(":not([data-id=", css, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Neon", "red")]
+    [InlineData(null, null)]
+    public void BuildTilePreview_UnknownDesignAndAccent_UseTheDefaults(string? design, string? accent)
+    {
+        var css = ThemeBuilder.BuildTilePreview(design, accent);
+
+        Assert.Contains(GlowCards, css, StringComparison.Ordinal);
+        Assert.Contains($"--t-accent: {PluginConfiguration.DefaultAccentColor};", css, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -195,10 +296,13 @@ public sealed partial class ThemeBuilderTests
             ThemeBuilder.Build(new PluginConfiguration { EnableLogo = false }),
             StringComparison.Ordinal);
 
-    [Fact]
-    public void Build_EveryThemeVariableUsed_IsDefined()
+    [Theory]
+    [InlineData(LibraryTileDesigns.Glow)]
+    [InlineData(LibraryTileDesigns.Cinema)]
+    [InlineData(LibraryTileDesigns.LightStreak)]
+    public void Build_EveryThemeVariableUsed_IsDefined(string design)
     {
-        var css = ThemeBuilder.Build(AllSections(PluginConfiguration.DefaultAccentColor));
+        var css = ThemeBuilder.Build(AllSections(PluginConfiguration.DefaultAccentColor, design));
         var defined = VariableDefinition().Matches(css).Select(match => match.Groups["name"].Value).ToHashSet(StringComparer.Ordinal);
 
         var used = VariableUse().Matches(css).Select(match => match.Groups["name"].Value).Distinct(StringComparer.Ordinal);
@@ -206,9 +310,13 @@ public sealed partial class ThemeBuilderTests
         Assert.All(used, name => Assert.Contains(name, defined));
     }
 
-    [Fact]
-    public void Build_AllSections_FillsEveryPlaceholder() =>
-        Assert.DoesNotContain("{{", ThemeBuilder.Build(AllSections(PluginConfiguration.DefaultAccentColor)), StringComparison.Ordinal);
+    [Theory]
+    [InlineData(LibraryTileDesigns.Glow)]
+    [InlineData(LibraryTileDesigns.Cinema)]
+    [InlineData(LibraryTileDesigns.LightStreak)]
+    public void Build_AllSections_FillsEveryPlaceholder(string design) =>
+        Assert.DoesNotContain(
+            "{{", ThemeBuilder.Build(AllSections(PluginConfiguration.DefaultAccentColor, design)), StringComparison.Ordinal);
 
     [Theory]
     [InlineData("#3366FF")]
@@ -242,32 +350,39 @@ public sealed partial class ThemeBuilderTests
         Assert.EndsWith(extra + "\n", css, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Build_NoOwnCovers_EveryLibraryGetsTheCover()
+    [Theory]
+    [InlineData(LibraryTileDesigns.Glow)]
+    [InlineData(LibraryTileDesigns.Cinema)]
+    [InlineData(LibraryTileDesigns.LightStreak)]
+    public void Build_NoOwnCovers_EveryLibraryGetsTheCover(string design)
     {
-        var css = ThemeBuilder.Build(new PluginConfiguration());
+        var css = ThemeBuilder.Build(new PluginConfiguration { LibraryTileDesign = design });
 
         Assert.Contains(LibraryCard + CoverName, css, StringComparison.Ordinal);
         Assert.DoesNotContain(":not([data-id=", css, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Build_OwnCovers_SkipsEveryCoverRuleForThoseLibraries()
+    [Theory]
+    [MemberData(nameof(DesignCovers))]
+    public void Build_OwnCovers_SkipsEveryCoverRuleForThoseLibraries(string design, string coverSection)
     {
-        var placeholders = CountOf(EmbeddedResources.ReadText("css.08-library-tiles.css"), OwnCoverPlaceholder);
+        var placeholders = CountOf(EmbeddedResources.ReadText(coverSection), OwnCoverPlaceholder);
 
-        var css = ThemeBuilder.Build(new PluginConfiguration(), [FirstLibrary, SecondLibrary]);
+        var css = ThemeBuilder.Build(new PluginConfiguration { LibraryTileDesign = design }, [FirstLibrary, SecondLibrary]);
 
         var skipBoth = CssText.ExcludeCards([FirstLibrary, SecondLibrary]);
-        Assert.True(placeholders > 0, "08-library-tiles.css has no cover rules");
+        Assert.True(placeholders > 0, $"{coverSection} has no cover rules");
         Assert.Equal(placeholders, CountOf(css, skipBoth));
         Assert.Contains(LibraryCard + skipBoth + CoverName, css, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Build_OwnCovers_KeepTheFrame()
+    [Theory]
+    [InlineData(LibraryTileDesigns.Glow)]
+    [InlineData(LibraryTileDesigns.Cinema)]
+    [InlineData(LibraryTileDesigns.LightStreak)]
+    public void Build_OwnCovers_KeepTheFrame(string design)
     {
-        var css = ThemeBuilder.Build(new PluginConfiguration(), [FirstLibrary]);
+        var css = ThemeBuilder.Build(new PluginConfiguration { LibraryTileDesign = design }, [FirstLibrary]);
 
         Assert.Contains(LibraryCard + Frame, css, StringComparison.Ordinal);
     }
@@ -326,9 +441,10 @@ public sealed partial class ThemeBuilderTests
         Assert.NotEqual(first.ETag, changed.ETag);
     }
 
-    private static PluginConfiguration AllSections(string accent) => new()
+    private static PluginConfiguration AllSections(string accent, string design = LibraryTileDesigns.Glow) => new()
     {
         AccentColor = accent,
+        LibraryTileDesign = design,
         EnableLogo = true,
         EnableAmbientGlow = true,
         EnableLibraryTiles = true,

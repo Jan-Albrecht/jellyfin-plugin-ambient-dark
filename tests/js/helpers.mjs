@@ -96,7 +96,10 @@ export function fakeJellyfinProfilePage(win, userId = 'u1') {
     return page;
 }
 
-/** Fake fetch: `routes` maps "METHOD path" to a JSON body, an Error (network) or a number (HTTP status). */
+/**
+ * Fake fetch: `routes` maps "METHOD path" to a JSON body, a string (text body), an Error (network) or a number
+ * (HTTP status).
+ */
 export function createFetch(routes) {
     const calls = [];
     const fetch = async (url, init = {}) => {
@@ -112,7 +115,12 @@ export function createFetch(routes) {
             ok: status < 400,
             status,
             json: async () => route,
-            text: async () => (status < 400 ? '' : `error ${status}`),
+            text: async () => {
+                if (status >= 400) {
+                    return `error ${status}`;
+                }
+                return typeof route === 'string' ? route : '';
+            },
             blob: async () => new Blob(['img'], { type: 'image/png' }),
         };
     };

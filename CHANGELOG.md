@@ -3,6 +3,19 @@
 One section per released version. When a version is released, its section becomes the changelog Jellyfin
 shows on the plugin page under "Revision History", so write it for people who use the plugin.
 
+## Unreleased
+
+- **Two more library tile designs.** "Cinema" shows the library name in big capitals over a clapperboard
+  (movie libraries) or an old TV set (show libraries), with slim "My Media (small)" buttons that have
+  Jellyfin's library icon and an arrow. "Light Streak" shows a dark panel crossed by a band of light,
+  with Jellyfin's movie or TV icon above the library name, on the big tiles and on the slim buttons. Choose
+  between Glow (still the default), Cinema and Light Streak under Look on the settings page, which shows a
+  preview in your accent colour before you save.
+- With Cinema and Light Streak, a library name too long for its tile is set smaller instead of breaking
+  inside a word. This needs the flash fix to be active, as it is in a normal setup.
+- When the system asks for reduced motion, library tiles no longer lift on hover or keyboard focus. Before,
+  some Glow tiles still did.
+
 ## 1.0.0.0
 
 First public release.

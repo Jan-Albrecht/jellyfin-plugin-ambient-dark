@@ -1,0 +1,21 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='xMaxYMax slice'>
+<defs>
+<linearGradient id='l' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='#{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='0'/><stop offset='.5' stop-color='#{{AMBIENTDARK_HEX_ACCENT_LIGHT}}' stop-opacity='.8'/><stop offset='.85' stop-color='#{{AMBIENTDARK_HEX_ACCENT_PALE}}'/><stop offset='1' stop-color='#FFFFFF' stop-opacity='.6'/></linearGradient>
+<linearGradient id='a' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='#{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='0'/><stop offset='1' stop-color='#{{AMBIENTDARK_HEX_ACCENT_LIGHT}}' stop-opacity='.45'/></linearGradient>
+<linearGradient id='m' x1='1' y1='0' x2='.45' y2='1'><stop offset='0' stop-color='#{{AMBIENTDARK_HEX_ACCENT_BRIGHT}}' stop-opacity='.55'/><stop offset='.5' stop-color='#{{AMBIENTDARK_HEX_ACCENT_MUTED}}' stop-opacity='.35'/><stop offset='1' stop-color='#{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='0'/></linearGradient>
+<linearGradient id='w' x1='1' y1='.3' x2='0' y2='1'><stop offset='0' stop-color='#{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.4'/><stop offset='.6' stop-color='#{{AMBIENTDARK_HEX_ACCENT_MUTED}}' stop-opacity='.15'/><stop offset='1' stop-color='#{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='0'/></linearGradient>
+<radialGradient id='h' cx='1' cy='.2' r='1'><stop offset='0' stop-color='#{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.45'/><stop offset='1' stop-color='#{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='0'/></radialGradient>
+<filter id='b' x='-.2' y='-.2' width='1.4' height='1.4'><feGaussianBlur stdDeviation='5'/></filter>
+<filter id='s' x='-.2' y='-.2' width='1.4' height='1.4'><feGaussianBlur stdDeviation='14'/></filter>
+</defs>
+<g opacity='OPACITY'>
+<path d='M150 200C240 175 320 120 400 20L400 200Z' fill='url(#h)' filter='url(#s)'/>
+<path d='M40 205C160 150 290 180 410 105L410 205Z' fill='url(#w)'/>
+<path d='M40 205C160 150 290 180 410 105' fill='none' stroke='#{{AMBIENTDARK_HEX_ACCENT_LIGHT}}' stroke-width='3' opacity='.25' filter='url(#b)'/>
+<path d='M40 205C160 150 290 180 410 105' fill='none' stroke='url(#a)' stroke-width='.9' opacity='.7'/>
+<path d='M215 205C270 170 300 140 345 112' fill='none' stroke='url(#a)' stroke-width='.8' opacity='.55'/>
+<path d='M165 205C260 172 335 110 398-5L410-5L410 60C380 120 330 170 265 205Z' fill='url(#m)'/>
+<path d='M165 205C260 172 335 110 398-5' fill='none' stroke='#{{AMBIENTDARK_HEX_ACCENT_BRIGHT}}' stroke-width='10' opacity='.45' filter='url(#b)'/>
+<path d='M165 205C260 172 335 110 398-5' fill='none' stroke='url(#l)' stroke-width='1.8' stroke-linecap='round'/>
+</g>
+</svg>

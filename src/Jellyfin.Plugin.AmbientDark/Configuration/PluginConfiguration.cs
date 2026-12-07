@@ -23,6 +23,10 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool EnableAmbientGlow { get; set; } = true;
     public bool EnableLibraryTiles { get; set; } = true;
     public bool EnableSmallTiles { get; set; } = true;
+
+    /// <summary>Look of both tile sections, one of <see cref="LibraryTileDesigns.All"/>.</summary>
+    public string LibraryTileDesign { get; set; } = LibraryTileDesigns.Glow;
+
     public bool EnableLoginLayout { get; set; } = true;
     public bool HideExtraDetailButtons { get; set; } = true;
     public bool HideTrailerButton { get; set; } = false;

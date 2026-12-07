@@ -1,6 +1,7 @@
 /*
  * Ambient Dark client script: avatar gallery button, A–Z position highlight,
- * A–Z click jumps and "no pagination". Loaded as a module from index.html.
+ * A–Z click jumps, "no pagination" and fitting the library tile names.
+ * Loaded as a module from index.html.
  * Never throws on unknown markup: Jellyfin web updates change class names.
  */
 
@@ -29,6 +30,29 @@ const IMAGE_TYPE_PREFIX = 'image/';
 const IMAGE_HOOKS_MARKER = '__ambientDarkImageHooks';
 const HANDOVER_TIMEOUT_MS = 3000;
 const OTHER_GROUP = 'Other';
+
+/* Library tile names (08-library-tiles-*.css) */
+const TILE_CARDS = '.card[data-type="CollectionFolder"], .card[data-type="UserView"]';
+const TILE_LABEL = '.cardImageContainer[aria-label]';
+const TILE_NAME_SCALE = '--ambientdark-name-scale';
+const TILE_FONT_SIZE_PX = 100;
+/**
+ * The designs whose names the script fits (LibraryTileDesigns.WithFittedNames), with the name's font as the canvas
+ * measures it, whether the CSS sets it in capitals, its letter spacing, and a line's room in em of the full font
+ * size: the cover's width less its side padding, divided by the font size, less a little for rounding
+ * (tests/js/shared-rules.test.mjs compares all of it with the CSS).
+ */
+export const TILE_NAME_FITS = new Map([
+    // 17cqw on 100 - 2 × 8.295cqw of room: 4.906em
+    ['Cinema', { font: `700 ${TILE_FONT_SIZE_PX}px 'Outfit'`, capitals: true, letterSpacingEm: 0.01, lineEm: 4.83 }],
+    // 11.429cqw on 100 - 2 × 8.571cqw of room: 7.25em
+    ['LightStreak', { font: `700 ${TILE_FONT_SIZE_PX}px 'Outfit'`, capitals: false, letterSpacingEm: -0.0125, lineEm: 7.13 }],
+]);
+const TILE_MAX_LINES = 2;
+/** Shrinking stops here: a name this small is long enough to be cut with "…" instead. */
+const TILE_MIN_SCALE = 0.4;
+const TILE_SCALE_STEP = 0.95;
+const TILE_SCALE_DIGITS = 3;
 
 /* ---------- pure helpers (unit-tested) ---------- */
 
@@ -127,6 +151,46 @@ export function authHeaders(token) {
     return { Authorization: `MediaBrowser Token="${token}"` };
 }
 
+/** Lines that words of these widths take when wrapped at `lineEm`, with spaces `spaceEm` wide; a long word takes one. */
+export function countLines(wordWidths, spaceEm, lineEm) {
+    let lines = 0;
+    let used = 0;
+    for (const width of wordWidths) {
+        if (lines > 0 && used + spaceEm + width <= lineEm) {
+            used += spaceEm + width;
+        } else {
+            lines += 1;
+            used = width;
+        }
+    }
+    return lines;
+}
+
+/**
+ * How far a tile name must shrink so that each word fits on a line and the whole name on two lines: 1 for most
+ * names. `measure(text)` gives a text's width in em, letter spacing included; `fit` is the design's entry in
+ * TILE_NAME_FITS (only `capitals` and `lineEm` are read here).
+ */
+export function tileNameScale(name, measure, fit) {
+    const text = String(name ?? '');
+    const words = (fit.capitals ? text.toUpperCase() : text).split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+        return 1;
+    }
+    const widths = words.map(measure);
+    const space = measure(' ');
+    let scale = Math.min(1, fit.lineEm / Math.max(...widths));
+    while (scale > TILE_MIN_SCALE && countLines(widths, space, fit.lineEm / scale) > TILE_MAX_LINES) {
+        scale *= TILE_SCALE_STEP;
+    }
+    return Number(Math.max(scale, TILE_MIN_SCALE).toFixed(TILE_SCALE_DIGITS));
+}
+
+/** The name fitting `config` (from /AmbientDark/client-config) asks for, or null: none, or a design without one. */
+export function tileNameFit(config) {
+    return (config.fitTileNames && TILE_NAME_FITS.get(config.tileDesign)) || null;
+}
+
 /* ---------- start-up ---------- */
 
 function waitForApiClient(win) {
@@ -165,6 +229,10 @@ export function startFeatures(win, apiClient, config) {
     }
     if (config.enableAvatarGallery) {
         startAvatarGallery(win, apiClient);
+    }
+    const fit = tileNameFit(config);
+    if (fit) {
+        startTileNameFit(win, fit);
     }
 }
 
@@ -248,6 +316,45 @@ function onLetterClick(win, event) {
         cards[index].style.scrollMarginTop = `${headerBottom(doc)}px`;
         cards[index].scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
+}
+
+/* ---------- library tile names ---------- */
+
+/**
+ * Gives every library tile the scale its name needs in the design `fit` (the CSS multiplies the font size by it). A
+ * name is measured once; Jellyfin re-renders the home page with new cards, which the DOM observer picks up.
+ */
+function startTileNameFit(win, fit) {
+    const context = win.document.createElement('canvas').getContext('2d');
+    if (!context) {
+        return;
+    }
+    const measure = (text) => {
+        context.font = fit.font;
+        return context.measureText(text).width / TILE_FONT_SIZE_PX + text.length * fit.letterSpacingEm;
+    };
+    const fitAll = () => {
+        for (const card of win.document.querySelectorAll(TILE_CARDS)) {
+            fitTileName(win, card, fit, measure);
+        }
+    };
+    fitAll();
+    observeDom(win, fitAll);
+}
+
+async function fitTileName(win, card, fit, measure) {
+    const name = card.querySelector(TILE_LABEL)?.getAttribute('aria-label');
+    if (!name || card.dataset.ambientdarkFitted === name) {
+        return;
+    }
+    card.dataset.ambientdarkFitted = name;
+    try {
+        // Measured in the fallback font until the tile font has loaded, which only some characters need.
+        await win.document.fonts?.load(fit.font, name);
+    } catch (error) {
+        win.console.debug('Ambient Dark: tile font not loaded', error);
+    }
+    card.style.setProperty(TILE_NAME_SCALE, String(tileNameScale(name, measure, fit)));
 }
 
 /* ---------- avatar gallery ---------- */

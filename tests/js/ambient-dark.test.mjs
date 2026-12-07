@@ -10,7 +10,87 @@ import {
     authHeaders,
     isSameFile,
     groupAvatars,
+    countLines,
+    tileNameScale,
+    tileNameFit,
+    TILE_NAME_FITS,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
+
+/** Every capital half an em wide, a space a quarter: easy sums for the name fitting. */
+const CAPITAL_EM = 0.5;
+const SPACE_EM = 0.25;
+const measureCapitals = (text) => (text === ' ' ? SPACE_EM : text.length * CAPITAL_EM);
+const wordWidths = (name) => name.toUpperCase().split(' ').map(measureCapitals);
+/** A design in capitals with 3.5em of room per line. */
+const CAPITALS = { capitals: true, lineEm: 3.5 };
+
+test('countLines wraps words greedily and gives a too long word a line of its own', () => {
+    assert.equal(countLines([], SPACE_EM, 3), 0);
+    assert.equal(countLines([1, 1], SPACE_EM, 3), 1);
+    assert.equal(countLines([1, 2], SPACE_EM, 3), 2);
+    assert.equal(countLines([5], SPACE_EM, 3), 1);
+    assert.equal(countLines([1, 5, 1], SPACE_EM, 3), 3);
+});
+
+test('tileNameScale keeps names that fit and shrinks a word too long for a line', () => {
+    assert.equal(tileNameScale('Movies', measureCapitals, CAPITALS), 1);
+    assert.equal(tileNameScale('Kids Movies', measureCapitals, CAPITALS), 1, 'two words on two lines still fit');
+    // COLLECTIONS: 11 × .5em = 5.5em on a 3.5em line
+    assert.equal(tileNameScale('Collections', measureCapitals, CAPITALS), 0.636);
+});
+
+test('tileNameScale shrinks a name until it takes two lines, but not below the floor', () => {
+    const name = 'The Big Movie Collection';
+    const scale = tileNameScale(name, measureCapitals, CAPITALS);
+
+    assert.ok(scale < CAPITALS.lineEm / (10 * CAPITAL_EM), 'smaller than the longest word alone needs');
+    assert.ok(countLines(wordWidths(name), SPACE_EM, CAPITALS.lineEm / scale) <= 2);
+    assert.equal(tileNameScale('Supercalifragilisticexpialidocious Supercalifragilisticexpialidocious', measureCapitals, CAPITALS), 0.4);
+});
+
+test('tileNameScale measures capitals and treats empty names as fitting', () => {
+    const measured = [];
+    tileNameScale('Straße  aus', (text) => {
+        measured.push(text);
+        return measureCapitals(text);
+    }, CAPITALS);
+
+    assert.deepEqual(measured, ['STRASSE', 'AUS', ' ']);
+    assert.equal(tileNameScale('', measureCapitals, CAPITALS), 1);
+    assert.equal(tileNameScale('   ', measureCapitals, CAPITALS), 1);
+    assert.equal(tileNameScale(null, measureCapitals, CAPITALS), 1);
+});
+
+test('tileNameScale measures names as written for a design without capitals', () => {
+    const measured = [];
+    const scale = tileNameScale('Straße aus', (text) => {
+        measured.push(text);
+        return measureCapitals(text);
+    }, { capitals: false, lineEm: 2 });
+
+    assert.deepEqual(measured, ['Straße', 'aus', ' ']);
+    // Straße: 6 × .5em = 3em on a 2em line
+    assert.equal(scale, 0.667);
+});
+
+test('tileNameFit gives the design\'s fitting only when the server asks for one', () => {
+    assert.equal(tileNameFit({ fitTileNames: true, tileDesign: 'Cinema' }), TILE_NAME_FITS.get('Cinema'));
+    assert.equal(tileNameFit({ fitTileNames: true, tileDesign: 'LightStreak' }), TILE_NAME_FITS.get('LightStreak'));
+    assert.equal(tileNameFit({ fitTileNames: false, tileDesign: 'Cinema' }), null);
+    assert.equal(tileNameFit({ fitTileNames: true, tileDesign: 'Glow' }), null, 'Glow names need no fitting');
+    assert.equal(tileNameFit({ fitTileNames: true, tileDesign: 'constructor' }), null, 'no lookup up the prototype');
+    assert.equal(tileNameFit({ fitTileNames: true }), null, 'without a design there is no font to measure');
+});
+
+test('every name fitting measures its own font in capitals or as written', () => {
+    const cinema = TILE_NAME_FITS.get('Cinema');
+    const streak = TILE_NAME_FITS.get('LightStreak');
+
+    assert.equal(cinema.font, "700 100px 'Outfit'");
+    assert.equal(cinema.capitals, true);
+    assert.equal(streak.font, "700 100px 'Outfit'");
+    assert.equal(streak.capitals, false);
+});
 
 test('groupAvatars splits the sorted list into titled groups, ungrouped under "Other"', () => {
     const avatars = [{ id: '1', group: 'Basic' }, { id: '2', group: 'Basic' }, { id: '3', group: 'Cars' }, { id: '4', group: null }];

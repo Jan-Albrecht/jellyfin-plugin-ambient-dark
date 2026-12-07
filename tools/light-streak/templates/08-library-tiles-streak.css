@@ -1,0 +1,152 @@
+/* Generated: change tools/light-streak/templates/ or svg/, then run node tools/light-streak/build-css.mjs. */
+/* --- library tiles (My Media): Light Streak cards ---------------------
+   Thin accent frame on every library tile. Libraries without a picture of
+   their own also get the Light Streak cover: a dark panel (as dark as the
+   Glow tiles') crossed by a band of light in the bottom-right corner, with a
+   hairline of light along its top edge, Jellyfin's icon at the top
+   left (movie and show libraries) and the library name in white Outfit at
+   the bottom left. Other library types get the panel and the name. 100%
+   CSS: the light and the icons are inline SVGs in the accent's colours. The
+   name is read from each tile's own label, so every library (also new ones)
+   works automatically; Jellyfin's name label below the tile is hidden there.
+   Sizes are the design's at a 350px wide tile, in cqw so they scale with
+   the tile (px first, at a 384px tile, for browsers without container units).
+   A picture set under Dashboard → Libraries → ⋮ → Edit images is kept:
+   the plugin excludes those libraries (by data-id) from the cover rules
+   below. Jellyfin's generated collage still gets the cover.
+   Delete from here to "end of light streak cards" to get Jellyfin's pictures back. */
+
+.card[data-type="CollectionFolder"] .cardScalable,
+.card[data-type="UserView"] .cardScalable {
+  position: relative !important;
+  overflow: hidden !important;
+  container-type: inline-size;              /* lets the cover scale with the tile */
+  border: 1px solid rgba(var(--t-accent-light-rgb),.45) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  transition: box-shadow .25s ease, border-color .25s ease, transform .25s ease;
+}
+
+/* the picture area: an absolute layer over the tile (Jellyfin 12 layout) */
+.card[data-type="CollectionFolder"] .cardContent.cardImageContainer,
+.card[data-type="UserView"] .cardContent.cardImageContainer {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  border-radius: 13px !important;           /* the frame's radius inside its 1px border */
+}
+
+/* the Light Streak cover — from here to "end of the cover" only on libraries
+   without a picture of their own. The name sits at the bottom left. */
+.card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardContent.cardImageContainer,
+.card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardContent.cardImageContainer {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-end !important;
+  align-items: flex-start !important;
+  box-sizing: border-box !important;
+  padding: 31px 33px !important;
+  padding: 8cqw 8.571cqw !important;
+  background-color: var(--t-tile-base) !important;
+  background-image: STREAK_CARD !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-clip: border-box !important;   /* Jellyfin clips to the content box: a grey band would show in the padding */
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06) !important;   /* a hairline of light along the top edge */
+  text-decoration: none !important;         /* the tile is a link; its underline would reach the name */
+}
+
+/* hover: no dark overlay over the cover, so the name stays white; the menu button (⋮) stays */
+.card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardOverlayContainer,
+.card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardOverlayContainer { background: none !important; }
+
+/* hide the existing artwork / icons / blur preview, out of the icon's and name's way */
+.card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer > *,
+.card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer > * { position: absolute !important; opacity: 0 !important; }
+.card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardScalable canvas,
+.card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardScalable canvas { opacity: 0 !important; }
+
+/* Jellyfin's icon for the library type at the top left, in the accent (Material Icons "movie" and "tv",
+   as on the "My Media (small)" buttons) */
+.card[data-type="CollectionFolder"][data-collectiontype="movies"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="movies"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 2; pointer-events: none;
+  top: 31px; top: 8cqw;
+  left: 33px; left: 8.571cqw;
+  width: 37px; width: 9.714cqw;
+  height: 37px; height: 9.714cqw;
+  background: center / contain no-repeat;
+}
+.card[data-type="CollectionFolder"][data-collectiontype="movies"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="movies"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_MOVIE;
+}
+.card[data-type="CollectionFolder"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_TV;
+}
+
+/* the library name: one line, or two balanced lines for long names. A word
+   too long for a line, or a name too long for two, gets smaller: the client
+   script (ambient-dark.js) measures each name and sets
+   --ambientdark-name-scale on its tile; without the script such a word
+   wraps inside. The vertical padding keeps accents (É) and descenders (g, y)
+   clear of the two-line clip without moving the text. */
+.card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::after,
+.card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::after {
+  content: attr(aria-label);
+  position: relative; z-index: 3; pointer-events: none;
+  flex: none;
+  box-sizing: border-box; max-width: 100%;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  max-height: 2.2em; overflow: hidden;
+  padding: .1em 0; margin: -.1em 0;
+  text-align: left;
+  white-space: normal; text-wrap: balance;
+  overflow-wrap: break-word; word-break: normal;
+  color: #FFFFFF;
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-weight: 700; font-style: normal; text-transform: none;
+  font-size: 44px; font-size: calc(11.429cqw * var(--ambientdark-name-scale, 1));
+  letter-spacing: -.0125em; line-height: 1;
+  text-shadow: none;
+}
+
+/* the cover already shows the name: no second one under the tile (screen readers keep the aria-label) */
+.card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardBox > .cardText,
+.card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardBox > .cardText,
+.card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardFooter > .cardText,
+.card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardFooter > .cardText { display: none !important; }
+/* end of the cover */
+
+/* Jellyfin's own name label under tiles with their own picture: small and grey */
+.card[data-type="CollectionFolder"] .cardBox > .cardText,
+.card[data-type="UserView"] .cardBox > .cardText,
+.card[data-type="CollectionFolder"] .cardFooter > .cardText,
+.card[data-type="UserView"] .cardFooter > .cardText {
+  color: #B5B5BD !important; font-size: 13px !important; font-weight: 400 !important;
+  font-style: normal !important; text-transform: none !important;
+}
+
+/* hover and focus: brighter frame, soft glow + small lift, as on the Glow tiles and the other cards */
+.card[data-type="CollectionFolder"]:hover .cardScalable,
+.card[data-type="UserView"]:hover .cardScalable,
+.card[data-type="CollectionFolder"]:focus-within .cardScalable,
+.card[data-type="UserView"]:focus-within .cardScalable {
+  border-color: var(--t-accent-light) !important;
+  transform: translateY(-4px) !important;
+  box-shadow: 0 0 9px rgba(var(--t-accent-rgb),.55), 0 0 25px rgba(var(--t-accent-rgb),.23) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card[data-type="CollectionFolder"]:hover .cardScalable,
+  .card[data-type="UserView"]:hover .cardScalable,
+  .card[data-type="CollectionFolder"]:focus-within .cardScalable,
+  .card[data-type="UserView"]:focus-within .cardScalable { transform: none !important; }
+}
+/* end of light streak cards */

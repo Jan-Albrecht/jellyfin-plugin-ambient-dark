@@ -27,4 +27,28 @@ public sealed class ClientFeaturesTests
 
         Assert.True(ClientFeatures.AnyEnabled(config));
     }
+
+    [Theory]
+    [InlineData(LibraryTileDesigns.Cinema)]
+    [InlineData(LibraryTileDesigns.LightStreak)]
+    public void AnyEnabled_TilesWithFittedNames_IsTrue(string design)
+    {
+        var config = AllOff();
+        config.LibraryTileDesign = design;
+
+        Assert.True(ClientFeatures.AnyEnabled(config));
+    }
+
+    [Theory]
+    [InlineData(LibraryTileDesigns.Cinema, true, true)]
+    [InlineData(LibraryTileDesigns.Cinema, false, false)]
+    [InlineData(LibraryTileDesigns.LightStreak, true, true)]
+    [InlineData(LibraryTileDesigns.LightStreak, false, false)]
+    [InlineData("lightstreak", true, true)]
+    [InlineData(LibraryTileDesigns.Glow, true, false)]
+    [InlineData("Neon", true, false)]
+    public void FitTileNames_OnlyForShownTilesWithBigNames(string design, bool libraryTiles, bool expected) =>
+        Assert.Equal(
+            expected,
+            ClientFeatures.FitTileNames(new PluginConfiguration { LibraryTileDesign = design, EnableLibraryTiles = libraryTiles }));
 }

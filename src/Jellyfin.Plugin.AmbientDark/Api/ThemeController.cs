@@ -34,6 +34,19 @@ public sealed class ThemeController(
         return Revalidated(theme.ETag, () => Content(theme.Css, CssContentType));
     }
 
+    /// <summary>
+    /// Fonts, colours and tile sections of a design in an accent that are not saved yet, for the settings page's preview.
+    /// </summary>
+    /// <param name="design">One of <see cref="LibraryTileDesigns.All"/>; anything else gives the default.</param>
+    /// <param name="accent">A <c>#RRGGBB</c> colour; anything else gives the default.</param>
+    [HttpGet("tile-preview.css")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    public IActionResult GetTilePreview([FromQuery] string? design, [FromQuery] string? accent)
+    {
+        var css = ThemeBuilder.BuildTilePreview(design, accent);
+        return Revalidated(HttpCaching.CreateETag(css), () => Content(css, CssContentType));
+    }
+
     [HttpGet("ambient-dark.js")]
     [AllowAnonymous]
     public IActionResult GetScript() =>

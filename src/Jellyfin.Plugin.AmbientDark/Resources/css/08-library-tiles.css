@@ -125,6 +125,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card[data-type="CollectionFolder"]:hover .cardScalable { transform: none !important; }
+  .card[data-type="CollectionFolder"]:hover .cardScalable,
+  .card[data-type="UserView"]:hover .cardScalable,
+  .card[data-type="CollectionFolder"]:focus-within .cardScalable,
+  .card[data-type="UserView"]:focus-within .cardScalable { transform: none !important; }
 }
 /* end of glow cards */

@@ -6,13 +6,14 @@
 </head>
 <body>
     <div id="ambientDarkConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
-         data-require="emby-input,emby-button,emby-checkbox,emby-textarea" data-controller="__plugin/AmbientDarkConfigJs">
+         data-require="emby-input,emby-button,emby-checkbox,emby-select,emby-textarea" data-controller="__plugin/AmbientDarkConfigJs">
         <style>
             #ambientDarkConfigPage .ambientdark-status { display: grid; grid-template-columns: max-content 1fr; gap: .5em 1.2em; margin: 0 0 1em; }
             #ambientDarkConfigPage .ambientdark-status dt { opacity: .7; }
             #ambientDarkConfigPage .ambientdark-status dd { margin: 0; }
             #ambientDarkConfigPage .ambientdark-status a, #ambientDarkConfigPage .ambientdark-status a:visited { color: var(--jf-palette-primary-main); }
             #ambientDarkConfigPage .ambientdark-accent-row { display: flex; align-items: center; gap: 1em; }
+            #ambientDarkConfigPage .ambientdark-tile-preview { display: block; width: 100%; max-width: 760px; height: 300px; margin: .5em 0 0; border: 0; border-radius: 12px; }
             #ambientDarkConfigPage .ambientdark-dropzone { display: block; padding: 1.4em; border: 2px dashed rgba(255,255,255,.2); border-radius: 12px; text-align: center; cursor: pointer; }
             #ambientDarkConfigPage .ambientdark-dropzone.ambientdark-dragover { border-color: var(--jf-palette-primary-main); background: rgb(var(--jf-palette-primary-mainChannel) / .06); }
             #ambientDarkConfigPage .ambientdark-dropzone input { display: none; }
@@ -88,16 +89,28 @@
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableLibraryTiles">
-                                <span>Library tiles: Glow cards</span>
+                                <span>Library tiles ("My Media"): Ambient Dark cards</span>
                             </label>
                             <div class="fieldDescription checkboxFieldDescription">A library with its own picture (Dashboard → Libraries → ⋮ → Edit images) keeps it and only gets the frame. Reload the page after changing a picture.</div>
                         </div>
                         <div class="checkboxContainer">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableSmallTiles">
-                                <span>"My Media (small)": slim glow tiles</span>
+                                <span>"My Media (small)": slim Ambient Dark tiles</span>
                             </label>
                         </div>
+                        <!-- emby-select adds the label (from "label"), its classes and the arrow itself; it skips all of
+                             that if the select already has the class emby-select. -->
+                        <div class="selectContainer">
+                            <select is="emby-select" id="ambientDarkTileDesign" data-config="LibraryTileDesign" label="Tile design">
+                                <option value="Glow">Glow (Default)</option>
+                                <option value="Cinema">Cinema</option>
+                                <option value="LightStreak">Light Streak</option>
+                            </select>
+                            <div class="fieldDescription">Sets how your libraries look on the home page, both as big "My Media" tiles and as slim "My Media (small)" buttons. Pick a design to see it in the preview below, in your current accent colour; your users see nothing until you save. After saving, reload the page with Ctrl+Shift+R. A library with its own picture keeps that picture in every design.</div>
+                        </div>
+                        <iframe id="ambientDarkTilePreview" class="ambientdark-tile-preview" title="Preview of the tile design" sandbox="allow-same-origin"></iframe>
+                        <p id="ambientDarkTilePreviewMessage" class="fieldDescription"></p>
                         <div class="checkboxContainer">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableAmbientGlow">

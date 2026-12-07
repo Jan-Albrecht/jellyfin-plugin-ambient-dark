@@ -27,6 +27,10 @@ public class PluginConfigurationTests
     }
 
     [Fact]
+    public void Defaults_LibraryTileDesign_IsGlow() =>
+        Assert.Equal(LibraryTileDesigns.Glow, new PluginConfiguration().LibraryTileDesign);
+
+    [Fact]
     public void Defaults_Branding_IsAmbientDarkWithTheDefaultAccent()
     {
         var config = new PluginConfiguration();

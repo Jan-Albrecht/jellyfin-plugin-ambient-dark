@@ -46,6 +46,29 @@ function placeCards(win, bottoms) {
 const letterButton = (win, letter) =>
     Array.from(win.document.querySelectorAll('.MuiToggleButton-root')).find((b) => b.textContent === letter);
 
+const libraryTile = (type, name) => `<div class="card" data-type="${type}"><a class="cardImageContainer" aria-label="${name}"></a></div>`;
+const TILES = libraryTile('CollectionFolder', 'Movies') + libraryTile('UserView', 'Collections') + libraryTile('Movie', 'Some Long Film Title');
+const NAME_SCALE = '--ambientdark-name-scale';
+/** The client config for Cinema tiles, whose names the script fits. */
+const CINEMA = { fitTileNames: true, tileDesign: 'Cinema' };
+/** Canvas text width per character at the script's 100px font: half an em. */
+const CHARACTER_PX = 50;
+
+/** jsdom has no canvas: a 2D context whose text is CHARACTER_PX per character; records what was measured. */
+function fakeCanvas(win) {
+    const measured = [];
+    win.HTMLCanvasElement.prototype.getContext = () => ({
+        font: '',
+        measureText(text) {
+            measured.push(text);
+            return { width: text.length * CHARACTER_PX };
+        },
+    });
+    return measured;
+}
+
+const nameScale = (card) => card.style.getPropertyValue(NAME_SCALE);
+
 test('start loads the client config and starts the enabled features', async () => {
     const win = createWindow('');
     const { fetch, calls } = createFetch({ 'GET AmbientDark/client-config': { forceNoPagination: true } });
@@ -344,4 +367,95 @@ test('avatar button is added when the profile page renders later', async () => {
     await flush();
 
     assert.equal(win.document.querySelectorAll('.ambientdark-avatar-button').length, 1);
+});
+
+test('tile name fitting shrinks only library names too long for the Cinema tiles', async () => {
+    const win = createWindow(TILES);
+    const measured = fakeCanvas(win);
+
+    startFeatures(win, createApiClient(), CINEMA);
+    await flush();
+
+    const [movies, collections, film] = win.document.querySelectorAll('.card');
+    assert.equal(nameScale(movies), '1');
+    // COLLECTIONS: 11 capitals of .5em plus .01em letter spacing each = 5.61em on a 4.83em line.
+    assert.equal(nameScale(collections), '0.861');
+    assert.equal(nameScale(film), '', 'not a library tile');
+    assert.ok(measured.includes('COLLECTIONS'));
+});
+
+test('tile name fitting measures a name once and fits tiles Jellyfin renders later', async () => {
+    const win = createWindow(`<main>${TILES}</main>`);
+    const measured = fakeCanvas(win);
+    startFeatures(win, createApiClient(), CINEMA);
+    await flush();
+    const measuredAtStart = measured.length;
+
+    win.document.querySelector('main').append(win.document.createElement('div'));
+    await flush();
+    assert.equal(measured.length, measuredAtStart, 'the same names are not measured again');
+
+    win.document.querySelector('main').insertAdjacentHTML('beforeend', libraryTile('CollectionFolder', 'Documentaries'));
+    await flush();
+    // DOCUMENTARIES: 13 × .51em = 6.63em on a 4.83em line.
+    assert.equal(nameScale(win.document.querySelector('.card:last-child')), '0.729');
+});
+
+test('tile name fitting measures Light Streak names as written, in its own font', async () => {
+    const win = createWindow(libraryTile('CollectionFolder', 'Movies') + libraryTile('CollectionFolder', 'Dokumentationen'));
+    const measured = fakeCanvas(win);
+    const loads = [];
+    Object.defineProperty(win.document, 'fonts', { value: { load: async (font) => loads.push(font) } });
+
+    startFeatures(win, createApiClient(), { fitTileNames: true, tileDesign: 'LightStreak' });
+    await flush();
+
+    const [movies, documentaries] = win.document.querySelectorAll('.card');
+    assert.equal(nameScale(movies), '1');
+    // Dokumentationen: 15 letters of .5em less .0125em letter spacing each = 7.3125em on a 7.13em line.
+    assert.equal(nameScale(documentaries), '0.975');
+    assert.ok(measured.includes('Dokumentationen'));
+    assert.deepEqual([...new Set(loads)], ["700 100px 'Outfit'"]);
+});
+
+test('tile name fitting leaves the Glow tiles alone', async () => {
+    const win = createWindow(TILES);
+    const measured = fakeCanvas(win);
+
+    startFeatures(win, createApiClient(), { fitTileNames: true, tileDesign: 'Glow' });
+    await flush();
+
+    assert.deepEqual(measured, []);
+    assert.equal(nameScale(win.document.querySelector('.card')), '');
+});
+
+test('tile name fitting waits for the tile font and still fits when it fails to load', async () => {
+    const win = createWindow(TILES);
+    fakeCanvas(win);
+    const loads = [];
+    const logged = [];
+    win.console.debug = (...args) => logged.push(args);
+    Object.defineProperty(win.document, 'fonts', {
+        value: {
+            load: async (font, text) => {
+                loads.push([font, text]);
+                throw new Error('offline');
+            },
+        },
+    });
+
+    startFeatures(win, createApiClient(), CINEMA);
+    await flush();
+
+    assert.deepEqual(loads[0], ["700 100px 'Outfit'", 'Movies']);
+    assert.equal(nameScale(win.document.querySelector('.card')), '1');
+    assert.equal(logged.length, 2);
+});
+
+test('tile name fitting does nothing without a canvas', () => {
+    const win = createWindow(TILES);
+    win.HTMLCanvasElement.prototype.getContext = () => null;
+
+    assert.doesNotThrow(() => startFeatures(win, createApiClient(), CINEMA));
+    assert.equal(nameScale(win.document.querySelector('.card')), '');
 });

@@ -4,7 +4,10 @@ using Jellyfin.Plugin.AmbientDark.Configuration;
 namespace Jellyfin.Plugin.AmbientDark.Services;
 
 /// <summary>One CSS file from <c>Resources/css</c> and the switch that turns it on.</summary>
-public sealed record ThemeSection(string FileName, Func<PluginConfiguration, bool> IsEnabled);
+/// <param name="FileName">The file in <c>Resources/css</c>.</param>
+/// <param name="IsEnabled">Whether the settings turn the section on.</param>
+/// <param name="InTilePreview">Part of the settings page's tile preview (<see cref="ThemeBuilder.BuildTilePreview"/>).</param>
+public sealed record ThemeSection(string FileName, Func<PluginConfiguration, bool> IsEnabled, bool InTilePreview = false);
 
 /// <summary>The assembled theme and its HTTP entity tag.</summary>
 public sealed record ThemeResult(string Css, string ETag);
@@ -31,15 +34,19 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
     /// <summary>Theme sections in cascade order; later sections override earlier ones.</summary>
     public static IReadOnlyList<ThemeSection> Sections { get; } =
     [
-        new("01-header.css", _ => true),
+        new("01-header.css", _ => true, InTilePreview: true),
         new("02-jellyfin12.css", _ => true),
         new("03-base.css", _ => true),
         new("04-extras.css", _ => true),
         new("05-sign-in-layout.css", c => c.EnableLoginLayout),
         new("06-header-my-media.css", _ => true),
         new("07-logo.css", c => c.EnableLogo),
-        new("08-library-tiles.css", c => c.EnableLibraryTiles),
-        new("09-small-tiles.css", c => c.EnableSmallTiles),
+        new("08-library-tiles.css", LibraryTiles(LibraryTileDesigns.Glow), InTilePreview: true),
+        new("08-library-tiles-cinema.css", LibraryTiles(LibraryTileDesigns.Cinema), InTilePreview: true),
+        new("08-library-tiles-streak.css", LibraryTiles(LibraryTileDesigns.LightStreak), InTilePreview: true),
+        new("09-small-tiles.css", SmallTiles(LibraryTileDesigns.Glow), InTilePreview: true),
+        new("09-small-tiles-cinema.css", SmallTiles(LibraryTileDesigns.Cinema), InTilePreview: true),
+        new("09-small-tiles-streak.css", SmallTiles(LibraryTileDesigns.LightStreak), InTilePreview: true),
         new("10-menus.css", _ => true),
         new("11-card-badges.css", _ => true),
         new("12-detail-page.css", _ => true),
@@ -86,20 +93,48 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
     /// <param name="ownCoverIds">Libraries that keep their own picture: they get the tile frame but not the Ambient Dark cover.</param>
     public static string Build(PluginConfiguration config, IReadOnlyCollection<Guid> ownCoverIds)
     {
-        var builder = new StringBuilder();
-        foreach (var section in Sections.Where(s => s.IsEnabled(config)))
-        {
-            builder.Append(EmbeddedResources.ReadText("css." + section.FileName)).Append('\n');
-        }
-
-        var palette = AccentPalette.Create(config.AccentColor) ?? DefaultPalette.Value;
-        var css = FillPlaceholders(builder.ToString(), config, ownCoverIds, palette);
+        var css = Assemble(Sections.Where(s => s.IsEnabled(config)), config, ownCoverIds);
         if (!string.IsNullOrWhiteSpace(config.ExtraCss))
         {
             css += "\n/* Extra CSS from the Ambient Dark settings */\n" + config.ExtraCss + "\n";
         }
 
         return css;
+    }
+
+    /// <summary>
+    /// Fonts, colours and both tile sections of one design, for the settings page's preview of a design and accent
+    /// that are not saved yet. An unknown design or an accent that is not <c>#RRGGBB</c> gives the default.
+    /// </summary>
+    public static string BuildTilePreview(string? design, string? accent)
+    {
+        var config = new PluginConfiguration
+        {
+            LibraryTileDesign = LibraryTileDesigns.Resolve(design),
+            AccentColor = accent ?? string.Empty,
+            EnableLibraryTiles = true,
+            EnableSmallTiles = true,
+        };
+        return Assemble(Sections.Where(s => s.InTilePreview && s.IsEnabled(config)), config, []);
+    }
+
+    private static Func<PluginConfiguration, bool> LibraryTiles(string design) =>
+        config => config.EnableLibraryTiles && LibraryTileDesigns.Uses(config, design);
+
+    private static Func<PluginConfiguration, bool> SmallTiles(string design) =>
+        config => config.EnableSmallTiles && LibraryTileDesigns.Uses(config, design);
+
+    private static string Assemble(
+        IEnumerable<ThemeSection> sections, PluginConfiguration config, IReadOnlyCollection<Guid> ownCoverIds)
+    {
+        var builder = new StringBuilder();
+        foreach (var section in sections)
+        {
+            builder.Append(EmbeddedResources.ReadText("css." + section.FileName)).Append('\n');
+        }
+
+        var palette = AccentPalette.Create(config.AccentColor) ?? DefaultPalette.Value;
+        return FillPlaceholders(builder.ToString(), config, ownCoverIds, palette);
     }
 
     private static string FillPlaceholders(
