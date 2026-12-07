@@ -63,6 +63,7 @@ tests/
   Jellyfin.Plugin.AmbientDark.Tests/   C# tests (xUnit v3, Moq)
   js/                             JS tests (node --test, jsdom)
 tools/update-manifest.mjs   adds a released version to manifest.json
+tools/light-streak/         builds the Light Streak tile sections from their templates and SVGs
 build.ps1                   test, build, package, release
 render-assets.ps1           plugin picture and starter avatars
 plugin-info.json            name, owner, description and addresses of the plugin
@@ -91,6 +92,11 @@ also goes into `LibraryTileDesigns.WithFittedNames` and the client script's `TIL
 only the embedded fonts (`LibraryTileDesignTests.TileSections_UseOnlyEmbeddedFonts`). The preview on the settings page asks
 `/AmbientDark/tile-preview.css` for the header and the tile sections of the chosen design and accent
 (`ThemeBuilder.BuildTilePreview`) and shows them in a frame with Jellyfin's tile markup.
+
+The two Light Streak sections are generated: their band of light and their icons are SVGs written into the
+CSS as data URIs, too long to edit by hand. Change the templates in `tools/light-streak/templates/` or the SVGs
+in `tools/light-streak/svg/`, then run `node tools/light-streak/build-css.mjs`. `tests/js/light-streak.test.mjs`
+fails while the sections in `Resources/css` differ from what the script builds.
 
 ### Loading without a flash
 
