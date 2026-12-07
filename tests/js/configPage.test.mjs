@@ -8,7 +8,62 @@ import {
     moveItem,
     groupAvatars,
     isSameGroup,
+    tilePreviewUrl,
+    tilePreviewDocument,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
+import { JSDOM } from 'jsdom';
+
+const THEME_FOLDER = 'https://jellyfin.example/AmbientDark/';
+const parse = (html) => new JSDOM(html).window.document;
+
+test('tilePreviewUrl asks for the design and the accent, # encoded', () => {
+    assert.equal(tilePreviewUrl('Cinema', '#8080ff'), 'AmbientDark/tile-preview.css?design=Cinema&accent=%238080ff');
+});
+
+test('tilePreviewDocument lays out a movie and a show library as big tiles and as small buttons', () => {
+    const page = parse(tilePreviewDocument('.cardScalable { color: red; }', THEME_FOLDER));
+
+    assert.equal(page.querySelector('base').getAttribute('href'), THEME_FOLDER);
+    assert.equal(page.querySelector('style').textContent, '.cardScalable { color: red; }');
+    const cards = [...page.querySelectorAll('.card[data-type="CollectionFolder"]')];
+    assert.deepEqual(cards.map((card) => card.dataset.collectiontype), ['movies', 'tvshows']);
+    assert.deepEqual(cards.map((card) => card.querySelector('.cardImageContainer').getAttribute('aria-label')), ['Movies', 'Shows']);
+    assert.ok(cards.every((card) => card.querySelector('.cardScalable > .cardPadder')), 'cards get Jellyfin\'s 16:9 shape');
+    const buttons = [...page.querySelectorAll('.homeLibraryButtonContainer .homeLibraryButton')];
+    assert.deepEqual(buttons.map((button) => button.querySelector('.homeLibraryText').textContent), ['Movies', 'Shows']);
+    assert.ok(buttons.every((button) => button.querySelector('.homeLibraryIcon svg path').getAttribute('d')));
+});
+
+test('tilePreviewDocument keeps the styles and the base address from ending their elements', () => {
+    const folder = 'https://x.example/"><b>&/';
+    const page = parse(tilePreviewDocument('a::after { content: "</style><script>"; }', folder));
+
+    assert.equal(page.querySelector('base').getAttribute('href'), folder);
+    // "\/" is "/" to CSS, so the rule means the same.
+    assert.equal(page.querySelector('style').textContent, 'a::after { content: "<\\/style><script>"; }');
+    assert.equal(page.querySelector('script, b'), null);
+});
+
+test('writeInputValue selects the first option for a value the list does not offer', () => {
+    const select = {
+        type: 'select-one',
+        options: ['Glow', 'Cinema'],
+        selectedIndex: 0,
+        get value() {
+            return this.options[this.selectedIndex] ?? '';
+        },
+        set value(value) {
+            this.selectedIndex = this.options.indexOf(value);
+        },
+    };
+
+    writeInputValue(select, 'Cinema');
+    assert.equal(select.value, 'Cinema');
+    writeInputValue(select, 'Neon');
+    assert.equal(select.value, 'Glow');
+    writeInputValue(select, undefined);
+    assert.equal(select.value, 'Glow');
+});
 
 test('groupAvatars titles the groups and puts ungrouped images under "Other"', () => {
     const avatars = [{ id: '1', group: 'Basic' }, { id: '2', group: 'Cars' }, { id: '3', group: 'Cars' }, { id: '4' }];

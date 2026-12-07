@@ -1,0 +1,64 @@
+/* --- "My Media (small)" home section: Light Streak buttons ------------
+   The slim companion of the Light Streak cards: the same dark panel (as
+   dark as the Glow tiles') and band of light, the Glow tiles' thin accent
+   frame and small tinted icon box with Jellyfin's library icon, and the
+   name in white Outfit.
+   Delete from here to "end of small light streak buttons" to undo. */
+.homeLibraryButtonContainer .homeLibraryButton.raised,
+.homeLibraryButtonContainer .homeLibraryButton {
+  position: relative !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  min-height: 56px;
+  padding: 0 16px !important;
+  display: flex !important; align-items: center !important; justify-content: flex-start !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(var(--t-accent-light-rgb),.45) !important;
+  background-color: var(--t-tile-base) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='xMaxYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_LIGHT}}' stop-opacity='.8'/%3E%3Cstop offset='.85' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_PALE}}'/%3E%3Cstop offset='1' stop-color='%23FFFFFF' stop-opacity='.6'/%3E%3C/linearGradient%3E%3ClinearGradient id='a' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_LIGHT}}' stop-opacity='.45'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' x1='1' y1='0' x2='.45' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_BRIGHT}}' stop-opacity='.55'/%3E%3Cstop offset='.5' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_MUTED}}' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x1='1' y1='.3' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.4'/%3E%3Cstop offset='.6' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_MUTED}}' stop-opacity='.15'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='0'/%3E%3C/linearGradient%3E%3CradialGradient id='h' cx='1' cy='.2' r='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='b' x='-.2' y='-.2' width='1.4' height='1.4'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3Cfilter id='s' x='-.2' y='-.2' width='1.4' height='1.4'%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3C/defs%3E%3Cg opacity='.75'%3E%3Cpath d='M150 200C240 175 320 120 400 20L400 200Z' fill='url(%23h)' filter='url(%23s)'/%3E%3Cpath d='M40 205C160 150 290 180 410 105L410 205Z' fill='url(%23w)'/%3E%3Cpath d='M40 205C160 150 290 180 410 105' fill='none' stroke='%23{{AMBIENTDARK_HEX_ACCENT_LIGHT}}' stroke-width='3' opacity='.25' filter='url(%23b)'/%3E%3Cpath d='M40 205C160 150 290 180 410 105' fill='none' stroke='url(%23a)' stroke-width='.9' opacity='.7'/%3E%3Cpath d='M215 205C270 170 300 140 345 112' fill='none' stroke='url(%23a)' stroke-width='.8' opacity='.55'/%3E%3Cpath d='M165 205C260 172 335 110 398-5L410-5L410 60C380 120 330 170 265 205Z' fill='url(%23m)'/%3E%3Cpath d='M165 205C260 172 335 110 398-5' fill='none' stroke='%23{{AMBIENTDARK_HEX_ACCENT_BRIGHT}}' stroke-width='10' opacity='.45' filter='url(%23b)'/%3E%3Cpath d='M165 205C260 172 335 110 398-5' fill='none' stroke='url(%23l)' stroke-width='1.8' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06) !important;
+  transition: box-shadow .25s ease, border-color .25s ease, transform .25s ease !important;
+}
+/* Jellyfin's icon for the library type, centred in a small tinted box (as on the Glow tiles) */
+.homeLibraryButtonContainer .homeLibraryButton .homeLibraryIcon {
+  flex: none;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  box-sizing: border-box;
+  width: 32px !important; height: 32px !important;
+  margin: 0 14px 0 0 !important; padding: 0 !important;
+  border-radius: 8px;
+  background: rgba(var(--t-accent-rgb),.2);
+  color: var(--t-accent-pale) !important;
+  font-size: 18px !important; line-height: 1;
+  filter: none;
+}
+/* the name: one line, cut with "…" when too long. The vertical padding keeps
+   descenders (g, y) clear of the clip. */
+.homeLibraryButtonContainer .homeLibraryButton .homeLibraryText {
+  position: relative; z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: .1em 0 !important;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-align: left;
+  color: #FFFFFF !important;
+  font-family: 'Outfit', 'Inter', sans-serif !important;
+  font-weight: 700 !important; font-style: normal; text-transform: none;
+  font-size: 21px !important; letter-spacing: .2px; line-height: 1.1;
+  text-shadow: none;
+}
+/* hover and focus: brighter frame, soft glow + small lift, as on the Glow tiles */
+.homeLibraryButtonContainer .homeLibraryButton:hover,
+.homeLibraryButtonContainer .homeLibraryButton:focus-visible {
+  border-color: var(--t-accent-light) !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 0 9px rgba(var(--t-accent-rgb),.55), 0 0 25px rgba(var(--t-accent-rgb),.23) !important;
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .homeLibraryButtonContainer .homeLibraryButton:hover,
+  .homeLibraryButtonContainer .homeLibraryButton:focus-visible { transform: none !important; }
+}
+/* end of small light streak buttons */

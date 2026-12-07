@@ -265,6 +265,128 @@ test('an empty gallery says so', async () => {
     assert.equal(view.querySelector('#ambientDarkAvatarMessage').textContent, 'No images yet.');
 });
 
+const preview = (design, accent) => `GET AmbientDark/tile-preview.css?design=${design}&accent=${encodeURIComponent(accent)}`;
+// The colour field without a value reads black.
+const NO_ACCENT = '#000000';
+
+test('viewshow shows the saved tile design and accent in the preview', async () => {
+    const { win, view } = setUp({ [preview('Cinema', '#ff8800')]: '.cinema{}' }, { LibraryTileDesign: 'Cinema', AccentColor: '#ff8800' });
+    await show(view, win);
+
+    assert.equal(view.querySelector('#ambientDarkTileDesign').value, 'Cinema');
+    const page = view.querySelector('#ambientDarkTilePreview').srcdoc;
+    assert.ok(page.includes('<style>.cinema{}</style>'));
+    assert.ok(page.includes(`<base href="${SERVER}AmbientDark/">`), 'fonts resolve as they do from theme.css');
+});
+
+test('choosing another design or colour updates the preview before saving', async () => {
+    const { win, view } = setUp({ [preview('Cinema', NO_ACCENT)]: '.cinema{}', [preview('Glow', '#3366ff')]: '.glow{}' });
+    await show(view, win);
+    const select = view.querySelector('#ambientDarkTileDesign');
+    const accent = view.querySelector('#ambientDarkAccent');
+    const frame = view.querySelector('#ambientDarkTilePreview');
+
+    select.value = 'Cinema';
+    select.dispatchEvent(new win.Event('change'));
+    await flush();
+    assert.ok(frame.srcdoc.includes('.cinema{}'));
+
+    select.value = 'Glow';
+    accent.value = '#3366ff';
+    accent.dispatchEvent(new win.Event('input'));
+    await flush();
+    assert.ok(frame.srcdoc.includes('.glow{}'));
+    assert.equal(saved, undefined, 'the preview saves nothing');
+});
+
+test('Reset to default shows the default accent in the preview', async () => {
+    const { win, view } = setUp({}, { AccentColor: '#ff8800' });
+    await show(view, win);
+
+    view.querySelector('#ambientDarkAccentReset').click();
+    await flush();
+
+    assert.ok(fetchCalls.some((call) => call.key === preview('Glow', DEFAULT_ACCENT.toLowerCase())));
+});
+
+test('a slow preview answer does not replace a newer one', async () => {
+    const { win, view } = setUp({ [preview('Cinema', NO_ACCENT)]: '.cinema{}', [preview('Glow', NO_ACCENT)]: '.glow{}' });
+    await show(view, win);
+    let release;
+    const held = new Promise((resolve) => {
+        release = resolve;
+    });
+    const answer = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+        if (String(url).includes('design=Glow')) {
+            await held;
+        }
+        return answer(url, init);
+    };
+    const select = view.querySelector('#ambientDarkTileDesign');
+
+    select.value = 'Glow';
+    select.dispatchEvent(new win.Event('change'));
+    select.value = 'Cinema';
+    select.dispatchEvent(new win.Event('change'));
+    await flush();
+    release();
+    await flush();
+
+    assert.ok(view.querySelector('#ambientDarkTilePreview').srcdoc.includes('.cinema{}'));
+});
+
+test('a preview the server cannot build shows a message, not an alert', async () => {
+    const { win, view } = setUp({ [preview('Glow', NO_ACCENT)]: 500 });
+    await show(view, win);
+
+    assert.equal(view.querySelector('#ambientDarkTilePreviewMessage').textContent, 'Preview not available: error 500');
+    assert.deepEqual(alerts, []);
+});
+
+test('the preview frame takes the height of its page, also when its width changes', () => {
+    const resizeCallbacks = [];
+    globalThis.ResizeObserver = class FakeResizeObserver {
+        constructor(callback) {
+            resizeCallbacks.push(callback);
+        }
+
+        observe() {}
+    };
+    try {
+        const { win, view } = setUp({});
+        const frame = view.querySelector('#ambientDarkTilePreview');
+        let height = 0;
+        frame.contentDocument.body.getBoundingClientRect = () => ({ height });
+
+        frame.dispatchEvent(new win.Event('load'));
+        assert.equal(frame.style.height, '', 'an empty page keeps the default height');
+
+        height = 287.2;
+        frame.dispatchEvent(new win.Event('load'));
+        assert.equal(frame.style.height, '288px');
+
+        height = 150;
+        resizeCallbacks[0]();
+        assert.equal(frame.style.height, '150px');
+    } finally {
+        delete globalThis.ResizeObserver;
+    }
+});
+
+// Jellyfin's emby-select adds the label, its classes and the dropdown arrow when it upgrades a select, and skips all
+// of it when the select already has the class emby-select: the list then looks like a text field.
+test('the design list leaves its label, classes and arrow to Jellyfin\'s emby-select', () => {
+    const win = createWindow(pageHtml.match(/<body>([\s\S]*)<\/body>/)[1]);
+    const select = win.document.querySelector('#ambientDarkTileDesign');
+
+    assert.equal(select.getAttribute('is'), 'emby-select');
+    assert.equal(select.getAttribute('label'), 'Tile design');
+    assert.equal(select.classList.contains('emby-select'), false);
+    assert.equal(win.document.querySelector('label[for="ambientDarkTileDesign"]'), null, 'emby-select adds the label');
+    assert.equal(select.parentElement.querySelector('iframe'), null, 'the arrow is placed in the select\'s container');
+});
+
 // Jellyfin lays a checkbox and its description side by side unless the container has this class.
 test('every checkbox with a description shows it below the checkbox', () => {
     const win = createWindow(pageHtml.match(/<body>([\s\S]*)<\/body>/)[1]);

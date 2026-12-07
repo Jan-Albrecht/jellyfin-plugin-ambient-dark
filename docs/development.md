@@ -55,7 +55,7 @@ src/Jellyfin.Plugin.AmbientDark/
   Resources/css/            the theme, one file per section, numbered in load order
   Resources/fonts/          built-in fonts (woff2) and their licences
   Resources/img/            the Ambient Dark icon
-  Resources/js/ambient-dark.js    client script: avatar picker, A–Z bar, no pagination
+  Resources/js/ambient-dark.js    client script: avatar picker, A–Z bar, no pagination, tile names
   Services/                 theme assembly, colours, fonts, caching
   Plugin.cs                 plugin entry point; uninstall clean-up
   PluginServiceRegistrator.cs
@@ -83,6 +83,15 @@ at `/AmbientDark/theme.css` with an ETag.
 The fonts are embedded in the dll and served from `/AmbientDark/fonts/<file>`. `FontCatalog` only serves the
 files it knows.
 
+The library tiles come in designs (`LibraryTileDesigns`): each has its own pair of sections, `08-library-tiles*.css`
+for "My Media" and `09-small-tiles*.css` for "My Media (small)", and the setting `LibraryTileDesign` picks the
+pair. A new design needs both files, an entry in `LibraryTileDesigns` and in `ThemeBuilder.Sections` (marked
+`InTilePreview`), and an option in the settings page's list. A design with names big enough to need fitting
+also goes into `LibraryTileDesigns.WithFittedNames` and the client script's `TILE_NAME_FITS`. Tile sections use
+only the embedded fonts (`LibraryTileDesignTests.TileSections_UseOnlyEmbeddedFonts`). The preview on the settings page asks
+`/AmbientDark/tile-preview.css` for the header and the tile sections of the chosen design and accent
+(`ThemeBuilder.BuildTilePreview`) and shows them in a frame with Jellyfin's tile markup.
+
 ### Loading without a flash
 
 `InjectionCoordinator` picks the best of three ways to get the theme into the page and removes whatever the
@@ -103,7 +112,10 @@ status box on the settings page shows the mode and why the better ones weren't u
 ### The client script
 
 `Resources/js/ambient-dark.js` adds the "Choose avatar" button and dialog, the A–Z highlight and jump, and "no
-pagination". It reads its settings from `/AmbientDark/client-config`. It is only loaded when the flash fix is
+pagination". With the Cinema and Light Streak tiles (`LibraryTileDesigns.WithFittedNames`) it also fits their
+names: CSS can't measure text, so the script measures each name in the design's font (`TILE_NAME_FITS`, which
+`tests/js/shared-rules.test.mjs` compares with the CSS) and sets `--ambientdark-name-scale` on tiles whose name
+would not fit at full size. It reads its settings, the tile design among them, from `/AmbientDark/client-config`. It is only loaded when the flash fix is
 active and at least one of these features is on (`ClientFeatures`).
 
 ### The avatar gallery
@@ -137,6 +149,7 @@ the status box.
 | `GET /AmbientDark/fonts/{file}` | anyone | built-in fonts |
 | `GET /AmbientDark/client-config` | anyone | settings for the client script |
 | `GET /AmbientDark/status` | admins | injection mode, script state, version |
+| `GET /AmbientDark/tile-preview.css?design=…&accent=…` | admins | tile sections for the settings page's preview |
 | `GET /AmbientDark/avatars`, `GET /AmbientDark/avatars/{id}` | signed-in users | gallery list and pictures |
 | `POST /AmbientDark/avatars/{id}/apply` | signed-in users | set a picture as the caller's profile picture |
 | `POST /AmbientDark/avatars`, `DELETE /AmbientDark/avatars/{id}`, `POST /AmbientDark/avatars/order` | admins | manage the gallery |

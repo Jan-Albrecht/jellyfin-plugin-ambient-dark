@@ -5,6 +5,8 @@ interface from it, the logo included. The theme arrives together with the page, 
 never flashes up first. Ambient Dark also brings an avatar gallery for profile pictures and a few extras for the
 web interface.
 
+**[Install](#install) · [Settings](#settings) · [Troubleshooting](#troubleshooting) · [Documentation](#documentation) · [Changelog](CHANGELOG.md)**
+
 ![Ambient Dark home page with the logo, Glow library tiles and recently added movies](docs/images/home.png)
 
 ## Features
@@ -14,9 +16,13 @@ web interface.
 - **One accent colour.** Every colour of the theme follows the accent you choose (default `#8080FF`):
   buttons, highlights, tiles, the background glow and the logo. Text on the accent turns white when the
   colour is dark.
-- **Look.** Logo and name in the top bar, "Glow" library tiles (a library with its own picture keeps it),
-  slim tiles for "My Media (small)", a soft background glow, a sign-in page with the user picker above
-  the card, and fewer buttons on detail pages. Each part can be switched off.
+- **Look.** Logo and name in the top bar, library tiles and slim tiles for "My Media (small)" in three
+  designs (a library with its own picture keeps it), a soft background glow, a sign-in page with the user
+  picker above the card, and fewer buttons on detail pages. Each part can be switched off.
+- **Three tile designs.** "Glow" shows the library name on a dark panel with a soft glow; "Cinema" shows it
+  in big capitals over a clapperboard (movies) or an old TV set (shows); "Light Streak" puts it on a dark
+  panel crossed by a band of light, under Jellyfin's movie or TV icon. The settings page has a
+  preview of each in your accent colour.
 - **Avatar gallery.** Admins upload pictures; users pick one as their profile picture. It becomes a normal
   Jellyfin profile picture, so every Jellyfin app shows it. By default users can only pick gallery
   pictures; their own uploads can be allowed.
@@ -35,6 +41,11 @@ web interface.
 
 <sub>One setting, four looks: the default accent `#8080FF` (top left) and three others. The logo, the lines and the
 tiles follow it, like every other colour of the theme.</sub>
+
+![The library tiles in the three designs, from top to bottom: Glow, Cinema and Light Streak](docs/images/tile-designs.png)
+
+<sub>The three tile designs, each with the big "My Media" tiles and the slim "My Media (small)" buttons: Glow (the
+default, top), Cinema and Light Streak, as the settings page's preview shows them.</sub>
 
 <sub>The films in the screenshots are *Sintel*, © Blender Foundation | [durian.blender.org](https://durian.blender.org),
 and *Big Buck Bunny*, © Blender Foundation | [peach.blender.org](https://peach.blender.org), both licensed under
@@ -79,7 +90,7 @@ and the permissions the folder needs.
 |---|---|
 | Status | Shows whether the theme loads without a flash, whether the client script runs, the version, a link to the theme file and the repository state. If something doesn't work, the reason is shown here. |
 | Branding | Logo and name in the top bar (two parts: white and accent) and the accent colour, with a button that resets it to the default `#8080FF`. |
-| Look | Sign-in layout, library tiles, slim tiles, background glow, hidden detail-page buttons (Download, Instant Mix, Shuffle, Cancel recording; they stay in the ⋮ menu) and the Trailer button. |
+| Look | Sign-in layout, library tiles, slim tiles and their design (Glow, Cinema or Light Streak, with a preview), background glow, hidden detail-page buttons (Download, Instant Mix, Shuffle, Cancel recording; they stay in the ⋮ menu) and the Trailer button. |
 | Avatar gallery | Turns the gallery on, allows or blocks users' own uploads, and holds the gallery itself. See [docs/add-avatars.md](docs/add-avatars.md). |
 | Extras | A–Z highlight, A–Z jump and no pagination. Web interface and Jellyfin Desktop only. |
 | Extra CSS | Your own CSS, added after the theme, so it wins over it. |

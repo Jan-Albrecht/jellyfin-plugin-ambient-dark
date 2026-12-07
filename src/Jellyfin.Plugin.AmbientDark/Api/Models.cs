@@ -69,6 +69,13 @@ public sealed class ClientConfigDto
     [JsonPropertyName("forceNoPagination")]
     public bool ForceNoPagination { get; init; }
 
+    [JsonPropertyName("fitTileNames")]
+    public bool FitTileNames { get; init; }
+
+    /// <summary>The library tile design (<see cref="LibraryTileDesigns"/>): the script fits names in its font.</summary>
+    [JsonPropertyName("tileDesign")]
+    public string TileDesign { get; init; } = LibraryTileDesigns.Glow;
+
     public static ClientConfigDto From(PluginConfiguration config) => new()
     {
         EnableAvatarGallery = config.EnableAvatarGallery,
@@ -76,6 +83,8 @@ public sealed class ClientConfigDto
         EnableAlphaHighlight = config.EnableAlphaHighlight,
         AlphaClickJumps = config.AlphaClickJumps,
         ForceNoPagination = config.ForceNoPagination,
+        FitTileNames = ClientFeatures.FitTileNames(config),
+        TileDesign = LibraryTileDesigns.Resolve(config.LibraryTileDesign),
     };
 }
 

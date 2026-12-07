@@ -52,6 +52,7 @@
   filter: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .homeLibraryButtonContainer .homeLibraryButton:hover { transform: none !important; }
+  .homeLibraryButtonContainer .homeLibraryButton:hover,
+  .homeLibraryButtonContainer .homeLibraryButton:focus-visible { transform: none !important; }
 }
 /* end of small glow tiles */
