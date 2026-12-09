@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Jellyfin.Plugin.AmbientDark.Injection;
 
 /// <summary>
@@ -16,19 +14,15 @@ public static class IndexHtmlPatcher
 
     private const string HeadEnd = "</head>";
 
-    public static string BuildBlock(bool includeScript)
-    {
-        var builder = new StringBuilder();
-        builder.Append(StartMarker).Append('\n');
-        builder.Append("<link rel=\"stylesheet\" href=\"").Append(ThemeHref).Append("\">\n");
-        if (includeScript)
-        {
-            builder.Append("<script type=\"module\" src=\"").Append(ScriptSrc).Append("\"></script>\n");
-        }
-
-        builder.Append(EndMarker).Append('\n');
-        return builder.ToString();
-    }
+    /// <summary>
+    /// The theme and the client script. The script always comes along: the movie detail page's panel needs it
+    /// (<see cref="Configuration.ClientFeatures"/>).
+    /// </summary>
+    public static string BuildBlock() =>
+        StartMarker + "\n"
+        + "<link rel=\"stylesheet\" href=\"" + ThemeHref + "\">\n"
+        + "<script type=\"module\" src=\"" + ScriptSrc + "\"></script>\n"
+        + EndMarker + "\n";
 
     public static string RemoveBlock(string html) => MarkerBlock.Remove(html, StartMarker, EndMarker);
 

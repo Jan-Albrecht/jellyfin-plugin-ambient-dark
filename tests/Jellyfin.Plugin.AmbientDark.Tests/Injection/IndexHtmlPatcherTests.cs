@@ -7,9 +7,9 @@ public sealed class IndexHtmlPatcherTests
     private const string Page = "<html><head><title>Jellyfin</title></head><body></body></html>";
 
     [Fact]
-    public void BuildBlock_WithScript_LinksThemeAndModuleScript()
+    public void BuildBlock_LinksThemeAndModuleScript()
     {
-        var block = IndexHtmlPatcher.BuildBlock(includeScript: true);
+        var block = IndexHtmlPatcher.BuildBlock();
 
         Assert.StartsWith(IndexHtmlPatcher.StartMarker, block, StringComparison.Ordinal);
         Assert.Contains("<link rel=\"stylesheet\" href=\"../AmbientDark/theme.css\">", block, StringComparison.Ordinal);
@@ -18,13 +18,9 @@ public sealed class IndexHtmlPatcherTests
     }
 
     [Fact]
-    public void BuildBlock_WithoutScript_OmitsScriptTag() =>
-        Assert.DoesNotContain("<script", IndexHtmlPatcher.BuildBlock(includeScript: false), StringComparison.Ordinal);
-
-    [Fact]
     public void Apply_InsertsBeforeHeadEnd()
     {
-        var block = IndexHtmlPatcher.BuildBlock(false);
+        var block = IndexHtmlPatcher.BuildBlock();
 
         var result = IndexHtmlPatcher.Apply(Page, block);
 
@@ -34,22 +30,22 @@ public sealed class IndexHtmlPatcherTests
     [Fact]
     public void Apply_Twice_KeepsOneBlock()
     {
-        var once = IndexHtmlPatcher.Apply(Page, IndexHtmlPatcher.BuildBlock(true));
+        var once = IndexHtmlPatcher.Apply(Page, IndexHtmlPatcher.BuildBlock());
 
-        var twice = IndexHtmlPatcher.Apply(once, IndexHtmlPatcher.BuildBlock(false));
+        var twice = IndexHtmlPatcher.Apply(once, IndexHtmlPatcher.BuildBlock());
 
         Assert.Single(twice.Split(IndexHtmlPatcher.StartMarker)[1..]);
-        Assert.DoesNotContain("<script", twice, StringComparison.Ordinal);
+        Assert.Single(twice.Split(IndexHtmlPatcher.ScriptSrc)[1..]);
     }
 
     [Fact]
     public void Apply_WithoutHead_ReturnsHtmlUnchanged() =>
-        Assert.Equal("<p>no head</p>", IndexHtmlPatcher.Apply("<p>no head</p>", IndexHtmlPatcher.BuildBlock(true)));
+        Assert.Equal("<p>no head</p>", IndexHtmlPatcher.Apply("<p>no head</p>", IndexHtmlPatcher.BuildBlock()));
 
     [Fact]
     public void RemoveBlock_RestoresOriginal()
     {
-        var patched = IndexHtmlPatcher.Apply(Page, IndexHtmlPatcher.BuildBlock(true));
+        var patched = IndexHtmlPatcher.Apply(Page, IndexHtmlPatcher.BuildBlock());
 
         Assert.Equal(Page, IndexHtmlPatcher.RemoveBlock(patched));
     }

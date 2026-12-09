@@ -1,6 +1,7 @@
 /*
  * Ambient Dark client script: avatar gallery button, A–Z position highlight,
- * A–Z click jumps, "no pagination" and fitting the library tile names.
+ * A–Z click jumps, "no pagination", fitting the library tile names and the
+ * panel on movie detail pages.
  * Loaded as a module from index.html.
  * Never throws on unknown markup: Jellyfin web updates change class names.
  */
@@ -53,6 +54,40 @@ const TILE_MAX_LINES = 2;
 const TILE_MIN_SCALE = 0.4;
 const TILE_SCALE_STEP = 0.95;
 const TILE_SCALE_DIGITS = 3;
+
+/* Movie detail panel (12-movie-details.css) */
+/** Jellyfin's layouts (a class on <html>) that get the panel; the TV layout keeps Jellyfin's page. */
+export const PANEL_LAYOUTS = ['layout-desktop', 'layout-mobile'];
+const DETAIL_PAGES = '.itemDetailPage';
+/**
+ * How the script and the CSS tell a movie's detail page: it shows when the movie ends and has no series or artist
+ * name above the title (tests/js/shared-rules.test.mjs checks that the CSS asks the same).
+ */
+export const MOVIE_PAGE_MARKS = { shows: '.itemMiscInfo-primary .endsAt', lacks: '.nameContainer .parentName' };
+const PANEL_HOST = '.detailPagePrimaryContainer';
+const PANEL_CLASS = 'ambientdark-detail-panel';
+const PANEL_TABS_CLASS = 'ambientdark-detail-tabs';
+const PANEL_TAB_CLASS = 'ambientdark-detail-tab';
+const PANEL_BODY_CLASS = 'ambientdark-detail-body';
+const PANEL_LABEL = 'Details';
+const TRACK_SELECTIONS = '.trackSelections';
+const DETAILS_GROUP = '.itemDetailsGroup';
+const ITEM_TAGS = '.itemTags';
+const EXTERNAL_LINKS = '.itemExternalLinks';
+/** Jellyfin's parts the panel holds, in this order; the CSS shows each tab its share of them. */
+export const PANEL_PARTS = [TRACK_SELECTIONS, DETAILS_GROUP, ITEM_TAGS, EXTERNAL_LINKS];
+/** The panel's tabs; the ids are the data-tab values the CSS knows. */
+export const PANEL_TABS = [
+    { id: 'playback', label: 'Playback' },
+    { id: 'credits', label: 'Credits' },
+    { id: 'info', label: 'Info' },
+];
+/** Carries the tags' label to the CSS, which shows it above the tag chips. */
+export const PANEL_LABEL_ATTRIBUTE = 'data-ambientdark-label';
+const JELLYFIN_HIDDEN_CLASS = 'hide';
+const DEFAULT_TAGS_LABEL = 'Tags';
+/** While the tabs are measured, the body must not shrink to the panel's height cap, which would hide a tab's height. */
+const MEASURE_WITHOUT_SHRINK = '0';
 
 /* ---------- pure helpers (unit-tested) ---------- */
 
@@ -191,6 +226,40 @@ export function tileNameFit(config) {
     return (config.fitTileNames && TILE_NAME_FITS.get(config.tileDesign)) || null;
 }
 
+/** A movie's detail page, by what Jellyfin shows on it (MOVIE_PAGE_MARKS). */
+export function isMoviePage(page) {
+    return page.querySelector(MOVIE_PAGE_MARKS.shows) !== null && page.querySelector(MOVIE_PAGE_MARKS.lacks) === null;
+}
+
+const isShown = (element) => element !== null && !element.classList.contains(JELLYFIN_HIDDEN_CLASS);
+
+/**
+ * The ids of the tabs with something to show. Jellyfin writes one block per kind into .itemDetailsGroup, always in
+ * this order: authors, creators, directors, writers, studios, genres; a kind without names leaves its block empty.
+ * The genres go to Info, the other kinds to Credits.
+ */
+export function tabsWithContent(page) {
+    const blocks = Array.from(page.querySelector(DETAILS_GROUP)?.children ?? []);
+    const filled = blocks.map((block) => block.childElementCount > 0);
+    const content = {
+        playback: isShown(page.querySelector(TRACK_SELECTIONS)),
+        credits: filled.slice(0, -1).includes(true),
+        info: filled.slice(-1).includes(true) || isShown(page.querySelector(ITEM_TAGS)) || isShown(page.querySelector(EXTERNAL_LINKS)),
+    };
+    return PANEL_TABS.map((tab) => tab.id).filter((id) => content[id]);
+}
+
+/** The tab to show: the chosen one while it has something to show, else the first that has, else none. */
+export function chooseTab(chosen, available) {
+    return available.includes(chosen) ? chosen : (available[0] ?? null);
+}
+
+/** The label of the tags: Jellyfin's translated text in front of the tag links ("Tags: "), without the colon. */
+export function tagsLabel(text) {
+    const label = String(text ?? '').trim().replace(/[:：]$/u, '').trim();
+    return label || DEFAULT_TAGS_LABEL;
+}
+
 /* ---------- start-up ---------- */
 
 function waitForApiClient(win) {
@@ -234,6 +303,7 @@ export function startFeatures(win, apiClient, config) {
     if (fit) {
         startTileNameFit(win, fit);
     }
+    startDetailPanel(win);
 }
 
 function observeDom(win, callback) {
@@ -355,6 +425,149 @@ async function fitTileName(win, card, fit, measure) {
         win.console.debug('Ambient Dark: tile font not loaded', error);
     }
     card.style.setProperty(TILE_NAME_SCALE, String(tileNameScale(name, measure, fit)));
+}
+
+/* ---------- movie detail panel ---------- */
+
+let panelCount = 0;
+
+/**
+ * On a movie's detail page in the desktop and mobile layouts, gathers Jellyfin's track pickers, credits, tags and
+ * links into a panel with three tabs, which 12-movie-details.css places next to the poster and the info, or under
+ * the overview on smaller screens. Jellyfin looks these parts up by class anywhere in the page, so it keeps filling
+ * them after the move.
+ */
+function startDetailPanel(win) {
+    const doc = win.document;
+    const update = () => {
+        if (!PANEL_LAYOUTS.some((layout) => doc.documentElement.classList.contains(layout))) {
+            return;
+        }
+        for (const page of doc.querySelectorAll(DETAIL_PAGES)) {
+            updateDetailPage(doc, page);
+        }
+    };
+    update();
+    observeEachFrame(win, update);
+}
+
+/**
+ * Calls `callback` in the next frame after elements or classes change, the window is resized or fonts have loaded, so
+ * the page is never painted half done.
+ */
+function observeEachFrame(win, callback) {
+    let scheduled = false;
+    const run = () => {
+        scheduled = false;
+        callback();
+    };
+    const schedule = () => {
+        if (!scheduled) {
+            scheduled = true;
+            win.requestAnimationFrame(run);
+        }
+    };
+    const observer = new win.MutationObserver(schedule);
+    observer.observe(win.document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    win.addEventListener('resize', schedule, { passive: true });
+    win.document.fonts?.addEventListener('loadingdone', schedule);
+}
+
+function updateDetailPage(doc, page) {
+    const panel = page.querySelector(`.${PANEL_CLASS}`) ?? (isMoviePage(page) ? buildPanel(doc, page) : null);
+    if (panel) {
+        updatePanel(panel, page);
+    }
+}
+
+function buildPanel(doc, page) {
+    const host = page.querySelector(PANEL_HOST);
+    if (!host) {
+        return null;
+    }
+    panelCount += 1;
+    const panel = createElement(doc, 'aside', PANEL_CLASS);
+    panel.setAttribute('aria-label', PANEL_LABEL);
+    const tabs = createElement(doc, 'div', PANEL_TABS_CLASS);
+    tabs.setAttribute('role', 'tablist');
+    const body = createElement(doc, 'div', PANEL_BODY_CLASS);
+    body.id = `ambientdark-detail-${panelCount}`;
+    body.setAttribute('role', 'tabpanel');
+    tabs.append(...PANEL_TABS.map((tab) => createTab(doc, tab, body.id)));
+    tabs.addEventListener('click', (event) => onTabClick(panel, event));
+    body.append(...PANEL_PARTS.map((selector) => page.querySelector(selector)).filter(Boolean));
+    panel.append(tabs, body);
+    host.append(panel);
+    return panel;
+}
+
+function createTab(doc, tab, bodyId) {
+    const button = createElement(doc, 'button', PANEL_TAB_CLASS, tab.label);
+    button.type = 'button';
+    button.id = `${bodyId}-${tab.id}`;
+    button.dataset.tab = tab.id;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-controls', bodyId);
+    return button;
+}
+
+/** A click on a tab: the panel remembers the choice, so the tab comes back when Jellyfin re-renders the parts. */
+function onTabClick(panel, event) {
+    const button = event.target.closest?.(`.${PANEL_TAB_CLASS}`);
+    if (button) {
+        panel.dataset.chosen = button.dataset.tab;
+        selectTab(panel, button.dataset.tab);
+    }
+}
+
+function updatePanel(panel, page) {
+    const available = tabsWithContent(page);
+    for (const button of panel.querySelectorAll(`.${PANEL_TAB_CLASS}`)) {
+        button.hidden = !available.includes(button.dataset.tab);
+    }
+    const tags = page.querySelector(ITEM_TAGS);
+    tags?.setAttribute(PANEL_LABEL_ATTRIBUTE, tagsLabel(leadingText(tags)));
+    const tab = chooseTab(panel.dataset.chosen, available);
+    panel.hidden = tab === null;
+    fitPanelHeight(panel, available);
+    selectTab(panel, tab);
+}
+
+/**
+ * Gives the panel body the height of its tallest tab, so the panel keeps its size when the tab changes. Each tab is
+ * shown and measured before the frame is painted; the caller then shows the chosen one. Next to the poster the CSS
+ * caps the panel at the poster's height, and a taller tab scrolls.
+ */
+function fitPanelHeight(panel, available) {
+    const body = panel.querySelector(`.${PANEL_BODY_CLASS}`);
+    body.style.height = '';
+    body.style.flexShrink = MEASURE_WITHOUT_SHRINK;
+    const heights = available.map((id) => {
+        panel.dataset.tab = id;
+        return body.getBoundingClientRect().height;
+    });
+    body.style.flexShrink = '';
+    const tallest = Math.ceil(Math.max(0, ...heights));
+    if (tallest > 0) {
+        body.style.height = `${tallest}px`;
+    }
+}
+
+function selectTab(panel, id) {
+    panel.dataset.tab = id ?? '';
+    for (const button of panel.querySelectorAll(`.${PANEL_TAB_CLASS}`)) {
+        const selected = button.dataset.tab === id;
+        button.setAttribute('aria-selected', String(selected));
+        if (selected) {
+            panel.querySelector(`.${PANEL_BODY_CLASS}`).setAttribute('aria-labelledby', button.id);
+        }
+    }
+}
+
+/** The text an element starts with, such as Jellyfin's "Tags: " in front of the tag links. */
+function leadingText(element) {
+    const first = element.firstChild;
+    return first !== null && first.nodeType === first.TEXT_NODE ? first.textContent : '';
 }
 
 /* ---------- avatar gallery ---------- */

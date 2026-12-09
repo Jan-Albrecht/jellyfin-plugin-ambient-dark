@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { groupAvatars as groupInWebClient, TILE_NAME_FITS } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
+import {
+    groupAvatars as groupInWebClient, TILE_NAME_FITS, MOVIE_PAGE_MARKS, PANEL_LAYOUTS, PANEL_TABS, PANEL_PARTS, PANEL_LABEL_ATTRIBUTE,
+} from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
 import { groupAvatars as groupOnAdminPage } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
 
 const source = (path) => readFileSync(new URL(`../../src/Jellyfin.Plugin.AmbientDark/${path}`, import.meta.url), 'utf8');
@@ -55,6 +57,34 @@ test('the settings page offers every tile design the server knows, in its order'
     const options = [...source('Configuration/configPage.html').matchAll(/<option value="(\w+)">/g)].map((m) => m[1]);
 
     assert.deepEqual(options, serverDesigns('All'));
+});
+
+// The client script builds the panel on movie detail pages; 12-movie-details.css lays it out. Both must agree on which
+// pages are movie pages, on the tabs and on the parts each tab shows.
+const MOVIE_DETAILS = 'Resources/css/12-movie-details.css';
+
+test('the movie detail CSS tells a movie page, in the same layouts, the way the client script does', () => {
+    const css = source(MOVIE_DETAILS);
+    const layouts = `:is(${PANEL_LAYOUTS.map((layout) => `.${layout}`).join(', ')})`;
+    const moviePage = `${layouts} .itemDetailPage:has(${MOVIE_PAGE_MARKS.shows}):not(:has(${MOVIE_PAGE_MARKS.lacks}))`;
+    const pageRules = css.split('.itemDetailPage:has(').length - 1;
+
+    assert.ok(pageRules > 0);
+    assert.equal(css.split(moviePage).length - 1, pageRules);
+});
+
+test('the movie detail CSS knows every tab and part of the panel the client script builds', () => {
+    const css = source(MOVIE_DETAILS);
+    const start = css.indexOf('.ambientdark-detail-panel[data-tab=');
+    const tabRule = css.slice(start, css.indexOf('{', start));
+
+    for (const tab of PANEL_TABS) {
+        assert.ok(tabRule.includes(`.ambientdark-detail-panel[data-tab="${tab.id}"]`), tab.id);
+    }
+    for (const part of PANEL_PARTS) {
+        assert.ok(tabRule.includes(part), part);
+    }
+    assert.ok(css.includes(`attr(${PANEL_LABEL_ATTRIBUTE})`));
 });
 
 // Jellyfin loads the web client script and the admin page script from different places, so neither can import

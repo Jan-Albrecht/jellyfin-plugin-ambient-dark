@@ -24,7 +24,7 @@ public sealed class IndexHtmlFileTests : IDisposable
     {
         var path = WriteIndex();
 
-        Assert.True(CreateFile().TryApply(IndexHtmlPatcher.BuildBlock(true), out var error));
+        Assert.True(CreateFile().TryApply(IndexHtmlPatcher.BuildBlock(), out var error));
         Assert.Null(error);
         Assert.Contains(IndexHtmlPatcher.StartMarker, File.ReadAllText(path), StringComparison.Ordinal);
     }
@@ -34,7 +34,7 @@ public sealed class IndexHtmlFileTests : IDisposable
     {
         var path = WriteIndex();
         var file = CreateFile();
-        file.TryApply(IndexHtmlPatcher.BuildBlock(true), out _);
+        file.TryApply(IndexHtmlPatcher.BuildBlock(), out _);
 
         Assert.True(file.TryRemove(out _));
         Assert.Equal(Page, File.ReadAllText(path));
@@ -56,14 +56,14 @@ public sealed class IndexHtmlFileTests : IDisposable
         var path = WriteIndex();
         File.SetAttributes(path, FileAttributes.ReadOnly);
 
-        Assert.False(CreateFile().TryApply(IndexHtmlPatcher.BuildBlock(true), out var error));
+        Assert.False(CreateFile().TryApply(IndexHtmlPatcher.BuildBlock(), out var error));
         Assert.Contains("read-only", error, StringComparison.Ordinal);
     }
 
     [Fact]
     public void TryApply_MissingFile_ReportsError()
     {
-        Assert.False(CreateFile().TryApply(IndexHtmlPatcher.BuildBlock(true), out var error));
+        Assert.False(CreateFile().TryApply(IndexHtmlPatcher.BuildBlock(), out var error));
         Assert.Contains("not found", error, StringComparison.Ordinal);
     }
 
@@ -74,7 +74,7 @@ public sealed class IndexHtmlFileTests : IDisposable
         paths.SetupGet(p => p.WebPath).Returns(string.Empty);
         var file = new IndexHtmlFile(paths.Object, NullLogger<IndexHtmlFile>.Instance);
 
-        Assert.False(file.TryApply(IndexHtmlPatcher.BuildBlock(true), out var error));
+        Assert.False(file.TryApply(IndexHtmlPatcher.BuildBlock(), out var error));
         Assert.Contains("not configured", error, StringComparison.Ordinal);
     }
 }

@@ -405,7 +405,7 @@ test('tile name fitting measures Light Streak names as written, in its own font'
     const win = createWindow(libraryTile('CollectionFolder', 'Movies') + libraryTile('CollectionFolder', 'Dokumentationen'));
     const measured = fakeCanvas(win);
     const loads = [];
-    Object.defineProperty(win.document, 'fonts', { value: { load: async (font) => loads.push(font) } });
+    Object.defineProperty(win.document, 'fonts', { value: { load: async (font) => loads.push(font), addEventListener() {} } });
 
     startFeatures(win, createApiClient(), { fitTileNames: true, tileDesign: 'LightStreak' });
     await flush();
@@ -441,6 +441,7 @@ test('tile name fitting waits for the tile font and still fits when it fails to 
                 loads.push([font, text]);
                 throw new Error('offline');
             },
+            addEventListener() {},
         },
     });
 

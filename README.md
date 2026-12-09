@@ -23,6 +23,11 @@ web interface.
   in big capitals over a clapperboard (movies) or an old TV set (shows); "Light Streak" puts it on a dark
   panel crossed by a band of light, under Jellyfin's movie or TV icon. The settings page has a
   preview of each in your accent colour.
+- **Movie pages.** The poster, the title with its year, runtime, rating and end time as small chips, the
+  buttons with a Play button that says what it does, and a panel with three tabs: Playback (version, audio,
+  subtitles), Credits and Info (genres, tags, links), under the movie's logo. On windows narrower than 1200px
+  and on tablets the panel moves under the poster and the overview; on phones everything stacks in one
+  centred column.
 - **Avatar gallery.** Admins upload pictures; users pick one as their profile picture. It becomes a normal
   Jellyfin profile picture, so every Jellyfin app shows it. By default users can only pick gallery
   pictures; their own uploads can be allowed.

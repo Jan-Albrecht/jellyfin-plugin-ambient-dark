@@ -1,7 +1,5 @@
 using System.Text;
-using Jellyfin.Plugin.AmbientDark.Configuration;
 using Jellyfin.Plugin.AmbientDark.Injection;
-using Jellyfin.Plugin.AmbientDark.Tests.Helpers;
 using Microsoft.AspNetCore.Http;
 
 namespace Jellyfin.Plugin.AmbientDark.Tests.Injection;
@@ -12,7 +10,6 @@ public sealed class IndexHtmlMiddlewareTests
     private const string HtmlType = "text/html";
 
     private readonly InjectionState _state = new();
-    private readonly FakeConfigurationSource _config = new();
 
     private static RequestDelegate Serve(string body, string contentType, int status = StatusCodes.Status200OK) => context =>
     {
@@ -43,7 +40,7 @@ public sealed class IndexHtmlMiddlewareTests
     private async Task<DefaultHttpContext> InvokeAsync(string path, RequestDelegate next, string method = "GET")
     {
         var context = CreateContext(path, method);
-        await new IndexHtmlMiddleware(next, _state, _config).InvokeAsync(context);
+        await new IndexHtmlMiddleware(next, _state).InvokeAsync(context);
         return context;
     }
 
@@ -66,16 +63,16 @@ public sealed class IndexHtmlMiddlewareTests
         Assert.NotNull(_state.LastServedUtc);
     }
 
+    // The movie detail page's panel needs the client script and has no switch, so the script always comes along.
     [Fact]
-    public async Task ServeTime_NoClientFeatures_OmitsScript()
+    public async Task ServeTime_IndexHtml_GetsThemeAndScript()
     {
         _state.SetStatus(new InjectionStatus(InjectionMode.ServeTime, null));
-        _config.Current = new PluginConfiguration { EnableAvatarGallery = false };
 
         var body = ReadBody(await InvokeAsync("/web/", Serve(Page, HtmlType)));
 
-        Assert.Contains("theme.css", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("<script", body, StringComparison.Ordinal);
+        Assert.Contains(IndexHtmlPatcher.ThemeHref, body, StringComparison.Ordinal);
+        Assert.Contains(IndexHtmlPatcher.ScriptSrc, body, StringComparison.Ordinal);
     }
 
     [Theory]

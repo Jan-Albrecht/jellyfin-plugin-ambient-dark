@@ -225,7 +225,7 @@ async function saveConfig(view) {
 async function loadStatus(view) {
     const status = await (await request(STATUS_PATH)).json();
     setText(view, '#ambientDarkStatusFlashFix', describeMode(status.injectionMode));
-    setText(view, '#ambientDarkStatusScript', status.scriptActive ? 'Loaded' : 'Not loaded (needs the flash fix and at least one extra, the gallery or the Cinema tiles)');
+    setText(view, '#ambientDarkStatusScript', status.scriptActive ? 'Loaded' : 'Not loaded (needs the flash fix)');
     setText(view, '#ambientDarkStatusVersion', status.version);
     setText(view, '#ambientDarkStatusReason', status.lastError ?? '');
     view.querySelector('#ambientDarkThemeLink').href = ApiClient.getUrl(THEME_PATH);

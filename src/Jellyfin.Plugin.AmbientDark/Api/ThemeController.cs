@@ -77,7 +77,7 @@ public sealed class ThemeController(
             Version = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? UnknownVersion,
             InjectionMode = status.Mode.ToString(),
             FlashFixActive = flashFixActive,
-            ScriptActive = flashFixActive && ClientFeatures.AnyEnabled(configSource.Current),
+            ScriptActive = flashFixActive,
             LastError = status.LastError,
             LastServedUtc = injectionState.LastServedUtc,
         };

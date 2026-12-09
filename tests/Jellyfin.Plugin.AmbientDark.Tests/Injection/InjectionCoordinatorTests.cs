@@ -29,7 +29,7 @@ public sealed class InjectionCoordinatorTests : IDisposable
     [Fact]
     public void Apply_ServeTimeAvailable_UsesServeTimeAndCleansUp()
     {
-        _directory.WriteFile(Path.Combine("web", "index.html"), "<head>" + IndexHtmlPatcher.BuildBlock(true) + "</head>");
+        _directory.WriteFile(Path.Combine("web", "index.html"), "<head>" + IndexHtmlPatcher.BuildBlock() + "</head>");
         _branding.CustomCss = BrandingImport.ImportBlock;
         _state.MarkServeTimeAvailable();
 
@@ -50,8 +50,8 @@ public sealed class InjectionCoordinatorTests : IDisposable
         var status = _coordinator.Apply(config);
 
         Assert.Equal(InjectionMode.IndexFile, status.Mode);
-        Assert.Contains("theme.css", File.ReadAllText(IndexPath), StringComparison.Ordinal);
-        Assert.DoesNotContain("<script", File.ReadAllText(IndexPath), StringComparison.Ordinal);
+        Assert.Contains(IndexHtmlPatcher.ThemeHref, File.ReadAllText(IndexPath), StringComparison.Ordinal);
+        Assert.Contains(IndexHtmlPatcher.ScriptSrc, File.ReadAllText(IndexPath), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class InjectionCoordinatorTests : IDisposable
     [Fact]
     public void RemoveAll_CleansFileAndBranding()
     {
-        _directory.WriteFile(Path.Combine("web", "index.html"), "<head>" + IndexHtmlPatcher.BuildBlock(false) + "</head>");
+        _directory.WriteFile(Path.Combine("web", "index.html"), "<head>" + IndexHtmlPatcher.BuildBlock() + "</head>");
         _branding.CustomCss = BrandingImport.ImportBlock + "p{}";
 
         _coordinator.RemoveAll();
