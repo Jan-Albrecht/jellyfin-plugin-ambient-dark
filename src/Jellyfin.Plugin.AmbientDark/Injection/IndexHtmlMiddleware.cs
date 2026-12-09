@@ -1,5 +1,4 @@
 using System.Text;
-using Jellyfin.Plugin.AmbientDark.Configuration;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Net.Http.Headers;
 
@@ -9,7 +8,7 @@ namespace Jellyfin.Plugin.AmbientDark.Injection;
 /// Serve-time injection: inserts the Ambient Dark block into index.html as Jellyfin serves it.
 /// Nothing is written to disk, so updates and uninstalls need no cleanup.
 /// </summary>
-public sealed class IndexHtmlMiddleware(RequestDelegate next, InjectionState state, IAmbientDarkConfigurationSource configSource)
+public sealed class IndexHtmlMiddleware(RequestDelegate next, InjectionState state)
 {
     private static readonly string[] IndexPathEndings = ["/web/", "/web/index.html"];
 
@@ -70,7 +69,7 @@ public sealed class IndexHtmlMiddleware(RequestDelegate next, InjectionState sta
         }
 
         var html = Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
-        var block = IndexHtmlPatcher.BuildBlock(ClientFeatures.AnyEnabled(configSource.Current));
+        var block = IndexHtmlPatcher.BuildBlock();
         var bytes = Encoding.UTF8.GetBytes(IndexHtmlPatcher.Apply(html, block));
 
         response.Headers.Remove(HeaderNames.ETag);

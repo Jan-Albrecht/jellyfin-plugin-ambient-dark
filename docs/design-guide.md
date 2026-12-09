@@ -1,0 +1,332 @@
+# Ambient Dark design guide
+
+Read this before you design anything new for Ambient Dark: a theme section, a library tile design, a page of
+the plugin, a picture for the README. It describes what the theme looks like, why, and which rules the tests
+enforce. The values come from the CSS in `src/Jellyfin.Plugin.AmbientDark/Resources/css/`. When this guide and
+the CSS disagree, the CSS is right; fix the guide.
+
+For how the theme is built, served and tested, see [development.md](development.md).
+
+## The idea
+
+Graphite plus one accent colour, for Jellyfin 12. The interface is a calm, dark room. Posters, backdrops and
+show banners are the brightest things on screen. The accent is the light in the room: thin glowing lines,
+soft glows in corners, small bars and dots, the text of whatever is current. It fills a surface only where
+the user is meant to act: Play, the filled buttons, the active tab.
+
+The user picks the accent (default `#8080FF`), and every coloured value of the theme follows it, the logo
+included. A design that only looks right in purple is not finished.
+
+## Principles
+
+1. **One hue.** Everything is neutral graphite or a shade of the accent. There is no second colour. The only
+   exception is the error red `#FF8A80`.
+2. **The accent is light, not paint.** Use it for lines, glows, small bars, icons and text. Large accent fills
+   are for the primary action only.
+3. **Content first.** Decoration stays dimmer than posters and backdrops. The top of the page stays dark so
+   banners and backdrops stand out. While a video plays, the decoration goes away: no line, no glow, no wave.
+4. **Quiet surfaces.** 1px borders at low alpha, deep soft shadows, round corners. No hard contrast edges, no
+   textures, no gradients that draw attention to themselves.
+5. **Glass for what floats.** Menus, pickers and popovers are dark frosted glass with a glowing accent edge.
+6. **Separate, round controls.** Pills and circles with space between them, not joined button groups or
+   square toolbars.
+7. **Works with any accent.** Use the colour tokens, never literal colours. Check light, dark, warm and cool
+   accents, not only the default.
+8. **Works offline.** No web fonts, no hotlinked images, no external URLs. Fonts are embedded; pictures are
+   CSS or SVG data URIs.
+9. **Reversible.** Every section can be switched off, and its opening comment says what deleting it undoes.
+
+## Colour
+
+### Neutrals
+
+Fixed values from `01-header.css`. They do not follow the accent.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--t-bg` | `#0f1012` | page background |
+| `--t-surface` | `#17181b` | raised surfaces |
+| `--t-surface-2` | `#1f2024` | tab track, inputs, second level |
+| `--t-surface-3` | `#2a2b30` | third level, rare |
+| `--t-border` | `rgba(255,255,255,.07)` | default 1px border and card ring |
+| `--t-border-hi` | `rgba(255,255,255,.14)` | stronger border, hover |
+| `--t-hover` | `rgba(255,255,255,.06)` | neutral hover wash |
+| `--t-text` | `#f4f4f5` | text |
+| `--t-muted` | `#a0a0ab` | secondary text |
+| `--t-glass` | `rgba(15,16,18,.72)` | neutral glass |
+
+Quiet navigation text is white at `.86` (top bar links) or `.78` (menu items), and turns full white or accent on
+hover.
+
+### The accent family
+
+`ThemeColours` derives these from the accent with `AccentPalette.Shade(saturation, lightness)`, always on the
+accent's hue. The light shades are for frames and highlights. The near-black shades are the panels and the
+background, so even the dark surfaces carry a trace of the accent. Values below are for the default accent.
+
+| Token | Default | Use |
+| --- | --- | --- |
+| `accent` | `#8080FF` | the accent: lines, bars, active text, primary buttons |
+| `accent-ink` | `#040416` | text on an accent fill: near-black in the accent hue, white for dark accents |
+| `accent-pale` | `#C9C9FF` | icons on small tiles |
+| `accent-light` | `#9C9CFF` | library tile frames |
+| `accent-bright` | `#8B8BFF` | the bright end of glowing lines and gradients |
+| `accent-dark` | `#4A4AE5` | darker accent, gradients |
+| `accent-muted` | `#4B4BDB` | the counter glow at the lower right of the page |
+| `selected-bg` | `#12123F` | background of a selected item |
+| `field-hover` | `#1C1C29` | input field on hover |
+| `tile-base` | `#0E0E1C` | library tile panel |
+| `ambient-mid` | `#101015` | page glow, middle of the gradient |
+| `panel` | `#101014` | glass menus and panels |
+| `ambient-low` | `#0C0C15` | page glow, bottom of the gradient |
+| `badge-bg` | `#0B0B0F` | card badges |
+
+`--t-accent-soft` is `rgba(accent, .14)` and `--t-tab-bg` / `--t-tab-ink` are the accent and its ink.
+
+### How to write a colour
+
+- Solid: `var(--t-accent)`.
+- With alpha: `rgba(var(--t-accent-rgb), .45)`. Every token has `-rgb` (`R,G,B`).
+- For Jellyfin's MUI `…Channel` variables: `var(--t-accent-channel)` (`R G B`).
+- Inside an SVG data URI, where custom properties don't work: `%23{{AMBIENTDARK_HEX_ACCENT}}`. The name is
+  the token in capitals with `_` for `-`, and the placeholder becomes six hex digits.
+- Need a shade that doesn't exist? Add it to `ThemeColours.Shades`; never write the value.
+
+### Alpha, by job
+
+The accent appears at many strengths. These are the bands the theme uses:
+
+| Alpha | Job |
+| --- | --- |
+| .03 to .1 | washes: hover backgrounds, faint page glows |
+| .14 to .2 | soft fills: `accent-soft`, the icon box, the glass menu border |
+| .3 to .5 | frames and borders: scroll arrows, tile frames, badges, hover borders |
+| .55 to .7 | glows: halos in `box-shadow`, the underline of the current top bar link |
+| .8 to .9 | strong stops inside light gradients |
+
+### Not allowed
+
+- A literal colour with 10 % saturation or more. Greys, white and black with alpha are fine. The only literal
+  coloured values allowed are `#0C0D0F`, `#0A0B0D` (near-black panels) and `#FF8A80` (error red).
+- `hue-rotate()` and `sepia()`: they tint everything to one fixed hue, whatever the accent.
+- Coloured bitmaps. The plugin picture, the logo and the starter avatars are grey-only and are tinted to the
+  accent in code (`TintGrey`).
+
+## Typography
+
+Three embedded fonts, each with one job. Nothing else, and nothing loaded from the internet.
+
+| Font | Weights | Use |
+| --- | --- | --- |
+| Inter | 400 to 700 | body and UI: `--t-font` |
+| Space Grotesk | 500 to 700 | headings: section and page titles, item names on detail pages, dialog titles, the sign-in heading, the logo name |
+| Outfit | 700 | library tile names only |
+
+- Headings: Space Grotesk 700 (`--t-heading-weight`), letter-spacing `-0.02em`, fallback `'Inter'`.
+- Top bar links: Inter 500, 1rem. Menu items: Inter 500, .95rem. Badges: 700, .78em.
+- Tile names: Outfit 700, white. Slim buttons use 21px, letter-spacing .2px, line-height 1.1.
+- The logo name: "Ambient" in white, "Dark" in the accent, Space Grotesk 700.
+- A new font means embedding it in the plugin and in `FontCatalog`. Ask before adding one.
+
+## Shape
+
+| Radius | Where |
+| --- | --- |
+| `999px` | pills: buttons, the tab track, badges, the A–Z bar |
+| `50%` | circles: icon buttons, avatars |
+| `16px` (`--t-radius`) | posters, cards, glass menus, panels |
+| `12px` (`--t-radius-sm`) | small surfaces, slim library buttons |
+| `14px` | library tile frames (`13px` inside the 1px border) |
+| `10px` | menu items, scroll arrows |
+| `8px` | the icon box on slim tiles |
+
+- Borders are 1px. Glowing lines are 1.5px. Accent bars are 4px wide.
+- Controls stand apart: 12px between the detail page buttons, 18px between users on the sign-in page.
+
+## Depth and surfaces
+
+**The page.** Instead of flat black, every page sits on a soft accent glow (`13-ambient-glow.css`):
+
+- strongest at the bottom left (accent at .14 fading to .05);
+- a counter glow in `accent-muted` at the lower right;
+- a faint one at the top left;
+- a base gradient from `#0F1012` through `ambient-mid` to `ambient-low`.
+
+The top stays dark. Backdrop pages keep their dark fade. The sign-in page gets the same glow.
+
+**Cards and posters.** Radius `--t-radius`, a ring of `box-shadow: 0 0 0 1px var(--t-border)` instead of a
+border, an overlay that darkens to `rgba(0,0,0,.7)` at the bottom, a 4px accent progress bar. Collections get a
+stacked edge.
+
+**Glass.** Menus, the version and audio pickers, the avatar gallery and other floating panels:
+
+```css
+background: rgba(var(--t-panel-rgb), .93);
+backdrop-filter: blur(18px) saturate(140%);
+border: 1px solid rgba(var(--t-accent-rgb), .18);
+border-radius: 16px;
+box-shadow: 0 18px 40px -12px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.4),
+            0 0 24px -10px rgba(var(--t-accent-rgb), .35);
+```
+
+plus a glowing top edge: 1.5px, a gradient from `accent-bright` through `accent` to transparent, and
+`box-shadow: 0 0 8px` in the accent.
+
+**Shadows.** Deep, soft and black, with a negative spread so they sit under the element (`0 18px 36px -14px
+rgba(0,0,0,.75)`). A faint accent halo may join them. No hard drop shadows.
+
+## Light motifs
+
+These are the signature of the theme. Reuse them instead of inventing new decoration.
+
+- **The line under the top bar.** A 1.5px core with a 7px bloom blurred by 4px. Its gradient runs from
+  transparent to `accent-bright` (at 4 to 12 %), then the accent at .3, then transparent, so it fades out at
+  both ends.
+- **The wave of light** at the right of the top bar: an SVG of blurred layers, accent to `accent-bright`.
+- **Section title bar.** A 4px accent bar before the title, glowing with `0 0 10px rgba(accent, .6)`.
+- **Current page in the top bar.** Accent text and a 2px underline glowing with `0 0 8px rgba(accent, .7)`.
+- **Current item in a menu or drawer.** Accent text, an accent wash and a short glowing bar at the left
+  (4×18px in the drawer).
+- **Current letter in the A–Z bar.** Accent text and a small glowing dot.
+- **Tile glow.** A radial accent glow in one corner of a near-black panel (`tile-base`).
+
+Glows are soft (blur 4 to 25px), stay at or below .7 alpha, and never show during video playback.
+
+## Interaction and motion
+
+**Hover and keyboard focus look the same.** Both get the hover state. Keyboard focus also shows a ring:
+`outline: 2px solid var(--t-accent); outline-offset: 2px`. Focused inputs get an accent border and a 3px
+`--t-accent-soft` ring.
+
+| Element | Hover |
+| --- | --- |
+| posters | lift `-5px` (`--t-lift`), 2px accent ring, deep shadow (`--t-hover-shadow`); the title turns accent |
+| library cards | lift `-4px`, frame turns `accent-light`, glow `0 0 9px rgba(accent,.55), 0 0 25px rgba(accent,.23)` |
+| slim library buttons | lift `-3px`, same frame and glow |
+| small controls | lift up to `-2px`, accent border and a .1 accent wash |
+| menu items | text turns white, .07 accent wash, text moves right (padding 18 → 22px) |
+| top bar links | text turns accent |
+
+**Timing.**
+
+| Duration | Easing | For |
+| --- | --- | --- |
+| .15s | ease | small controls, menus, detail page buttons |
+| .2s | ease | text colour changes |
+| .25s | ease | library tiles (`box-shadow`, `border-color`, `transform`) |
+| .3s | `cubic-bezier(.2,.8,.2,1)` | posters |
+
+**Reduced motion.** When the system asks for reduced motion, transitions are off and posters and library
+tiles don't lift. Colour and glow changes stay. Anything new that moves needs the same
+`@media (prefers-reduced-motion: reduce)` rule.
+
+**States.**
+- Current or on: accent text, with a bar, underline or dot.
+- Selected background: `selected-bg`.
+- Input field on hover: `field-hover`.
+- "Watched" and "favorite" turn accent when they are on.
+
+## Components
+
+- **Top bar.**
+  - 72px tall, `rgba(10,11,13,.94)`, with the glowing line along the bottom and the wave of light at the right.
+  - Toolbar buttons are separate pills and circles.
+  - The avatar is a 40px accent circle with a glow.
+  - The logo is the eclipse icon at about 40px, next to the name.
+- **Buttons.**
+  - Primary: accent fill, `accent-ink` text, `box-shadow: 0 0 12px -2px rgba(accent, .55)`.
+  - Secondary: quiet outline, or a translucent circle (white .04, border white .1).
+- **Detail page.**
+  - Separate 48px round buttons, 12px apart. Play or Resume is the filled accent one.
+  - The ⋮ menu holds what was hidden (Download, Instant Mix, Shuffle).
+- **Movie detail page** (`12-movie-details.css`, desktop and mobile layouts, every width).
+  - A centred column up to 1440px wide: poster (280px, growing to 400px on wide screens), info, and a panel (340px) on the right from 1200px. The cast and "More like this" rows share the column.
+  - From 600px (tablets) up to 1200px the poster (160–280px) and the info sit side by side, with the panel
+    under both at full width. Below 600px (phones) one centred column: title, chips and buttons centred, Play
+    across the whole row.
+  - The title logo sits centred in the backdrop band at every width (Jellyfin itself hides it on phones,
+    tablets and below 1100px). On phones without a logo the poster rises into the band instead.
+  - Title in Space Grotesk up to 48px; the original title under it in muted Inter.
+  - Year, runtime, rating, star rating and end time as chips: 28px pills with a white .1 border; the star in
+    the accent.
+  - Play is a filled pill with its name; the other buttons stay 48px circles.
+  - The panel is a `surface` card (radius 16px) with the tabs in a rounded track, labels in small muted
+    capitals, 42px pickers (radius 12px), and tags and links as chips. It keeps the height of its tallest
+    tab when the tab changes, but is never taller than the poster; more content scrolls inside it.
+- **Tabs.** All tabs sit in one rounded track (`surface-2`, 999px, 4px padding). The active tab is accent with
+  `accent-ink` text.
+- **Menus and pickers.** Glass (see above). Items have a 10px radius, a 2px 8px margin and white .78 text.
+- **Card badges.**
+  - A slim glass chip: 999px, `rgba(badge-bg, .72)` with `blur(6px)`.
+  - Accent text, a border of accent at .45 and `0 2px 8px rgba(0,0,0,.45)`.
+- **Scroll arrows.** 30px, 10px radius, an accent border at .3 and an accent background at .06.
+- **A–Z bar.** A slim glass pill; the current letter in the accent with a glowing dot.
+- **Avatar gallery.** A glass panel with a glowing accent edge; group headings in the accent with a line that
+  fades out.
+- **Sign-in.**
+  - The user picker sits above one combined card, in one column.
+  - Secondary buttons are quiet outlines.
+- **Player.** The accent only on the slider track and handle. Nothing else on top of the video.
+- **Avatars.** Always round.
+
+## Library tiles
+
+The tiles on "My Media" (`08-library-tiles*.css`) and the slim buttons on "My Media (small)"
+(`09-small-tiles*.css`) come in three designs:
+
+| Design | Big tile | Slim button |
+| --- | --- | --- |
+| Glow (default) | dark panel, accent glow at the bottom right, short accent bar above the name | glow at the right end |
+| Cinema | the name in big Outfit capitals over a clapperboard (movies) or an old TV set (shows), drawn in SVG | Jellyfin's icon plus a chevron at the right |
+| Light Streak | a band of light across the panel, Jellyfin's movie or TV icon above the name | the same light |
+
+**Every design shares these, and the tests check them** (`LibraryTileDesignTests`):
+
+- Frame: `1px solid rgba(var(--t-accent-light-rgb), .45)`, radius 14px (13px inside).
+- Panel: `var(--t-tile-base)`, no darker or lighter than Glow's.
+- Hover: as in the table above, with the same transition. No lift with reduced motion.
+- Slim buttons: min-height 56px, padding `0 16px`, radius 12px.
+- Icon box on slim buttons: 32px, radius 8px, `rgba(var(--t-accent-rgb), .2)`, an 18px icon in `accent-pale`,
+  margin `0 14px 0 0`.
+- Names: Outfit 700, white, in every design. Designs differ in their panel, artwork and icons, never in the
+  type.
+- Sizes are designed for a 384px wide tile and scale with it: write the px value first, then the `cqw` value
+  (`width: 32px; width: 8.333cqw;`) for browsers without container units.
+- A library with its own picture keeps it. The name comes from the tile's own label, so new libraries work
+  without changes.
+
+To add a design, follow "The theme" in [development.md](development.md). The settings page previews it in the
+chosen accent.
+
+## Do and don't
+
+**Do**
+- Start from the tokens and the motifs above.
+- Keep the accent thin and glowing; one filled accent element per area at most.
+- Keep new surfaces near-black, tinted with `tile-base`, `panel` or `badge-bg`.
+- Check the design with at least three accents: the default, a warm one (orange) and a dark one.
+- Check it at the size Jellyfin really shows it, and with long names.
+- Give every section an opening comment that says what it does and how to undo it.
+
+**Don't**
+- Write a literal coloured value, or add a second hue.
+- Use `hue-rotate()`, `sepia()` or coloured images.
+- Load anything from the internet: fonts, pictures, icon sets.
+- Make the top of the page or the decoration brighter than the content.
+- Use bright or fully opaque glows, hard shadows or square corners.
+- Join buttons into one bar, or put decoration on top of a playing video.
+- Use a font other than Inter, Space Grotesk and Outfit, or Outfit outside library tiles.
+
+## Rules the tests enforce
+
+| Test | Rule |
+| --- | --- |
+| `ThemeBuilderTests.Sections_WriteNoColourButTheFixedOnes` | no literal coloured values except the three above |
+| `ThemeBuilderTests.Sections_TintNothingWithAFixedHue` | no `hue-rotate()` or `sepia()` |
+| `LibraryTileDesignTests.TileSections_UseOnlyEmbeddedFonts` | tile sections use only the embedded fonts |
+| `LibraryTileDesignTests.TileSections_AllSetTheNamesInOneFont` | every design sets its tile names in the same font (Outfit), so switching designs keeps the type |
+| `LibraryTileDesignTests.Panels_AreAsDarkAsTheGlowTiles` and the frame, corner, hover, size, icon box and name tests | the shared tile rules |
+| `PluginImageTests.Image_IsGreyOnly`, `StarterAvatarsTests.EveryStarterAvatarSource_IsGreyOnly` | pictures are grey-only and tinted in code |
+| `tests/js/light-streak.test.mjs` | the Light Streak sections match what `tools/light-streak/build-css.mjs` builds |
+
+Run `./build.ps1` before you hand over a design. It builds, runs the C# and JS tests, and fails on any of these.

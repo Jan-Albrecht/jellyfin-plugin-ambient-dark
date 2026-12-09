@@ -55,7 +55,7 @@ src/Jellyfin.Plugin.AmbientDark/
   Resources/css/            the theme, one file per section, numbered in load order
   Resources/fonts/          built-in fonts (woff2) and their licences
   Resources/img/            the Ambient Dark icon
-  Resources/js/ambient-dark.js    client script: avatar picker, A–Z bar, no pagination, tile names
+  Resources/js/ambient-dark.js    client script: avatar picker, A–Z bar, no pagination, tile names, movie panel
   Services/                 theme assembly, colours, fonts, caching
   Plugin.cs                 plugin entry point; uninstall clean-up
   PluginServiceRegistrator.cs
@@ -121,8 +121,27 @@ status box on the settings page shows the mode and why the better ones weren't u
 pagination". With the Cinema and Light Streak tiles (`LibraryTileDesigns.WithFittedNames`) it also fits their
 names: CSS can't measure text, so the script measures each name in the design's font (`TILE_NAME_FITS`, which
 `tests/js/shared-rules.test.mjs` compares with the CSS) and sets `--ambientdark-name-scale` on tiles whose name
-would not fit at full size. It reads its settings, the tile design among them, from `/AmbientDark/client-config`. It is only loaded when the flash fix is
-active and at least one of these features is on (`ClientFeatures`).
+would not fit at full size. It reads its settings, the tile design among them, from `/AmbientDark/client-config`.
+It loads whenever the flash fix is active, because the movie detail panel needs it and has no switch.
+
+On a movie's detail page in the desktop and mobile layouts (`PANEL_LAYOUTS`; the TV layout keeps Jellyfin's
+page), the script gathers Jellyfin's track pickers (`.trackSelections`), credits (`.itemDetailsGroup`), tags and
+external links into an `<aside class="ambientdark-detail-panel">` with three tabs: Playback, Credits and Info.
+`12-movie-details.css` lays the page out as a grid (poster, info, panel), phones first: one column below 600px,
+the poster in its own column and the panel under poster and info from 600px, the panel on the right from 1200px. It shows each tab its share of the
+parts. Jellyfin draws the poster twice, in a container for the desktop layout and one inside `.infoWrapper` for
+the mobile layout, and hides the other; the wrappers get `display: contents`, so whichever is visible becomes the
+grid's poster cell. Jellyfin's item page looks these parts up by class anywhere in the
+page (`page.querySelector('.itemTags')`), so it keeps filling them after the move; `.itemDetailsGroup` holds one
+block per kind in a fixed order, the genres last, which the Info tab takes. Jellyfin marks no item type in the
+page, so the script and the CSS both treat a detail page as a movie's when it shows an end time and no series or
+artist name above the title (`MOVIE_PAGE_MARKS`; `tests/js/shared-rules.test.mjs` checks that both ask the
+same). Without the script the parts stay in the middle column, under the buttons and the overview.
+
+So the panel keeps its size when the tab changes, the script measures every tab with content (each shown for a
+moment, before the frame is painted) and gives the panel body the tallest one's height. It measures again when the
+parts change, the window is resized or fonts have loaded. Next to the poster the CSS caps the panel at the
+poster's height (`--t-detail-poster` × `--t-detail-poster-ratio`); a taller tab scrolls inside the body.
 
 ### The avatar gallery
 

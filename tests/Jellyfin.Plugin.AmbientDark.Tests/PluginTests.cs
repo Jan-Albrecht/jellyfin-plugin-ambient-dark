@@ -90,7 +90,7 @@ public sealed class PluginTests : IDisposable
     [Fact]
     public void OnUninstalling_RemovesIndexBlockAndBrandingImport()
     {
-        var indexPath = _directory.WriteFile(Path.Combine("web", "index.html"), "<head>" + IndexHtmlPatcher.BuildBlock(true) + "</head>");
+        var indexPath = _directory.WriteFile(Path.Combine("web", "index.html"), "<head>" + IndexHtmlPatcher.BuildBlock() + "</head>");
         var branding = new BrandingOptions { CustomCss = BrandingImport.ImportBlock + "body{}" };
         var plugin = TestPlugin.Create(_directory.Path, BrandingMock.Create(branding));
 

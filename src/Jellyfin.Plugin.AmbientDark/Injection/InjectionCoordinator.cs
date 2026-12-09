@@ -53,7 +53,7 @@ public sealed class InjectionCoordinator(
             return new InjectionStatus(InjectionMode.ServeTime, null);
         }
 
-        var block = IndexHtmlPatcher.BuildBlock(ClientFeatures.AnyEnabled(config));
+        var block = IndexHtmlPatcher.BuildBlock();
         if (indexFile.TryApply(block, out var fileError))
         {
             branding.RemoveImport();
