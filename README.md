@@ -28,6 +28,11 @@ web interface.
   subtitles), Credits and Info (genres, tags, links), under the movie's logo. On windows narrower than 1200px
   and on tablets the panel moves under the poster and the overview; on phones everything stacks in one
   centred column.
+- **Show, season and episode pages.** The same layout for a show: its panel opens on "Next up" (the next
+  episode to watch), then Credits and Info, with the seasons as a row of posters under it. A season's page
+  has a link back to its show above the title and lists its episodes as a grid of cards: thumbnail with a
+  play button, name, runtime and rating. An episode's page shows its still in the poster's place, with
+  Playback, Credits and Info in the panel and "More from" the season, the cast and the guest stars below.
 - **Avatar gallery.** Admins upload pictures; users pick one as their profile picture. It becomes a normal
   Jellyfin profile picture, so every Jellyfin app shows it. By default users can only pick gallery
   pictures; their own uploads can be allowed.

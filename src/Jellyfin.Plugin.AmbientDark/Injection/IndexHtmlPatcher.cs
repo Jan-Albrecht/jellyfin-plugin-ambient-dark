@@ -15,7 +15,7 @@ public static class IndexHtmlPatcher
     private const string HeadEnd = "</head>";
 
     /// <summary>
-    /// The theme and the client script. The script always comes along: the movie detail page's panel needs it
+    /// The theme and the client script. The script always comes along: the detail page panel needs it
     /// (<see cref="Configuration.ClientFeatures"/>).
     /// </summary>
     public static string BuildBlock() =>

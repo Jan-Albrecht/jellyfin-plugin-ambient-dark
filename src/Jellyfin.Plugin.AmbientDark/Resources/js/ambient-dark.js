@@ -1,7 +1,7 @@
 /*
  * Ambient Dark client script: avatar gallery button, A–Z position highlight,
  * A–Z click jumps, "no pagination", fitting the library tile names and the
- * panel on movie detail pages.
+ * panel on movie, show, season and episode pages.
  * Loaded as a module from index.html.
  * Never throws on unknown markup: Jellyfin web updates change class names.
  */
@@ -55,29 +55,48 @@ const TILE_MIN_SCALE = 0.4;
 const TILE_SCALE_STEP = 0.95;
 const TILE_SCALE_DIGITS = 3;
 
-/* Movie detail panel (12-movie-details.css) */
+/* Detail panel of movie, series and season pages (12-detail-layout.css) */
 /** Jellyfin's layouts (a class on <html>) that get the panel; the TV layout keeps Jellyfin's page. */
 export const PANEL_LAYOUTS = ['layout-desktop', 'layout-mobile'];
 const DETAIL_PAGES = '.itemDetailPage';
 /**
- * How the script and the CSS tell a movie's detail page: it shows when the movie ends and has no series or artist
- * name above the title (tests/js/shared-rules.test.mjs checks that the CSS asks the same).
+ * The detail pages this theme lays out, told by what Jellyfin shows on them: a page of a kind has every element of
+ * `shows` and none of `lacks`. tools/detail-pages/build-css.mjs builds the page selectors of 12-detail-layout.css from
+ * these, so the script and the CSS always agree.
+ * - movie: an end time, and no series or artist name above the title (an episode has both);
+ * - series: the title over its seasons, which Jellyfin shows on a series page only;
+ * - season: its episode list, which Jellyfin pads below on season and album pages only, and a link to the series
+ *   above the title;
+ * - episode: a link to its season in the title line ("Season 1 - 1. Pilot"), which only an episode has.
  */
-export const MOVIE_PAGE_MARKS = { shows: '.itemMiscInfo-primary .endsAt', lacks: '.nameContainer .parentName' };
+export const DETAIL_PAGE_KINDS = {
+    movie: { shows: ['.itemMiscInfo-primary .endsAt'], lacks: ['.nameContainer .parentName'] },
+    series: { shows: ['#listChildrenCollapsible > .sectionTitle:not(.hide)'], lacks: ['.nameContainer .parentName'] },
+    season: {
+        shows: ['#listChildrenCollapsible.verticalSection-extrabottompadding', '.nameContainer .parentName [data-type="Series"]'],
+        lacks: [],
+    },
+    episode: { shows: ['.nameContainer .subtitle [data-type="Season"]'], lacks: [] },
+};
 const PANEL_HOST = '.detailPagePrimaryContainer';
 const PANEL_CLASS = 'ambientdark-detail-panel';
 const PANEL_TABS_CLASS = 'ambientdark-detail-tabs';
 const PANEL_TAB_CLASS = 'ambientdark-detail-tab';
 const PANEL_BODY_CLASS = 'ambientdark-detail-body';
 const PANEL_LABEL = 'Details';
+const NEXT_UP = '.nextUpSection';
 const TRACK_SELECTIONS = '.trackSelections';
 const DETAILS_GROUP = '.itemDetailsGroup';
 const ITEM_TAGS = '.itemTags';
 const EXTERNAL_LINKS = '.itemExternalLinks';
 /** Jellyfin's parts the panel holds, in this order; the CSS shows each tab its share of them. */
-export const PANEL_PARTS = [TRACK_SELECTIONS, DETAILS_GROUP, ITEM_TAGS, EXTERNAL_LINKS];
-/** The panel's tabs; the ids are the data-tab values the CSS knows. */
+export const PANEL_PARTS = [NEXT_UP, TRACK_SELECTIONS, DETAILS_GROUP, ITEM_TAGS, EXTERNAL_LINKS];
+/**
+ * The panel's tabs; the ids are the data-tab values the CSS knows. Next up shows on series pages only, Playback on
+ * movie and episode pages only.
+ */
 export const PANEL_TABS = [
+    { id: 'next-up', label: 'Next up' },
     { id: 'playback', label: 'Playback' },
     { id: 'credits', label: 'Credits' },
     { id: 'info', label: 'Info' },
@@ -88,6 +107,14 @@ const JELLYFIN_HIDDEN_CLASS = 'hide';
 const DEFAULT_TAGS_LABEL = 'Tags';
 /** While the tabs are measured, the body must not shrink to the panel's height cap, which would hide a tab's height. */
 const MEASURE_WITHOUT_SHRINK = '0';
+/** The tab bar shows from this many tabs with content; a single tab would only name what the panel already shows. */
+const MIN_TABS_FOR_BAR = 2;
+/** Jellyfin's overview, the class that clamps it to a few lines, and its "Show more" link. */
+const OVERVIEW = '.overview';
+const OVERVIEW_CLAMP_CLASS = 'detail-clamp-text';
+const OVERVIEW_EXPAND = '.overview-expand';
+/** Jellyfin counts a clamped text as cut off when its full height exceeds the shown one by more than this. */
+const CLAMP_TOLERANCE_PX = 2;
 
 /* ---------- pure helpers (unit-tested) ---------- */
 
@@ -226,22 +253,26 @@ export function tileNameFit(config) {
     return (config.fitTileNames && TILE_NAME_FITS.get(config.tileDesign)) || null;
 }
 
-/** A movie's detail page, by what Jellyfin shows on it (MOVIE_PAGE_MARKS). */
-export function isMoviePage(page) {
-    return page.querySelector(MOVIE_PAGE_MARKS.shows) !== null && page.querySelector(MOVIE_PAGE_MARKS.lacks) === null;
+/** The kind of detail page (a key of DETAIL_PAGE_KINDS) by what Jellyfin shows on it, or null for any other page. */
+export function detailPageKind(page) {
+    const has = (selector) => page.querySelector(selector) !== null;
+    const kind = Object.entries(DETAIL_PAGE_KINDS).find(([, marks]) => marks.shows.every(has) && !marks.lacks.some(has));
+    return kind ? kind[0] : null;
 }
 
 const isShown = (element) => element !== null && !element.classList.contains(JELLYFIN_HIDDEN_CLASS);
 
 /**
- * The ids of the tabs with something to show. Jellyfin writes one block per kind into .itemDetailsGroup, always in
- * this order: authors, creators, directors, writers, studios, genres; a kind without names leaves its block empty.
- * The genres go to Info, the other kinds to Credits.
+ * The ids of the tabs with something to show. Jellyfin shows its Next up section on a series page once it has found
+ * the next episode. It writes one block per kind into .itemDetailsGroup, always in this order: authors, creators,
+ * directors, writers, studios, genres; a kind without names leaves its block empty. The genres go to Info, the other
+ * kinds to Credits.
  */
 export function tabsWithContent(page) {
     const blocks = Array.from(page.querySelector(DETAILS_GROUP)?.children ?? []);
     const filled = blocks.map((block) => block.childElementCount > 0);
     const content = {
+        'next-up': isShown(page.querySelector(NEXT_UP)),
         playback: isShown(page.querySelector(TRACK_SELECTIONS)),
         credits: filled.slice(0, -1).includes(true),
         info: filled.slice(-1).includes(true) || isShown(page.querySelector(ITEM_TAGS)) || isShown(page.querySelector(EXTERNAL_LINKS)),
@@ -252,6 +283,11 @@ export function tabsWithContent(page) {
 /** The tab to show: the chosen one while it has something to show, else the first that has, else none. */
 export function chooseTab(chosen, available) {
     return available.includes(chosen) ? chosen : (available[0] ?? null);
+}
+
+/** Whether a text clamped to a few lines is cut off: its full height exceeds the shown one, as Jellyfin tests it. */
+export function isCutOff(fullHeight, shownHeight) {
+    return Math.abs(fullHeight - shownHeight) > CLAMP_TOLERANCE_PX;
 }
 
 /** The label of the tags: Jellyfin's translated text in front of the tag links ("Tags: "), without the colon. */
@@ -427,15 +463,15 @@ async function fitTileName(win, card, fit, measure) {
     card.style.setProperty(TILE_NAME_SCALE, String(tileNameScale(name, measure, fit)));
 }
 
-/* ---------- movie detail panel ---------- */
+/* ---------- detail panel ---------- */
 
 let panelCount = 0;
 
 /**
- * On a movie's detail page in the desktop and mobile layouts, gathers Jellyfin's track pickers, credits, tags and
- * links into a panel with three tabs, which 12-movie-details.css places next to the poster and the info, or under
- * the overview on smaller screens. Jellyfin looks these parts up by class anywhere in the page, so it keeps filling
- * them after the move.
+ * On a movie, series, season or episode page (DETAIL_PAGE_KINDS) in the desktop and mobile layouts, gathers Jellyfin's
+ * next episode, track pickers, credits, tags and links into a panel with tabs, which 12-detail-layout.css places next
+ * to the poster and the info, or under them on smaller screens. Each page shows the tabs it has content for. Jellyfin
+ * looks these parts up by class anywhere in the page, so it keeps filling them after the move.
  */
 function startDetailPanel(win) {
     const doc = win.document;
@@ -474,9 +510,22 @@ function observeEachFrame(win, callback) {
 }
 
 function updateDetailPage(doc, page) {
-    const panel = page.querySelector(`.${PANEL_CLASS}`) ?? (isMoviePage(page) ? buildPanel(doc, page) : null);
+    const panel = page.querySelector(`.${PANEL_CLASS}`) ?? (detailPageKind(page) ? buildPanel(doc, page) : null);
     if (panel) {
         updatePanel(panel, page);
+        updateOverviewExpand(page);
+    }
+}
+
+/**
+ * Shows Jellyfin's "Show more" under a clamped overview exactly while the text is cut off. Jellyfin tests that once,
+ * as it fills the page; the panel narrows the middle column afterwards, which can cut the text off with the link
+ * still hidden. An overview the user has opened is left alone.
+ */
+function updateOverviewExpand(page) {
+    for (const overview of page.querySelectorAll(`${OVERVIEW}.${OVERVIEW_CLAMP_CLASS}`)) {
+        const expand = overview.parentElement.querySelector(OVERVIEW_EXPAND);
+        expand?.classList.toggle(JELLYFIN_HIDDEN_CLASS, !isCutOff(overview.scrollHeight, overview.offsetHeight));
     }
 }
 
@@ -525,6 +574,7 @@ function updatePanel(panel, page) {
     for (const button of panel.querySelectorAll(`.${PANEL_TAB_CLASS}`)) {
         button.hidden = !available.includes(button.dataset.tab);
     }
+    panel.querySelector(`.${PANEL_TABS_CLASS}`).hidden = available.length < MIN_TABS_FOR_BAR;
     const tags = page.querySelector(ITEM_TAGS);
     tags?.setAttribute(PANEL_LABEL_ATTRIBUTE, tagsLabel(leadingText(tags)));
     const tab = chooseTab(panel.dataset.chosen, available);
@@ -534,12 +584,19 @@ function updatePanel(panel, page) {
 }
 
 /**
- * Gives the panel body the height of its tallest tab, so the panel keeps its size when the tab changes. Each tab is
- * shown and measured before the frame is painted; the caller then shows the chosen one. Next to the poster the CSS
- * caps the panel at the poster's height, and a taller tab scrolls.
+ * Gives the panel body the height of its tallest tab, so the panel keeps its size when the tab changes and the rows
+ * under it stay put. Each tab is shown and measured before the frame is painted; the caller then shows the chosen one.
+ * Beside a poster the CSS caps the panel at the poster's height, and a taller tab scrolls.
+ *
+ * While something in the body has focus the height stays as it is: showing the other tabs would hide it for a moment,
+ * which closes an open track picker. Jellyfin marks a picker's label when it gains focus, so every click on a picker
+ * would otherwise close its own dropdown. The next change after the focus leaves measures again.
  */
 function fitPanelHeight(panel, available) {
     const body = panel.querySelector(`.${PANEL_BODY_CLASS}`);
+    if (body.contains(panel.ownerDocument.activeElement)) {
+        return;
+    }
     body.style.height = '';
     body.style.flexShrink = MEASURE_WITHOUT_SHRINK;
     const heights = available.map((id) => {

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    groupAvatars as groupInWebClient, TILE_NAME_FITS, MOVIE_PAGE_MARKS, PANEL_LAYOUTS, PANEL_TABS, PANEL_PARTS, PANEL_LABEL_ATTRIBUTE,
+    groupAvatars as groupInWebClient, TILE_NAME_FITS, PANEL_TABS, PANEL_PARTS, PANEL_LABEL_ATTRIBUTE,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
 import { groupAvatars as groupOnAdminPage } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
 
@@ -59,22 +59,13 @@ test('the settings page offers every tile design the server knows, in its order'
     assert.deepEqual(options, serverDesigns('All'));
 });
 
-// The client script builds the panel on movie detail pages; 12-movie-details.css lays it out. Both must agree on which
-// pages are movie pages, on the tabs and on the parts each tab shows.
-const MOVIE_DETAILS = 'Resources/css/12-movie-details.css';
+// The client script builds the panel on movie, series and season pages; 12-detail-layout.css lays it out. Both must
+// agree on the tabs and on the parts each tab shows. (They agree on the pages by construction: tools/detail-pages
+// builds the CSS page selectors from the script's DETAIL_PAGE_KINDS; see detail-pages.test.mjs.)
+const DETAIL_LAYOUT = 'Resources/css/12-detail-layout.css';
 
-test('the movie detail CSS tells a movie page, in the same layouts, the way the client script does', () => {
-    const css = source(MOVIE_DETAILS);
-    const layouts = `:is(${PANEL_LAYOUTS.map((layout) => `.${layout}`).join(', ')})`;
-    const moviePage = `${layouts} .itemDetailPage:has(${MOVIE_PAGE_MARKS.shows}):not(:has(${MOVIE_PAGE_MARKS.lacks}))`;
-    const pageRules = css.split('.itemDetailPage:has(').length - 1;
-
-    assert.ok(pageRules > 0);
-    assert.equal(css.split(moviePage).length - 1, pageRules);
-});
-
-test('the movie detail CSS knows every tab and part of the panel the client script builds', () => {
-    const css = source(MOVIE_DETAILS);
+test('the detail page CSS knows every tab and part of the panel the client script builds', () => {
+    const css = source(DETAIL_LAYOUT);
     const start = css.indexOf('.ambientdark-detail-panel[data-tab=');
     const tabRule = css.slice(start, css.indexOf('{', start));
 

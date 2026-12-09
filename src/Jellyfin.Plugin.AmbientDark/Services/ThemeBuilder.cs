@@ -50,7 +50,7 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
         new("10-menus.css", _ => true),
         new("11-card-badges.css", _ => true),
         new("12-detail-page.css", _ => true),
-        new("12-movie-details.css", _ => true),
+        new("12-detail-layout.css", _ => true),
         new("12-hide-extra-detail-buttons.css", c => c.HideExtraDetailButtons),
         new("12-hide-trailer-button.css", c => c.HideTrailerButton),
         new("12-alpha-highlight.css", c => c.EnableAlphaHighlight),

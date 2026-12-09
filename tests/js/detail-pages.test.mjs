@@ -1,0 +1,109 @@
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+    buildSection, marksSelector, pageSelector, run, CSS_FOLDER, SECTION, PLACEHOLDERS,
+} from '../../tools/detail-pages/build-css.mjs';
+import { detailPageKind, DETAIL_PAGE_KINDS, PANEL_LAYOUTS } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
+import { createWindow } from './helpers.mjs';
+import { detailPage, PAGE_KINDS } from './detail-page-fixtures.mjs';
+
+// Scratch folder inside the project (tests/js/.tmp-*), removed after each test.
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+const TEMPLATE = resolve(HERE, '../../tools/detail-pages/templates', SECTION);
+let folder;
+
+beforeEach(() => {
+    folder = mkdtempSync(join(HERE, '.tmp-'));
+});
+
+afterEach(() => {
+    rmSync(folder, { recursive: true, force: true });
+});
+
+/** A page of `kind` in the given layout of the web client. */
+function pageIn(kind, layout) {
+    const win = createWindow(detailPage({ kind }));
+    win.document.documentElement.classList.add(layout);
+    return win.document.querySelector('.itemDetailPage');
+}
+
+test('the theme\'s detail page section is what tools/detail-pages builds from its template', () => {
+    assert.equal(
+        readFileSync(resolve(CSS_FOLDER, SECTION), 'utf8'),
+        buildSection(),
+        `${SECTION} was changed by hand: change tools/detail-pages/templates/${SECTION}, then run node tools/detail-pages/build-css.mjs`);
+});
+
+test('every placeholder of the template is filled', () => {
+    assert.doesNotMatch(buildSection(), new RegExp(`\\b(${[...PLACEHOLDERS.keys()].join('|')})\\b`));
+});
+
+test('the template takes every page selector from a placeholder, never writes one of its own', () => {
+    const template = readFileSync(TEMPLATE, 'utf8');
+
+    assert.doesNotMatch(template, /\.itemDetailPage:/);
+    assert.ok(buildSection().includes(pageSelector(['season'])));
+});
+
+test('there is a placeholder for all detail pages, one for those with a poster and one for each kind', () => {
+    const kinds = Object.keys(DETAIL_PAGE_KINDS);
+
+    assert.deepEqual(PLACEHOLDERS.get('DETAIL_PAGE'), kinds);
+    assert.deepEqual(PLACEHOLDERS.get('POSTER_PAGE'), ['movie', 'series', 'season']);
+    for (const kind of kinds) {
+        assert.deepEqual(PLACEHOLDERS.get(`${kind.toUpperCase()}_PAGE`), [kind]);
+    }
+});
+
+test('marksSelector asks for every element a page shows and none it lacks', () => {
+    assert.equal(marksSelector({ shows: ['.a b', '#c'], lacks: ['.d'] }), ':has(.a b):has(#c):not(:has(.d))');
+    assert.equal(marksSelector({ shows: ['.a'], lacks: [] }), ':has(.a)');
+});
+
+test('pageSelector: one kind of page as the client script tells it, in the layouts with the panel', () => {
+    assert.equal(
+        pageSelector(['movie']),
+        ':is(.layout-desktop, .layout-mobile) .itemDetailPage:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName))');
+});
+
+test('pageSelector: several kinds of page in one :is()', () => {
+    const [movie, series] = ['movie', 'series'].map((kind) => marksSelector(DETAIL_PAGE_KINDS[kind]));
+
+    assert.equal(pageSelector(['movie', 'series']), `:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(${movie}, ${series})`);
+});
+
+// The CSS lays out exactly the pages the client script builds its panel on: each kind's selector matches the pages
+// detailPageKind gives that kind, in every layout with the panel, and no page in the TV layout.
+for (const kind of Object.keys(DETAIL_PAGE_KINDS)) {
+    test(`the ${kind} page selector matches exactly the pages the client script takes for a ${kind}`, () => {
+        for (const pageKind of PAGE_KINDS) {
+            for (const layout of PANEL_LAYOUTS) {
+                const page = pageIn(pageKind, layout);
+                assert.equal(page.matches(pageSelector([kind])), detailPageKind(page) === kind, `${pageKind} page, ${layout}`);
+            }
+            assert.equal(pageIn(pageKind, 'layout-tv').matches(pageSelector([kind])), false, `${pageKind} page, layout-tv`);
+        }
+    });
+}
+
+test('the selector of all detail pages matches every kind; the poster pages\' all but the episode', () => {
+    const matching = (placeholder) => {
+        const selector = pageSelector(PLACEHOLDERS.get(placeholder));
+        return PAGE_KINDS.filter((kind) => pageIn(kind, 'layout-desktop').matches(selector));
+    };
+
+    assert.deepEqual(matching('DETAIL_PAGE'), ['movie', 'episode', 'series', 'season']);
+    assert.deepEqual(matching('POSTER_PAGE'), ['movie', 'series', 'season']);
+});
+
+test('run writes the section into the given folder and reports its size', () => {
+    const built = buildSection();
+
+    const size = run(folder);
+
+    assert.equal(readFileSync(join(folder, SECTION), 'utf8'), built);
+    assert.equal(size, built.length);
+});

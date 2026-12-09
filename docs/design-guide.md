@@ -239,8 +239,8 @@ tiles don't lift. Colour and glow changes stay. Anything new that moves needs th
 - **Detail page.**
   - Separate 48px round buttons, 12px apart. Play or Resume is the filled accent one.
   - The ⋮ menu holds what was hidden (Download, Instant Mix, Shuffle).
-- **Movie detail page** (`12-movie-details.css`, desktop and mobile layouts, every width).
-  - A centred column up to 1440px wide: poster (280px, growing to 400px on wide screens), info, and a panel (340px) on the right from 1200px. The cast and "More like this" rows share the column.
+- **Movie, show, season and episode pages** (`12-detail-layout.css`, desktop and mobile layouts, every width).
+  - A centred column up to 1440px wide: poster (280px, growing to 400px on wide screens), info, and a panel (340px) on the right from 1200px. The cast and "More like this" rows share the column and end at its edges, also while scrolled.
   - From 600px (tablets) up to 1200px the poster (160–280px) and the info sit side by side, with the panel
     under both at full width. Below 600px (phones) one centred column: title, chips and buttons centred, Play
     across the whole row.
@@ -252,7 +252,20 @@ tiles don't lift. Colour and glow changes stay. Anything new that moves needs th
   - Play is a filled pill with its name; the other buttons stay 48px circles.
   - The panel is a `surface` card (radius 16px) with the tabs in a rounded track, labels in small muted
     capitals, 42px pickers (radius 12px), and tags and links as chips. It keeps the height of its tallest
-    tab when the tab changes, but is never taller than the poster; more content scrolls inside it.
+    tab when the tab changes, on movie, show and season pages too, but beside a poster is never taller than
+    the poster; more content scrolls inside it. With only one tab that has content the tab track hides.
+  - An overview Jellyfin clamps gets its "Show more" link (accent) whenever the text is cut off.
+  - A show's panel starts with a "Next up" tab: Jellyfin's card of the next episode, as wide as the panel
+    (360px at most when the panel spans the page). Its seasons follow as a row of posters (150px, 170px from
+    600px) with the episode count badge.
+  - A season's page has the show's name above the title as a crumb: 14px muted text after a small
+    chevron, accent on hover. Its episodes are a grid of 16:9 cards, at least 260px wide: thumbnail (radius
+    `--t-radius-sm`, lifts on hover), the name on at most two lines, then runtime and rating in 12px muted
+    text. On hover the thumbnail darkens and a 44px accent play button appears; on touch screens the button
+    always shows.
+  - An episode's page has the same crumb. Its 16:9 still takes the poster's column (on phones up to 400px
+    wide, 84% of the screen). The title line ("Season 1 - 1. Pilot") is smaller, up to 36px, with the season
+    as a quiet link. Guest stars without a photo get the same glow panel as the cast.
 - **Tabs.** All tabs sit in one rounded track (`surface-2`, 999px, 4px padding). The active tab is accent with
   `accent-ink` text.
 - **Menus and pickers.** Glass (see above). Items have a 10px radius, a 2px 8px margin and white .78 text.
@@ -328,5 +341,6 @@ chosen accent.
 | `LibraryTileDesignTests.Panels_AreAsDarkAsTheGlowTiles` and the frame, corner, hover, size, icon box and name tests | the shared tile rules |
 | `PluginImageTests.Image_IsGreyOnly`, `StarterAvatarsTests.EveryStarterAvatarSource_IsGreyOnly` | pictures are grey-only and tinted in code |
 | `tests/js/light-streak.test.mjs` | the Light Streak sections match what `tools/light-streak/build-css.mjs` builds |
+| `tests/js/detail-pages.test.mjs` | `12-detail-layout.css` matches what `tools/detail-pages/build-css.mjs` builds, and its page selectors pick the same pages as the script |
 
 Run `./build.ps1` before you hand over a design. It builds, runs the C# and JS tests, and fails on any of these.

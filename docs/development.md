@@ -55,7 +55,7 @@ src/Jellyfin.Plugin.AmbientDark/
   Resources/css/            the theme, one file per section, numbered in load order
   Resources/fonts/          built-in fonts (woff2) and their licences
   Resources/img/            the Ambient Dark icon
-  Resources/js/ambient-dark.js    client script: avatar picker, A–Z bar, no pagination, tile names, movie panel
+  Resources/js/ambient-dark.js    client script: avatar picker, A–Z bar, no pagination, tile names, detail panel
   Services/                 theme assembly, colours, fonts, caching
   Plugin.cs                 plugin entry point; uninstall clean-up
   PluginServiceRegistrator.cs
@@ -64,6 +64,7 @@ tests/
   js/                             JS tests (node --test, jsdom)
 tools/update-manifest.mjs   adds a released version to manifest.json
 tools/light-streak/         builds the Light Streak tile sections from their templates and SVGs
+tools/detail-pages/         builds the detail page layout section from its template and DETAIL_PAGE_KINDS
 build.ps1                   test, build, package, release
 render-assets.ps1           plugin picture and starter avatars
 plugin-info.json            name, owner, description and addresses of the plugin
@@ -122,26 +123,61 @@ pagination". With the Cinema and Light Streak tiles (`LibraryTileDesigns.WithFit
 names: CSS can't measure text, so the script measures each name in the design's font (`TILE_NAME_FITS`, which
 `tests/js/shared-rules.test.mjs` compares with the CSS) and sets `--ambientdark-name-scale` on tiles whose name
 would not fit at full size. It reads its settings, the tile design among them, from `/AmbientDark/client-config`.
-It loads whenever the flash fix is active, because the movie detail panel needs it and has no switch.
+It loads whenever the flash fix is active, because the detail panel needs it and has no switch.
 
-On a movie's detail page in the desktop and mobile layouts (`PANEL_LAYOUTS`; the TV layout keeps Jellyfin's
-page), the script gathers Jellyfin's track pickers (`.trackSelections`), credits (`.itemDetailsGroup`), tags and
-external links into an `<aside class="ambientdark-detail-panel">` with three tabs: Playback, Credits and Info.
-`12-movie-details.css` lays the page out as a grid (poster, info, panel), phones first: one column below 600px,
-the poster in its own column and the panel under poster and info from 600px, the panel on the right from 1200px. It shows each tab its share of the
-parts. Jellyfin draws the poster twice, in a container for the desktop layout and one inside `.infoWrapper` for
+On the detail page of a movie, a show, a season or an episode in the desktop and mobile layouts
+(`PANEL_LAYOUTS`; the TV layout keeps Jellyfin's page), the script gathers Jellyfin's next episode
+(`.nextUpSection`), track pickers (`.trackSelections`), credits (`.itemDetailsGroup`), tags and external links
+into an `<aside class="ambientdark-detail-panel">` with up to four tabs: Next up, Playback, Credits and Info. A
+tab shows only when its parts have content, so a movie and an episode get Playback, Credits and Info, a show
+Next up, Credits and Info, and a season Credits and Info. With a single tab the script hides the tab bar.
+Jellyfin fills Next up later than the rest; it becomes the shown tab then, unless the user has picked one.
+`12-detail-layout.css` lays the page out as a grid (poster, info, panel, then the seasons or episodes), phones
+first: one column below 600px, the poster in its own column and the panel under poster and info from 600px, the
+panel on the right from 1200px. It shows each tab its share of the parts. Jellyfin draws the poster twice, in a container for the desktop layout and one inside `.infoWrapper` for
 the mobile layout, and hides the other; the wrappers get `display: contents`, so whichever is visible becomes the
 grid's poster cell. Jellyfin's item page looks these parts up by class anywhere in the
 page (`page.querySelector('.itemTags')`), so it keeps filling them after the move; `.itemDetailsGroup` holds one
-block per kind in a fixed order, the genres last, which the Info tab takes. Jellyfin marks no item type in the
-page, so the script and the CSS both treat a detail page as a movie's when it shows an end time and no series or
-artist name above the title (`MOVIE_PAGE_MARKS`; `tests/js/shared-rules.test.mjs` checks that both ask the
-same). Without the script the parts stay in the middle column, under the buttons and the overview.
+block per kind in a fixed order, the genres last, which the Info tab takes.
+
+Jellyfin marks no item type in the page, so the script and the CSS tell the kinds apart by what Jellyfin draws
+before its later requests return (`DETAIL_PAGE_KINDS` in `ambient-dark.js`):
+
+- a movie: an end time and no series or artist name above the title;
+- a show: the shown title of the children list ("Seasons"; Jellyfin shows it only for a show) and no name above
+  the title;
+- a season: the children list with the extra bottom padding Jellyfin gives seasons and albums, and the series
+  link above the title;
+- an episode: the link to its season in the title line ("Season 1 - 1. Pilot").
+
+An episode without a season number has no such link and keeps Jellyfin's page. The CSS can't import that list,
+so `tools/detail-pages/build-css.mjs` builds `Resources/css/12-detail-layout.css` from
+`tools/detail-pages/templates/12-detail-layout.css`: it replaces `DETAIL_PAGE` (every kind), `POSTER_PAGE`
+(every kind with a portrait poster, so all but the episode) and `MOVIE_PAGE`, `SERIES_PAGE`, `SEASON_PAGE` and
+`EPISODE_PAGE` with the matching `:has()` selectors. A selector of several kinds is as specific as the most
+specific kind (the season's has an id), so a rule for a single kind can lose to a `DETAIL_PAGE` rule; split the
+`DETAIL_PAGE` rule instead. Change the template, never the generated file, then run
+`node tools/detail-pages/build-css.mjs`; `tests/js/detail-pages.test.mjs` fails while the two differ and checks
+in jsdom that every selector matches exactly the pages the script picks. Without the script the parts stay in
+the middle column, under the buttons and the overview.
 
 So the panel keeps its size when the tab changes, the script measures every tab with content (each shown for a
 moment, before the frame is painted) and gives the panel body the tallest one's height. It measures again when the
-parts change, the window is resized or fonts have loaded. Next to the poster the CSS caps the panel at the
-poster's height (`--t-detail-poster` × `--t-detail-poster-ratio`); a taller tab scrolls inside the body.
+parts change, the window is resized or fonts have loaded. Beside a portrait poster (from 1200px) the CSS caps the
+panel at the poster's height (`--t-detail-poster` × `--t-detail-poster-ratio`); a taller tab scrolls inside the
+body. Beside an episode's short still there is no cap: the panel is often the tallest part of the grid there.
+While something in the panel body has focus the script leaves the height alone: measuring shows each tab in
+turn, which would close an open track picker, and Jellyfin's picker changes a class (`selectLabelFocused`) on
+every focus, which wakes the script. The next change after the focus leaves measures again.
+
+The rows under the hero (cast, "More like this", "More from season") share the column. With a mouse on the
+desktop Jellyfin's scroller moves a row by a transform and clips it only in the TV layout, so the CSS clips each
+row at the column's edges with a `clip-path`, a few pixels out for the hover ring and open above and below.
+
+Jellyfin clamps the overview and shows its "Show more" link only if the text was cut off when it filled the
+page. The panel narrows the middle column afterwards, so on each update the script checks the clamped overview
+again (`isCutOff`, with Jellyfin's 2px tolerance) and shows or hides the link. An overview the user has opened is
+left alone.
 
 ### The avatar gallery
 

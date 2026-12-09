@@ -2,7 +2,7 @@ namespace Jellyfin.Plugin.AmbientDark.Configuration;
 
 /// <summary>
 /// Features of the client script <c>ambient-dark.js</c> that depend on the settings. The script itself always loads
-/// together with the flash fix: the panel on movie detail pages needs it and has no switch.
+/// together with the flash fix: the panel on movie, show, season and episode pages needs it and has no switch.
 /// </summary>
 public static class ClientFeatures
 {

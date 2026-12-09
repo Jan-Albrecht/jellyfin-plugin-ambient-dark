@@ -63,7 +63,7 @@ public sealed class IndexHtmlMiddlewareTests
         Assert.NotNull(_state.LastServedUtc);
     }
 
-    // The movie detail page's panel needs the client script and has no switch, so the script always comes along.
+    // The detail page panel needs the client script and has no switch, so the script always comes along.
     [Fact]
     public async Task ServeTime_IndexHtml_GetsThemeAndScript()
     {
