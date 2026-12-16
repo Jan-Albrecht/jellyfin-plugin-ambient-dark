@@ -27,7 +27,7 @@ web interface.
   buttons with a Play button that says what it does, and a panel with three tabs: Playback (version, audio,
   subtitles), Credits and Info (genres, tags, links), under the movie's logo. On windows narrower than 1200px
   and on tablets the panel moves under the poster and the overview; on phones everything stacks in one
-  centred column.
+  centred column. The TV layout keeps Jellyfin's pages.
 - **Show, season and episode pages.** The same layout for a show: its panel opens on "Next up" (the next
   episode to watch), then Credits and Info, with the seasons as a row of posters under it. A season's page
   has a link back to its show above the title and lists its episodes as a grid of cards: thumbnail with a
@@ -37,7 +37,8 @@ web interface.
   back and forward around a big white play button in the middle, the rest on the right, with a "Next track" pill
   where there is room. Narrow windows get two rows. While paused the picture dims and the title (a show's name
   for an episode, with the episode's number and name under it) shows above the controls with the year, runtime,
-  rating, end time and overview; it stays when the controls hide. The TV layout keeps Jellyfin's player.
+  rating, end time and overview; it stays when the controls hide. The seek bar fills up as you drag it, and
+  Playback Info opened while paused shows its details at once. The TV layout keeps Jellyfin's player.
 - **Avatar gallery.** Admins upload pictures; users pick one as their profile picture. It becomes a normal
   Jellyfin profile picture, so every Jellyfin app shows it. By default users can only pick gallery
   pictures; their own uploads can be allowed.
@@ -129,6 +130,9 @@ It leaves these in place:
   their cache.
 - **The default theme still flashes up.** Look at "Flash fix" in the status box on the settings page. If it
   says "Not active", the reason is shown below the status box.
+- **Detail pages or the player look like Jellyfin's own.** They need the client script: look at "Client
+  script" in the status box, which needs the flash fix. In the TV layout Jellyfin's pages and player stay as
+  they are on purpose.
 - **The plugin page says "An error occurred while getting the plugin details from the repository".** Look
   at "Repository" in the status box; it names the problem and what to do.
 
