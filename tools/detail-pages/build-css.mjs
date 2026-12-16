@@ -1,12 +1,12 @@
 /*
  * Builds the theme's detail page section, Resources/css/12-detail-layout.css, from templates/12-detail-layout.css.
- * Each placeholder in the template becomes the selector of a kind of detail page, made from DETAIL_PAGE_KINDS and
- * PANEL_LAYOUTS in the client script, so the CSS lays out exactly the pages the script builds its panel on:
+ * Each placeholder in the template becomes the selector of a kind of detail page: the kind the client script writes
+ * into PAGE_KIND_ATTRIBUTE (one of DETAIL_PAGE_KINDS), in its PANEL_LAYOUTS, so the CSS lays out exactly the pages the
+ * script builds its panel on:
  *   DETAIL_PAGE  movie, series, season and episode pages
  *   POSTER_PAGE  the pages with a portrait poster: all but the episode's, which shows a 16:9 still
  *   MOVIE_PAGE, SERIES_PAGE, SEASON_PAGE, EPISODE_PAGE  one kind each
- * A selector of several kinds is as specific as the most specific of them, so a rule for one kind can lose to a
- * DETAIL_PAGE rule for the same property even when it comes later; split the DETAIL_PAGE rule instead.
+ * Every page selector is equally specific, so between two rules for the same element the later one wins.
  * Change the template, never the generated section, then run:
  *   node tools/detail-pages/build-css.mjs
  * tests/js/detail-pages.test.mjs fails while the section differs from what this script builds.
@@ -14,7 +14,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DETAIL_PAGE_KINDS, PANEL_LAYOUTS } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
+import { DETAIL_PAGE_KINDS, PAGE_KIND_ATTRIBUTE, PANEL_LAYOUTS } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const CSS_FOLDER = resolve(HERE, '../../src/Jellyfin.Plugin.AmbientDark/Resources/css');
@@ -31,15 +31,15 @@ export const PLACEHOLDERS = new Map([
 ]);
 const PLACEHOLDER = new RegExp(`\\b(${[...PLACEHOLDERS.keys()].join('|')})\\b`, 'g');
 
-/** What a page of one kind has to show and must not show, as a selector to put after `.itemDetailPage`. */
-export function marksSelector({ shows, lacks }) {
-    return shows.map((mark) => `:has(${mark})`).join('') + lacks.map((mark) => `:not(:has(${mark}))`).join('');
+/** A page the client script has marked as `kind`, as a selector to put after `.itemDetailPage`. */
+export function kindSelector(kind) {
+    return `[${PAGE_KIND_ATTRIBUTE}="${kind}"]`;
 }
 
 /** The detail pages of the given kinds, in the layouts that get the panel. */
 export function pageSelector(kinds) {
     const layouts = `:is(${PANEL_LAYOUTS.map((layout) => `.${layout}`).join(', ')})`;
-    const marks = kinds.map((kind) => marksSelector(DETAIL_PAGE_KINDS[kind]));
+    const marks = kinds.map(kindSelector);
     const page = marks.length === 1 ? marks[0] : `:is(${marks.join(', ')})`;
     return `${layouts} .itemDetailPage${page}`;
 }

@@ -11,13 +11,15 @@
    info, across both columns. On phones everything stacks in one centred
    column. A series' seasons and a season's episodes follow across the
    page, the episodes as a grid of cards; a season's and an episode's title
-   sits under a link back to the series. The client script builds the panel from
-   Jellyfin's own parts; without it they stay in the middle column. The
-   cast and "More like this" rows share the column. The title logo sits
+   sits under a link back to the series. The client script marks each page
+   with its kind and builds the panel from Jellyfin's own parts; without the
+   script Jellyfin's pages stay as they are. The cast and "More like this"
+   rows share the column. The title logo sits
    centred in the backdrop band at every width; on phones without a logo
    the poster rises into the band instead. The TV layout keeps Jellyfin's
    pages.
-   Which pages get this layout: DETAIL_PAGE_KINDS in ambient-dark.js.
+   Which pages get this layout: DETAIL_PAGE_KINDS in ambient-dark.js, as
+   the script writes them into the page's data-ambientdark-kind.
    Built by tools/detail-pages/build-css.mjs from its template: change the
    template, then run the script.
    Delete this section to undo.
@@ -87,7 +89,7 @@
 /* --- every width: phones first ---------------------------------------- */
 
 /* a shorter backdrop band than Jellyfin's */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .itemBackdrop {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .itemBackdrop {
   height: var(--t-detail-backdrop) !important;
   margin-top: var(--t-detail-backdrop-top) !important;
 }
@@ -96,7 +98,7 @@
    content, and hides it below 1100px and in the mobile layout. Here it is
    centred in the backdrop band at every width and kept inside it. Jellyfin's
    "hide" still hides it when there is no logo. */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailLogo {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailLogo {
   --t-detail-logo-fit: min(var(--t-detail-logo-height), calc(var(--t-detail-backdrop) - 2 * var(--t-detail-logo-inset)));
   display: block;
   top: calc(var(--t-detail-backdrop-top) + (var(--t-detail-backdrop) - var(--t-detail-logo-fit)) / 2);
@@ -110,7 +112,7 @@
 /* one grid: Jellyfin's wrappers step aside so their parts become its cells.
    Jellyfin draws the poster in two places, one for the desktop and one for
    the mobile layout, and hides the other; the visible one is the first cell. */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailPagePrimaryContainer {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailPagePrimaryContainer {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr);
   column-gap: var(--t-detail-gap);
@@ -122,28 +124,29 @@
   padding: 0 var(--t-detail-pad);
   background: none !important;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) :is(.detailRibbon, .infoWrapper, .detailPagePrimaryContent, .detailSection, .detailSectionContent) {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) :is(.detailRibbon, .infoWrapper, .detailPagePrimaryContent, .detailSection, .detailSectionContent) {
   display: contents !important;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailPagePrimaryContent::after { content: none !important; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailSectionContent > p:empty { display: none !important; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) :is(.infoWrapper > *, .mainDetailButtons, .detailSection > *, .detailSectionContent > *, .ambientdark-detail-panel) {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailPagePrimaryContent::after { content: none !important; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailSectionContent > p:empty { display: none !important; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) :is(.infoWrapper > *, .mainDetailButtons, .detailSection > *, .detailSectionContent > *, .ambientdark-detail-panel) {
   min-width: 0;
 }
 
 /* the poster: on phones centred, rising into the backdrop band unless the
-   page has a logo there */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailImageContainer {
+   page has a logo there. Jellyfin hides an empty logo with .hide; the test
+   is written without :not() inside :has(), which costs every style update */
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailImageContainer {
   justify-self: center;
   width: var(--t-detail-picture, var(--t-detail-poster));
   margin: calc(var(--t-detail-backdrop) * var(--t-detail-poster-lift) * -1) 0 var(--t-detail-block-gap);
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])):has(.detailLogo:not(.hide)) .detailImageContainer { margin-top: 0; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]):has(.detailLogo):not(:has(.detailLogo.hide)) .detailImageContainer { margin-top: 0; }
 /* an episode: its 16:9 still in the poster's place (Jellyfin picks the
    card's shape from the picture), wider than a poster on phones so it is
    not a sliver; from 600px it takes the poster's column */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(.nameContainer .subtitle [data-type="Season"]) { --t-detail-picture: min(84vw, 400px); }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailImageContainer .card {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="episode"] { --t-detail-picture: min(84vw, 400px); }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailImageContainer .card {
   position: relative !important;
   float: none !important;
   inset: auto !important;
@@ -154,11 +157,11 @@
   filter: none !important;
 }
 /* the poster fills its cell, level with the title and the panel: no card margin (03-base.css gives every card one) */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailImageContainer .cardBox {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailImageContainer .cardBox {
   margin: 0 !important;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailImageContainer .cardScalable,
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailImageContainer .card:hover .cardScalable {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailImageContainer .cardScalable,
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailImageContainer .card:hover .cardScalable {
   border-radius: var(--t-radius) !important;
   box-shadow: 0 0 0 1px var(--t-border-hi), 0 30px 60px -20px rgba(0,0,0,.9) !important;
   transform: none !important;
@@ -166,13 +169,13 @@
 
 /* title, original title and the chips; centred on phones. A season's and
    an episode's title is Jellyfin's subtitle, under the series. */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .nameContainer {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .nameContainer {
   align-items: center;
   gap: 10px;
   margin: 0 0 14px;
   text-align: center;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .nameContainer :is(.itemName.parentNameLast, .itemName.subtitle) {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .nameContainer :is(.itemName.parentNameLast, .itemName.subtitle) {
   margin: 0 !important;
   padding: 0 !important;
   text-align: inherit;
@@ -180,23 +183,23 @@
   overflow: visible;
   text-shadow: 0 2px 24px rgba(0,0,0,.6);
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"])) .nameContainer :is(.itemName.parentNameLast, .itemName.subtitle) {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"]) .nameContainer :is(.itemName.parentNameLast, .itemName.subtitle) {
   font-size: clamp(1.6rem, 3.2vw, 3rem);
   line-height: 1.05;
 }
 /* an episode's title line ("Season 1 - 1. Pilot") is often long: smaller,
    with the season as a quiet link */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(.nameContainer .subtitle [data-type="Season"]) .nameContainer .itemName.subtitle {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="episode"] .nameContainer .itemName.subtitle {
   font-size: clamp(1.4rem, 2.4vw, 2.25rem);
   line-height: 1.15;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(.nameContainer .subtitle [data-type="Season"]) .nameContainer .itemName.subtitle a {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="episode"] .nameContainer .itemName.subtitle a {
   color: inherit !important;
   text-decoration: none;
   transition: color .2s ease;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(.nameContainer .subtitle [data-type="Season"]) .nameContainer .itemName.subtitle a:hover { color: var(--t-accent) !important; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .nameContainer .itemName.originalTitle {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="episode"] .nameContainer .itemName.subtitle a:hover { color: var(--t-accent) !important; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .nameContainer .itemName.originalTitle {
   margin: 0 !important;
   font-family: var(--t-font) !important;
   font-size: 15px;
@@ -206,7 +209,7 @@
   white-space: normal;
   color: var(--t-muted);
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .itemMiscInfo-primary {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .itemMiscInfo-primary {
   justify-content: center;
   gap: 8px;
   margin: 0 0 var(--t-detail-block-gap) !important;
@@ -214,7 +217,7 @@
   color: var(--t-text);
   font-weight: 400;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .itemMiscInfo-primary .mediaInfoItem {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .itemMiscInfo-primary .mediaInfoItem {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -231,13 +234,13 @@
   color: rgba(255,255,255,.82);
   white-space: nowrap;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .itemMiscInfo-primary .starIcon {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .itemMiscInfo-primary .starIcon {
   margin: 0 !important;
   font-size: 15px !important;
   color: var(--t-accent) !important;
 }
 /* the critic rating keeps Jellyfin's tomato, inside the chip */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .itemMiscInfo-primary .mediaInfoCriticRating {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .itemMiscInfo-primary .mediaInfoCriticRating {
   padding-left: 32px !important;
   background-position: 12px center !important;
   background-size: auto 14px !important;
@@ -245,7 +248,7 @@
 
 /* a season and an episode: the series above the title, as a small link
    back to it (movie and series pages have no name there) */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .nameContainer .parentName {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .nameContainer .parentName {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -259,7 +262,7 @@
   color: var(--t-muted);
   transition: color .2s ease;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .nameContainer .parentName::before {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .nameContainer .parentName::before {
   content: "";
   flex: none;
   width: 6px;
@@ -268,13 +271,13 @@
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg);
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .nameContainer .parentName:dir(rtl)::before { transform: rotate(-135deg); }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .nameContainer .parentName:hover { color: var(--t-accent); }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .nameContainer .parentName a { color: inherit !important; text-decoration: none; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .nameContainer .parentName:dir(rtl)::before { transform: rotate(-135deg); }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .nameContainer .parentName:hover { color: var(--t-accent); }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .nameContainer .parentName a { color: inherit !important; text-decoration: none; }
 
 /* the buttons: Play as a pill with its name, the others round. On phones
    Play takes the whole row and the others line up centred under it. */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .mainDetailButtons {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .mainDetailButtons {
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
@@ -282,7 +285,7 @@
   padding: 0 !important;
   font-size: inherit !important;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .mainDetailButtons .btnPlay {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .mainDetailButtons .btnPlay {
   flex: 1 0 100%;
   flex-direction: row !important;
   justify-content: center;
@@ -296,71 +299,71 @@
   font-size: 16px;
   font-weight: 700;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .mainDetailButtons .btnPlay::after {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .mainDetailButtons .btnPlay::after {
   content: attr(title);
   white-space: nowrap;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .mainDetailButtons .btnPlay .detailButton-icon { font-size: 24px !important; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .mainDetailButtons .btnPlay .detailButton-icon { font-size: 24px !important; }
 
 /* tagline, overview and a series' air time */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailSectionContent .tagline {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailSectionContent .tagline {
   margin: 0 0 10px !important;
   font-family: var(--t-font);
   font-size: 17px;
   font-weight: 600;
   color: var(--t-text);
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailSectionContent .overview {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailSectionContent .overview {
   max-width: 66ch;
   margin: 0 !important;
   font-size: 16px;
   line-height: 1.65;
   color: rgba(255,255,255,.84);
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailSectionContent .overview-controls { max-width: 66ch; margin: 4px 0 0; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .overview-expand { color: var(--t-accent) !important; font-weight: 600; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailSectionContent #seriesAirTime {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailSectionContent .overview-controls { max-width: 66ch; margin: 4px 0 0; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .overview-expand { color: var(--t-accent) !important; font-weight: 600; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailSectionContent #seriesAirTime {
   margin: 12px 0 0;
   font-size: 14px;
   color: var(--t-muted);
 }
 
 /* without the client script the panel's parts stay in the column */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailSection > :is(.trackSelections, .nextUpSection) { margin: 0 0 var(--t-detail-block-gap) !important; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) :is(.detailSection > .itemDetailsGroup, .detailSectionContent > .itemTags, .detailSectionContent > .itemExternalLinks) {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailSection > :is(.trackSelections, .nextUpSection) { margin: 0 0 var(--t-detail-block-gap) !important; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) :is(.detailSection > .itemDetailsGroup, .detailSectionContent > .itemTags, .detailSectionContent > .itemExternalLinks) {
   margin: 20px 0 0 !important;
 }
 
 /* the panel under the overview */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .ambientdark-detail-panel {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .ambientdark-detail-panel {
   max-width: none;
   margin: var(--t-detail-block-gap) 0 0;
 }
 
 /* a series' seasons and a season's episodes: across the page, after the panel */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) #listChildrenCollapsible {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) #listChildrenCollapsible {
   order: 1;
   margin: var(--t-detail-section-gap) 0 0 !important;
   padding: 0 !important;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) #listChildrenCollapsible .itemsContainer { padding: 0 !important; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) #listChildrenCollapsible .itemsContainer { padding: 0 !important; }
 
 /* a series: the season posters in a row, wrapping on wide screens and
    scrolling sideways where Jellyfin scrolls them */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)) #listChildrenCollapsible .card { width: var(--t-detail-season-card); }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="series"] #listChildrenCollapsible .card { width: var(--t-detail-season-card); }
 
 /* a season: its episodes as a grid of cards, under a title like the other
    rows' (Jellyfin hides the title on a season page). Jellyfin writes them as
    a list with a big thumbnail; here each one is the thumbnail with its play
    button, the name and a line with the runtime and the rating. The overview
    and the watched and favourite buttons stay on the episode's own page. */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible > .sectionTitle { display: flex !important; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .itemsContainer {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible > .sectionTitle { display: flex !important; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .itemsContainer {
   display: grid !important;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--t-detail-episode-card)), 1fr));
   gap: 28px 24px;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItem {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItem {
   display: block;
   padding: 0 !important;
   border: 0 !important;
@@ -368,13 +371,13 @@
   background: none !important;
   overflow: visible;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItem-content {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItem-content {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 10px;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemImage {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemImage {
   box-sizing: border-box;
   width: 100% !important;
   height: auto !important;
@@ -387,11 +390,11 @@
   transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s cubic-bezier(.2,.8,.2,1);
 }
 /* an episode without a thumbnail: Jellyfin's icon on the tile colour, like a person without a photo */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemImage.cardImageContainer {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemImage.cardImageContainer {
   background: radial-gradient(120% 80% at 100% 100%, rgba(var(--t-accent-rgb),.18), transparent 60%), var(--t-tile-base) !important;
 }
 /* centred on its own: the play button beside it in the box would push it aside */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemImage > :is(.cardImageIcon, .cardDefaultText) {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemImage > :is(.cardImageIcon, .cardDefaultText) {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -401,13 +404,13 @@
   text-align: center;
   color: var(--t-accent-pale) !important;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItemImage {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItemImage {
   transform: var(--t-lift);
   box-shadow: var(--t-hover-shadow);
 }
 /* the play button: an accent disc over the darkened thumbnail, on hover; on
    touch screens always, so a tap on the thumbnail never plays by surprise */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemImage::after {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemImage::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -416,7 +419,7 @@
   transition: opacity .15s ease;
   pointer-events: none;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemImageButton {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemImageButton {
   position: relative;
   z-index: 1;
   align-items: center;
@@ -433,29 +436,29 @@
   transform: none !important;
   transition: opacity .15s ease;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemImageButton-icon { padding: 0; font-size: inherit; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItemImage::after,
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItemImageButton {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemImageButton-icon { padding: 0; font-size: inherit; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItemImage::after,
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItemImageButton {
   opacity: 1;
 }
 @media (hover: none) {
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemImageButton { opacity: 1; }
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemImageButton { opacity: 1; }
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible :is(.listItemIndicators, .listItemProgressBar) { z-index: 1; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemIndicators { top: 10px; right: 10px; }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemProgressBar {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible :is(.listItemIndicators, .listItemProgressBar) { z-index: 1; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemIndicators { top: 10px; right: 10px; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemProgressBar {
   left: 10px;
   right: 10px;
   bottom: 10px;
   margin: 0 !important;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemBody {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemBody {
   gap: 4px;
   padding: 0 !important;
   overflow: visible;
 }
 /* the name, on at most two lines */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemBody > .listItemBodyText:first-child {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemBody > .listItemBodyText:first-child {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -467,9 +470,9 @@
   color: var(--t-text);
   transition: color .2s ease;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItemBody > .listItemBodyText:first-child { color: var(--t-accent); }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItemBody > .listItemBodyText:first-child { color: var(--t-accent); }
 /* runtime and rating on one line; Jellyfin hides the line on small screens */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemMediaInfo {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemMediaInfo {
   display: flex !important;
   flex-wrap: wrap;
   align-items: center;
@@ -479,7 +482,7 @@
   line-height: 1.4;
   color: var(--t-muted);
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemMediaInfo .mediaInfoItem {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemMediaInfo .mediaInfoItem {
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
@@ -487,21 +490,21 @@
   font-size: inherit !important;
   color: inherit;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemMediaInfo .mediaInfoItem + .mediaInfoItem::before {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemMediaInfo .mediaInfoItem + .mediaInfoItem::before {
   content: "\00B7";
   margin: 0 6px;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible .listItemMediaInfo .starIcon {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible .listItemMediaInfo .starIcon {
   margin: 0 2px 0 0 !important;
   font-size: 13px !important;
   color: var(--t-accent) !important;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]) #listChildrenCollapsible :is(.listItemMediaInfo .endsAt, .listItemMediaInfo .mediaInfoCriticRating, .listItem-overview, .listItem-bottomoverview, .listViewUserDataButtons) {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="season"] #listChildrenCollapsible :is(.listItemMediaInfo .endsAt, .listItemMediaInfo .mediaInfoCriticRating, .listItem-overview, .listItem-bottomoverview, .listViewUserDataButtons) {
   display: none !important;
 }
 
 /* cast and "More like this" in the same column */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailPageSecondaryContainer {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailPageSecondaryContainer {
   box-sizing: border-box;
   width: 100%;
   max-width: var(--t-detail-width);
@@ -515,54 +518,54 @@
    once scrolled. A clip-path leaves the layout and Jellyfin's scrolling as
    they are and only cuts what is painted; above and below the row the
    cards can still lift and cast their shadow. */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailPageSecondaryContainer .emby-scroller {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailPageSecondaryContainer .emby-scroller {
   clip-path: inset(calc(var(--t-detail-row-lift-room) * -1) calc(var(--t-detail-row-ring-room) * -1));
 }
 
 /* people without a photo in the cast and guest star rows: Jellyfin's icon on a dark panel with a soft glow */
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) :is(#castContent, #guestCastContent) .cardImageContainer:has(> .cardImageIcon) {
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) :is(#castContent, #guestCastContent) .cardImageContainer:has(> .cardImageIcon) {
   display: flex !important;
   align-items: center;
   justify-content: center;
   background: radial-gradient(120% 80% at 100% 100%, rgba(var(--t-accent-rgb),.18), transparent 60%), var(--t-tile-base) !important;
 }
-:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) :is(#castContent, #guestCastContent) .cardImageContainer > .cardImageIcon { color: var(--t-accent-pale) !important; }
+:is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) :is(#castContent, #guestCastContent) .cardImageContainer > .cardImageIcon { color: var(--t-accent-pale) !important; }
 
 /* --- from 600px: the poster on the left, the info beside it, the panel below */
 @media (min-width: 37.5em) {
   /* rows: as many as the middle column needs, one that takes what the poster
      needs beyond it, one for the panel and one for the seasons or episodes */
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailPagePrimaryContainer {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailPagePrimaryContainer {
     grid-template-columns: var(--t-detail-poster) minmax(0, 1fr);
     grid-template-rows: repeat(16, auto) 1fr auto auto;
   }
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) :is(.infoWrapper > *, .mainDetailButtons, .detailSection > *, .detailSectionContent > *) {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) :is(.infoWrapper > *, .mainDetailButtons, .detailSection > *, .detailSectionContent > *) {
     grid-column: 2;
   }
   /* the panel under the poster and the info, across both columns */
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .ambientdark-detail-panel {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .ambientdark-detail-panel {
     grid-column: 1 / -1;
     grid-row: -3 / -2;
     margin: var(--t-detail-gap) 0 0;
   }
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) #listChildrenCollapsible {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) #listChildrenCollapsible {
     grid-column: 1 / -1;
     grid-row: -2 / -1;
   }
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailImageContainer {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailImageContainer {
     grid-column: 1;
     grid-row: 1 / -3;
     justify-self: stretch;
     width: auto;
     margin: 0;
   }
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .nameContainer {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .nameContainer {
     align-items: flex-start;
     text-align: start;
   }
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) :is(.itemMiscInfo-primary, .mainDetailButtons) { justify-content: flex-start; }
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .mainDetailButtons .btnPlay { flex: none; }
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailSectionContent .overview {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) :is(.itemMiscInfo-primary, .mainDetailButtons) { justify-content: flex-start; }
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .mainDetailButtons .btnPlay { flex: none; }
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailSectionContent .overview {
     font-size: 17px;
     line-height: 1.7;
   }
@@ -570,10 +573,10 @@
 
 /* --- from 1200px: the panel on the right, next to the poster and the info */
 @media (min-width: 75em) {
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .detailPagePrimaryContainer:has(> .ambientdark-detail-panel:not([hidden])) {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .detailPagePrimaryContainer:has(> .ambientdark-detail-panel:not([hidden])) {
     grid-template-columns: var(--t-detail-poster) minmax(0, 1fr) var(--t-detail-panel);
   }
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"]), :has(.nameContainer .subtitle [data-type="Season"])) .ambientdark-detail-panel {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"], [data-ambientdark-kind="episode"]) .ambientdark-detail-panel {
     grid-column: 3;
     grid-row: 1 / -2;
     margin: 0;
@@ -582,7 +585,7 @@
      is never taller than the poster; a tab with more scrolls in the body.
      Beside an episode's short still there is no cap: the panel is often
      the tallest part there and keeps its full height. */
-  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is(:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible > .sectionTitle:not(.hide)):not(:has(.nameContainer .parentName)), :has(#listChildrenCollapsible.verticalSection-extrabottompadding):has(.nameContainer .parentName [data-type="Series"])) .ambientdark-detail-panel {
+  :is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"], [data-ambientdark-kind="season"]) .ambientdark-detail-panel {
     max-height: calc(var(--t-detail-poster) * var(--t-detail-poster-ratio));
   }
 }

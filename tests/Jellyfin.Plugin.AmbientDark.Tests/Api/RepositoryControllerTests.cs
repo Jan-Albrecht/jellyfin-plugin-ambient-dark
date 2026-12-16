@@ -68,7 +68,7 @@ public sealed class RepositoryControllerTests : IDisposable
     [Fact]
     public async Task GetStatus_Listed_LoadsTheListedManifest()
     {
-        const string listedUrl = "http://192.0.2.5:30013/" + OwnRepository.ManifestRoute;
+        const string listedUrl = "http://192.0.2.5:8096/" + OwnRepository.ManifestRoute;
         _server.PluginRepositories = [new RepositoryInfo { Name = "Mine", Url = listedUrl }];
 
         var status = (await _controller.GetStatus(CancellationToken.None)).Value!;

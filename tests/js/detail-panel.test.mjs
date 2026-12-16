@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    startFeatures, detailPageKind, tabsWithContent, chooseTab, isCutOff, tagsLabel, PANEL_LABEL_ATTRIBUTE,
+    startFeatures, detailPageKind, tabsWithContent, chooseTab, isCutOff, tagsLabel, PANEL_LABEL_ATTRIBUTE, PAGE_KIND_ATTRIBUTE,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
 import { createWindow, createApiClient, flush } from './helpers.mjs';
 import { detailPage, detailsGroup } from './detail-page-fixtures.mjs';
@@ -21,6 +21,7 @@ function startDetailPage(html, layout = 'layout-desktop', prepare = () => {}) {
 }
 
 const panelOf = (win) => win.document.querySelector('.ambientdark-detail-panel');
+const pageKindOf = (win) => win.document.querySelector('.itemDetailPage').getAttribute(PAGE_KIND_ATTRIBUTE);
 const panelBody = (win) => win.document.querySelector('.ambientdark-detail-body');
 
 /**
@@ -42,6 +43,20 @@ function stubOverviewHeights(win, full, shown) {
     Object.defineProperty(overview, 'scrollHeight', { configurable: true, value: full });
     Object.defineProperty(overview, 'offsetHeight', { configurable: true, value: shown });
 }
+/** jsdom lays nothing out: the overview reports the heights of a text that fits and counts how often it is measured. */
+function countOverviewMeasures(win) {
+    const overview = win.document.querySelector('.overview');
+    const count = { value: 0 };
+    const fullHeight = () => {
+        count.value += 1;
+        return 180;
+    };
+    Object.defineProperty(overview, 'scrollHeight', { configurable: true, get: fullHeight });
+    Object.defineProperty(overview, 'offsetHeight', { configurable: true, value: 180 });
+    return count;
+}
+/** A change somewhere else in the web client, outside every page. */
+const changeElsewhere = (win) => win.document.body.insertAdjacentHTML('beforeend', '<div class="toast">Saved</div>');
 const expandLinkHidden = (win) => win.document.querySelector('.overview-expand').classList.contains('hide');
 const tabBar = (win) => win.document.querySelector('.ambientdark-detail-tabs');
 const tabButton = (win, id) => win.document.querySelector(`.ambientdark-detail-tab[data-tab="${id}"]`);
@@ -342,6 +357,86 @@ test('the panel is measured again once the fonts have loaded', async () => {
     assert.equal(panelBody(win).style.height, '210px');
 });
 
+test('a change elsewhere on the page or in the web client leaves the panel unmeasured, a change in it measures it', async () => {
+    const win = startDetailPage(detailPage());
+    await flush();
+    const measured = stubTabHeights(win, { playback: 180, credits: 96, info: 240 });
+
+    win.document.querySelector('.endsAt').textContent = 'Ends at 10:00 PM';
+    changeElsewhere(win);
+    await flush();
+    assert.deepEqual(measured, []);
+
+    win.document.querySelector('.itemTags').classList.add('changed');
+    await flush();
+    assert.equal(measured.length, 3);
+});
+
+test('a panel left unmeasured while it had focus is measured at the next change anywhere', async () => {
+    const win = startDetailPage(detailPage());
+    await flush();
+    const measured = stubTabHeights(win, { playback: 180, credits: 96, info: 240 });
+    const picker = win.document.querySelector('.selectAudio');
+    picker.focus();
+    win.dispatchEvent(new win.Event('resize'));
+    picker.blur();
+    assert.deepEqual(measured, []);
+
+    changeElsewhere(win);
+    await flush();
+    assert.equal(measured.length, 3);
+});
+
+test('the overview is measured again only when it or the panel changes', async () => {
+    const win = startDetailPage(detailPage());
+    await flush();
+    const measures = countOverviewMeasures(win);
+
+    win.document.querySelector('.endsAt').textContent = 'Ends at 10:00 PM';
+    changeElsewhere(win);
+    await flush();
+    assert.equal(measures.value, 0);
+
+    win.document.querySelector('.overview').classList.add('changed');
+    await flush();
+    assert.equal(measures.value, 1);
+
+    win.document.querySelector('.itemTags').classList.add('changed');
+    await flush();
+    assert.equal(measures.value, 2);
+});
+
+test('a hidden page (Jellyfin keeps it for going back) is left alone and brought up to date when it shows again', async () => {
+    const win = startDetailPage(detailPage());
+    await flush();
+    const measured = stubTabHeights(win, { playback: 180, credits: 96, info: 240 });
+    const page = win.document.querySelector('.itemDetailPage');
+
+    page.classList.add('hide');
+    await flush();
+    win.document.querySelector('.trackSelections').classList.add('hide');
+    win.dispatchEvent(new win.Event('resize'));
+    await flush();
+    assert.deepEqual(measured, []);
+    assert.deepEqual(visibleTabs(win), ['playback', 'credits', 'info']);
+
+    page.classList.remove('hide');
+    await flush();
+    assert.equal(measured.length, 2);
+    assert.deepEqual(visibleTabs(win), ['credits', 'info']);
+});
+
+test('a detail page Jellyfin puts in later gets its panel and its kind', async () => {
+    const win = startDetailPage('<div class="mainAnimatedPages"></div>');
+    await flush();
+
+    win.document.querySelector('.mainAnimatedPages').insertAdjacentHTML('beforeend', `<div class="view">${detailPage()}</div>`);
+    await flush();
+
+    assert.notEqual(panelOf(win), null);
+    assert.equal(pageKindOf(win), 'movie');
+});
+
 test('the tags carry Jellyfin\'s label for the CSS', async () => {
     const win = startDetailPage(detailPage());
     await flush();
@@ -358,6 +453,43 @@ test('the panel waits until the page shows it is a movie', async () => {
     await flush();
 
     assert.notEqual(panelOf(win), null);
+});
+
+test('each kind of detail page carries its kind for the CSS', async () => {
+    const pages = ['movie', 'series', 'season', 'episode'].map((kind) => [kind, startDetailPage(detailPage({ kind }))]);
+    await flush();
+
+    for (const [kind, win] of pages) {
+        assert.equal(pageKindOf(win), kind);
+    }
+});
+
+test('the kind comes once Jellyfin shows what the page is, and goes when the page no longer shows it', async () => {
+    const win = startDetailPage(detailPage({ endsAt: false }));
+    await flush();
+    assert.equal(pageKindOf(win), null);
+
+    win.document.querySelector('.itemMiscInfo-primary').insertAdjacentHTML('beforeend', '<div class="endsAt mediaInfoItem">Ends at 9:59 PM</div>');
+    await flush();
+    assert.equal(pageKindOf(win), 'movie');
+
+    win.document.querySelector('.endsAt').remove();
+    await flush();
+    assert.equal(pageKindOf(win), null);
+});
+
+test('an unchanged kind is not written again when the page changes', async () => {
+    const win = startDetailPage(detailPage());
+    await flush();
+    const writes = [];
+    new win.MutationObserver((records) => writes.push(...records))
+        .observe(win.document.querySelector('.itemDetailPage'), { attributes: true, attributeFilter: [PAGE_KIND_ATTRIBUTE] });
+
+    win.document.querySelector('.overview').classList.add('changed');
+    await flush();
+
+    assert.equal(pageKindOf(win), 'movie');
+    assert.deepEqual(writes, []);
 });
 
 test('a movie page in the mobile layout gets the panel too', async () => {
@@ -379,6 +511,7 @@ test('no panel in the TV layout or without the page\'s container, and Jellyfin\'
     for (const win of pages) {
         assert.equal(panelOf(win), null);
         assert.notEqual(win.document.querySelector('.detailSection > .trackSelections'), null);
+        assert.equal(pageKindOf(win), win.document.documentElement.classList.contains('layout-tv') ? null : 'movie');
         win.document.querySelector('.overview-expand').classList.remove('hide');
     }
     await flush();

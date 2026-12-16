@@ -35,18 +35,44 @@ public sealed class ThemeColoursTests
     }
 
     [Fact]
-    public void Declarations_WriteHexRgbAndChannelForEveryColour()
+    public void Declarations_EveryFormRead_WritesHexRgbAndChannelForEveryColour()
     {
-        var css = ThemeColours.Declarations(BluePalette);
+        var colours = ThemeColours.Resolve(BluePalette);
+        var everyForm = string.Concat(colours.Select(colour =>
+            $"a{{b:var(--t-{colour.Key});c:var(--t-{colour.Key}-rgb);d:var(--t-{colour.Key}-channel)}}"));
 
-        Assert.Contains("  --t-accent: #3366FF;  --t-accent-rgb: 51,102,255;  --t-accent-channel: 51 102 255;\n", css, StringComparison.Ordinal);
-        Assert.All(ThemeColours.Resolve(BluePalette), colour =>
+        var css = ThemeColours.Declarations(BluePalette, everyForm);
+
+        Assert.StartsWith("  --t-accent: #3366FF;\n  --t-accent-rgb: 51,102,255;\n  --t-accent-channel: 51 102 255;\n", css, StringComparison.Ordinal);
+        Assert.All(colours, colour =>
         {
             Assert.Contains($"--t-{colour.Key}: #{ColorMath.ToHexDigits(colour.Value)};", css, StringComparison.Ordinal);
             Assert.Contains($"--t-{colour.Key}-rgb: {colour.Value.R},{colour.Value.G},{colour.Value.B};", css, StringComparison.Ordinal);
             Assert.Contains($"--t-{colour.Key}-channel: {colour.Value.R} {colour.Value.G} {colour.Value.B};", css, StringComparison.Ordinal);
         });
     }
+
+    [Fact]
+    public void Declarations_WriteOnlyTheFormsTheCssReads()
+    {
+        const string read = "a { color: var(--t-accent); background: rgba(var( --t-panel-rgb), .5); --x: var(--t-badge-bg-channel, 0 0 0); }";
+        var colours = ThemeColours.Resolve(BluePalette).ToDictionary(colour => colour.Key, colour => colour.Value, StringComparer.Ordinal);
+        var panel = colours["panel"];
+        var badge = colours["badge-bg"];
+
+        var css = ThemeColours.Declarations(BluePalette, read);
+
+        Assert.Equal(
+            $"  --t-accent: #3366FF;\n  --t-panel-rgb: {panel.R},{panel.G},{panel.B};\n  --t-badge-bg-channel: {badge.R} {badge.G} {badge.B};\n",
+            css);
+    }
+
+    [Theory]
+    [InlineData("a { color: rgba(var(--t-accent-rgb), .5); }", "  --t-accent-rgb: 51,102,255;\n")]
+    [InlineData("a { color: var(--t-accent-soft); }", "")]
+    [InlineData("/* --t-accent */ a { --t-accent-text: red; }", "")]
+    public void Declarations_OnlyAWholeNameReadWithVarCounts(string read, string expected) =>
+        Assert.Equal(expected, ThemeColours.Declarations(BluePalette, read));
 
     [Theory]
     [InlineData("accent", "{{AMBIENTDARK_HEX_ACCENT}}")]

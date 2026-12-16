@@ -8,7 +8,7 @@
 /* played/selected badges in the accent */
 .playedIndicator, .countIndicator { box-shadow: 0 0 0 3px var(--t-bg); }
 /* round avatars */
-.headerUserButton, .headerUserButtonRound, .userImage { border-radius: 50% !important; }
+.headerUserButton, .headerUserButtonRound { border-radius: 50% !important; }
 /* subtle accent dot on the active drawer item */
 .navMenuOption-selected { position: relative; }
 .navMenuOption-selected::before { content: ""; position: absolute; left: -6px; top: 50%; width: 4px; height: 18px; margin-top: -9px; border-radius: 4px; background: var(--t-accent); }

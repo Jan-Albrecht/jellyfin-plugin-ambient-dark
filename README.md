@@ -33,6 +33,11 @@ web interface.
   has a link back to its show above the title and lists its episodes as a grid of cards: thumbnail with a
   play button, name, runtime and rating. An episode's page shows its still in the poster's place, with
   Playback, Credits and Info in the panel and "More from" the season, the cast and the guest stars below.
+- **Video player.** Round buttons as on the detail pages, with Jellyfin's own icons: the volume on the left, skip
+  back and forward around a big white play button in the middle, the rest on the right, with a "Next track" pill
+  where there is room. Narrow windows get two rows. While paused the picture dims and the title (a show's name
+  for an episode, with the episode's number and name under it) shows above the controls with the year, runtime,
+  rating, end time and overview; it stays when the controls hide. The TV layout keeps Jellyfin's player.
 - **Avatar gallery.** Admins upload pictures; users pick one as their profile picture. It becomes a normal
   Jellyfin profile picture, so every Jellyfin app shows it. By default users can only pick gallery
   pictures; their own uploads can be allowed.

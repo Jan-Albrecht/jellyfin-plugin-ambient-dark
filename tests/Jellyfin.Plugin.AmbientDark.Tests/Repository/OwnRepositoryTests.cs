@@ -28,7 +28,7 @@ public sealed class OwnRepositoryTests
     [Theory]
     [InlineData(8096, "", DefaultUrl)]
     [InlineData(8096, "/jellyfin", "http://localhost:8096/jellyfin/" + OwnRepository.ManifestRoute)]
-    [InlineData(30013, "media/", "http://localhost:30013/media/" + OwnRepository.ManifestRoute)]
+    [InlineData(8920, "media/", "http://localhost:8920/media/" + OwnRepository.ManifestRoute)]
     public void ManifestUrl_UsesTheServersOwnPortAndBaseUrl(int port, string baseUrl, string expected)
     {
         _network.InternalHttpPort = port;

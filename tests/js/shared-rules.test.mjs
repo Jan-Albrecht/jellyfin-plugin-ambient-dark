@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    groupAvatars as groupInWebClient, TILE_NAME_FITS, PANEL_TABS, PANEL_PARTS, PANEL_LABEL_ATTRIBUTE,
+    groupAvatars as groupInWebClient, TILE_NAME_FITS, PANEL_TABS, PANEL_PARTS, PANEL_LABEL_ATTRIBUTE, PANEL_LAYOUTS,
+    OSD_GROUPS, OSD_COMPACT_CLASS, OSD_STACKED_CLASS, OSD_LABEL_CLASS, OSD_HEIGHT_PROPERTY, PLAYER_PAUSED_ATTRIBUTE,
+    PLAYER_PAUSED_INFO_ATTRIBUTE,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
 import { groupAvatars as groupOnAdminPage } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
 
@@ -76,6 +78,61 @@ test('the detail page CSS knows every tab and part of the panel the client scrip
         assert.ok(tabRule.includes(part), part);
     }
     assert.ok(css.includes(`attr(${PANEL_LABEL_ATTRIBUTE})`));
+});
+
+// The client script sorts the player's controls into groups, picks their layout, labels the next track button and
+// measures the controls; 12-player.css lays it all out.
+const PLAYER = 'Resources/css/12-player.css';
+
+test('the player CSS knows the groups, layouts, label and height of the client script', () => {
+    const css = source(PLAYER);
+
+    for (const { id } of OSD_GROUPS) {
+        assert.ok(css.includes(`.ambientdark-osd-group-${id}`), id);
+    }
+    for (const className of [OSD_COMPACT_CLASS, OSD_STACKED_CLASS, OSD_LABEL_CLASS]) {
+        assert.ok(css.includes(`.${className}`), className);
+    }
+    assert.ok(css.includes(`var(${OSD_HEIGHT_PROPERTY},`), OSD_HEIGHT_PROPERTY);
+});
+
+test('the player CSS reads the paused state from the marks the client script writes, not from Jellyfin\'s icon', () => {
+    const css = source(PLAYER).replace(/\/\*[\s\S]*?\*\//g, '');
+
+    for (const attribute of [PLAYER_PAUSED_ATTRIBUTE, PLAYER_PAUSED_INFO_ATTRIBUTE]) {
+        assert.ok(css.includes(`[${attribute}]`), attribute);
+    }
+    assert.equal(css.includes('play_arrow'), false);
+});
+
+/** The selectors of a selector list, split at the commas outside brackets. */
+function splitSelectors(list) {
+    const selectors = [];
+    let depth = 0;
+    let start = 0;
+    [...list].forEach((char, index) => {
+        depth += { '(': 1, ')': -1 }[char] ?? 0;
+        if (char === ',' && depth === 0) {
+            selectors.push(list.slice(start, index));
+            start = index + 1;
+        }
+    });
+    return [...selectors, list.slice(start)].map((selector) => selector.trim());
+}
+
+test('the player CSS applies in exactly the layouts the client script arranges the player in', () => {
+    const layouts = `:is(${PANEL_LAYOUTS.map((layout) => `.${layout}`).join(', ')})`;
+    // At-rules (a media query's list, a container query) and keyframe steps are no selectors.
+    const selectors = source(PLAYER).replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{};]+(?=\{)/g)
+        .map((prelude) => prelude.trim())
+        .filter((prelude) => !/^(@|from$|to$)/.test(prelude))
+        .flatMap(splitSelectors)
+        .filter(Boolean);
+
+    assert.ok(selectors.length > 0);
+    for (const selector of selectors) {
+        assert.ok(selector.includes(layouts), selector);
+    }
 });
 
 // Jellyfin loads the web client script and the admin page script from different places, so neither can import

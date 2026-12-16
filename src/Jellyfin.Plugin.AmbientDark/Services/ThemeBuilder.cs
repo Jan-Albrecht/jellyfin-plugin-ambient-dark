@@ -51,6 +51,7 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
         new("11-card-badges.css", _ => true),
         new("12-detail-page.css", _ => true),
         new("12-detail-layout.css", _ => true),
+        new("12-player.css", _ => true),
         new("12-hide-extra-detail-buttons.css", c => c.HideExtraDetailButtons),
         new("12-hide-trailer-button.css", c => c.HideTrailerButton),
         new("12-alpha-highlight.css", c => c.EnableAlphaHighlight),
@@ -94,13 +95,10 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
     /// <param name="ownCoverIds">Libraries that keep their own picture: they get the tile frame but not the Ambient Dark cover.</param>
     public static string Build(PluginConfiguration config, IReadOnlyCollection<Guid> ownCoverIds)
     {
-        var css = Assemble(Sections.Where(s => s.IsEnabled(config)), config, ownCoverIds);
-        if (!string.IsNullOrWhiteSpace(config.ExtraCss))
-        {
-            css += "\n/* Extra CSS from the Ambient Dark settings */\n" + config.ExtraCss + "\n";
-        }
-
-        return css;
+        var extraCss = string.IsNullOrWhiteSpace(config.ExtraCss)
+            ? string.Empty
+            : "\n/* Extra CSS from the Ambient Dark settings */\n" + config.ExtraCss + "\n";
+        return Assemble(Sections.Where(s => s.IsEnabled(config)), config, ownCoverIds, extraCss);
     }
 
     /// <summary>
@@ -116,7 +114,7 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
             EnableLibraryTiles = true,
             EnableSmallTiles = true,
         };
-        return Assemble(Sections.Where(s => s.InTilePreview && s.IsEnabled(config)), config, []);
+        return Assemble(Sections.Where(s => s.InTilePreview && s.IsEnabled(config)), config, [], string.Empty);
     }
 
     private static Func<PluginConfiguration, bool> LibraryTiles(string design) =>
@@ -125,8 +123,12 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
     private static Func<PluginConfiguration, bool> SmallTiles(string design) =>
         config => config.EnableSmallTiles && LibraryTileDesigns.Uses(config, design);
 
+    /// <summary>
+    /// The <paramref name="sections"/> with their placeholders filled, then <paramref name="extraCss"/> as it is.
+    /// The colour declarations cover what both read.
+    /// </summary>
     private static string Assemble(
-        IEnumerable<ThemeSection> sections, PluginConfiguration config, IReadOnlyCollection<Guid> ownCoverIds)
+        IEnumerable<ThemeSection> sections, PluginConfiguration config, IReadOnlyCollection<Guid> ownCoverIds, string extraCss)
     {
         var builder = new StringBuilder();
         foreach (var section in sections)
@@ -134,15 +136,17 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
             builder.Append(EmbeddedResources.ReadText("css." + section.FileName)).Append('\n');
         }
 
+        var css = builder.ToString();
         var palette = AccentPalette.Create(config.AccentColor) ?? DefaultPalette.Value;
-        return FillPlaceholders(builder.ToString(), config, ownCoverIds, palette);
+        var colours = ThemeColours.Declarations(palette, css + extraCss);
+        css = css.Replace("{{AMBIENTDARK_COLOURS}}", colours, StringComparison.Ordinal);
+        return FillPlaceholders(css, config, ownCoverIds, palette) + extraCss;
     }
 
     private static string FillPlaceholders(
         string css, PluginConfiguration config, IReadOnlyCollection<Guid> ownCoverIds, AccentPalette palette)
     {
         css = css
-            .Replace("{{AMBIENTDARK_COLOURS}}", ThemeColours.Declarations(palette), StringComparison.Ordinal)
             .Replace("{{AMBIENTDARK_BRAND_FIRST}}", CssText.EscapeString(config.BrandFirst), StringComparison.Ordinal)
             .Replace("{{AMBIENTDARK_BRAND_SECOND}}", CssText.EscapeString(config.BrandSecond), StringComparison.Ordinal)
             .Replace("{{AMBIENTDARK_ICON}}", IconDataUri(palette), StringComparison.Ordinal)

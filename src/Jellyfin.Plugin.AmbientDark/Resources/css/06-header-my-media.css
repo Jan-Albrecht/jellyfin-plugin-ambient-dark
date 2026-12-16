@@ -105,7 +105,7 @@
 /* --- section titles with an accent bar --- */
 .sectionTitle-cards, .sectionTitle {
   display: flex; align-items: center; gap: .55em;
-  font-family: 'Space Grotesk', 'Inter', sans-serif !important; font-weight: 700 !important;
+  font-weight: 700 !important;
 }
 .sectionTitle-cards::before {
   content: ""; flex: 0 0 auto; width: 4px; height: 1.05em; border-radius: 4px;
@@ -158,17 +158,13 @@
 /* the "1-100 of 284" chip a little more air */
 .MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root .MuiChip-root { margin-left: 8px; }
 
-/* --- while a movie or episode is playing: no accent line, glow or wave at the top --- */
-body:has(#videoOsdPage:not(.hide)) .MuiAppBar-root,
-body:has(.videoPlayerContainer) .MuiAppBar-root,
+/* --- while a movie or episode is playing: no accent line, glow or wave at the top.
+   Jellyfin puts transparentDocument on <html> while its video player shows. Asking the page for the player with
+   :has() instead made every style update of the web client many times slower. --- */
 html.transparentDocument .MuiAppBar-root {
   background-image: none !important;
   background-color: transparent !important;
 }
-body:has(#videoOsdPage:not(.hide)) .MuiAppBar-root::before,
-body:has(#videoOsdPage:not(.hide)) .MuiAppBar-root::after,
-body:has(.videoPlayerContainer) .MuiAppBar-root::before,
-body:has(.videoPlayerContainer) .MuiAppBar-root::after,
 html.transparentDocument .MuiAppBar-root::before,
 html.transparentDocument .MuiAppBar-root::after { display: none !important; }
 /* player header: Jellyfin's own soft dark fade, no glass band, no line */
@@ -179,7 +175,5 @@ html.transparentDocument .MuiAppBar-root::after { display: none !important; }
   border-bottom: 0 !important; box-shadow: none !important;
 }
 /* no extra space under the (hidden) top bar on the player page */
-body:has(#videoOsdPage:not(.hide)) .MuiAppBar-root + div[aria-hidden="true"],
-body:has(.videoPlayerContainer) .MuiAppBar-root + div[aria-hidden="true"],
 html.transparentDocument .MuiAppBar-root + div[aria-hidden="true"] { margin-bottom: 0 !important; }
 .osdHeader::before, .osdHeader::after { display: none !important; }

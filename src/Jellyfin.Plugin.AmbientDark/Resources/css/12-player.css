@@ -1,0 +1,566 @@
+/* =====================================================================
+   VIDEO PLAYER (desktop and mobile layouts; the TV layout keeps
+   Jellyfin's player)
+   - The controls as separate circles and pills: the volume on the left,
+     skip back, a big white play button and skip forward in the middle
+     (with the chapter buttons around them), the rest on the right,
+     previous and next track first. The accent only on the seek slider
+     and the focus ring. The client script sorts Jellyfin's buttons into
+     these three groups and picks one or two rows for the room there is;
+     without it they stay in Jellyfin's order.
+   - While paused: the picture dimmed, and the playing item's info above
+     the controls (series and episode number, title, chips, overview).
+     The client script loads the info and keeps it above the controls,
+     however many rows they take; it stays while Jellyfin hides the
+     controls after a few idle seconds.
+   Paused is Jellyfin's play/pause button showing the play icon.
+   Delete this section to undo.
+   ===================================================================== */
+:is(.layout-desktop, .layout-mobile) {
+  --t-player-pad-x: 64px;
+  --t-player-pad-bottom: 28px;
+  --t-player-top: 28px;
+  /* room above the controls that the bottom fade covers */
+  --t-player-fade: 112px;
+  --t-player-btn: 48px;
+  --t-player-btn-play: 64px;
+  /* the back button, top left: a size up from the other buttons */
+  --t-player-btn-back: calc(var(--t-player-btn) + 8px);
+  --t-player-btn-inner: 40px;
+  /* Jellyfin's icons (its Material icon font, drawn on a 24px grid) in the circles */
+  --t-player-icon: 24px;
+  --t-player-icon-seek: 28px;
+  --t-player-icon-play: 32px;
+  --t-player-icon-back: 28px;
+  --t-player-gap: 12px;
+  /* the info sits this far above the controls; the client script measures their height, this is the one-row guess */
+  --t-player-info-gap: 68px;
+  --t-player-osd-height: 128px;
+  /* and at least this far below the top bar's buttons */
+  --t-player-info-top-gap: 24px;
+  --t-player-info-width: 740px;
+  --t-player-overview-width: 640px;
+  --t-player-overview-lines: 3;
+  --t-player-title-size: 56px;
+  --t-player-episode-size: 18px;
+  --t-player-episode-line: 24px;
+  /* Jellyfin's Playback Info panel against its own size: text, gaps and close button are in em, so all grow together */
+  --t-player-stats-size: 130%;
+  /* the volume pill: the mute button and an 84px slider; the bar's grid gives it a column this wide */
+  --t-player-volume-pill: 154px;
+  --t-player-thumb: 14px;
+  --t-player-track: 4px;
+  --t-player-line: rgba(255,255,255,.10);
+  --t-player-fill: rgba(255,255,255,.04);
+  --t-player-heading-font: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+/* ---------- top: the back button as a circle, the title next to it while playing ---------- */
+:is(.layout-desktop, .layout-mobile) .osdHeader .videoOsd-appBar,
+:is(.layout-desktop, .layout-mobile) .osdHeader .headerTop {
+  flex-wrap: nowrap !important;
+  gap: var(--t-player-gap);
+  padding: var(--t-player-top) var(--t-player-pad-x) 0 !important;
+}
+/* the buttons Jellyfin groups (on the right; on the left with the title) as far apart as the bar's other items */
+:is(.layout-desktop, .layout-mobile) .osdHeader :is(.videoOsd-appBar > .MuiBox-root, .headerLeft, .headerRight) {
+  gap: var(--t-player-gap);
+}
+/* the name of the device played to, between the SyncPlay and cast buttons: out of the row while there is none,
+   or it would take a second gap */
+:is(.layout-desktop, .layout-mobile) .osdHeader .headerSelectedPlayer:empty { display: none; }
+:is(.layout-desktop, .layout-mobile) .osdHeader :is(.MuiIconButton-root, .headerButton:not(.hide)) {
+  width: var(--t-player-btn);
+  height: var(--t-player-btn);
+  flex: none;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--t-player-line) !important;
+  border-radius: 50% !important;
+  background: var(--t-player-fill) !important;
+  color: var(--t-text) !important;
+  transition: transform .15s ease, background-color .15s ease, border-color .15s ease;
+}
+/* Jellyfin's icons as big as at the bottom (its modern top bar draws them a little smaller; SyncPlay's in a badge) */
+:is(.layout-desktop, .layout-mobile) .osdHeader :is(.MuiIconButton-root .MuiSvgIcon-root, .headerButton > .material-icons) {
+  font-size: var(--t-player-icon);
+}
+/* the back button a size up (Jellyfin's modern top bar draws its arrow, the classic one takes it from the icon font) */
+:is(.layout-desktop, .layout-mobile) .osdHeader :is(.MuiIconButton-root:has(> svg[data-testid="ArrowBackIcon"]), .headerBackButton:not(.hide)) {
+  width: var(--t-player-btn-back);
+  height: var(--t-player-btn-back);
+}
+:is(.layout-desktop, .layout-mobile) .osdHeader :is(.MuiIconButton-root > svg[data-testid="ArrowBackIcon"], .headerButton.headerBackButton > .material-icons) {
+  font-size: var(--t-player-icon-back);
+}
+:is(.layout-desktop, .layout-mobile) .osdHeader :is(.MuiIconButton-root, .headerButton):hover {
+  transform: translateY(-2px);
+  background: var(--t-hover) !important;
+  border-color: var(--t-border-hi) !important;
+}
+:is(.layout-desktop, .layout-mobile) .osdHeader :is(.videoOsd-appBar .MuiTypography-root, .pageTitle) {
+  min-width: 0;
+  overflow: hidden;
+  font: 500 15px var(--t-font);
+  color: var(--t-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* while the paused info shows the title, the top bar shows only the buttons. The client script writes the paused
+   state onto <html> (data-ambientdark-paused, and data-ambientdark-paused-info while the info shows): asking the
+   page with :has() made every style update in the player several times slower */
+:is(.layout-desktop, .layout-mobile)[data-ambientdark-paused-info] .osdHeader :is(.videoOsd-appBar .MuiTypography-root, .pageTitle) {
+  visibility: hidden;
+}
+/* Jellyfin's Playback Info panel (settings menu, in the page's body): below the top bar's buttons and in line with
+   them, as the paused info is; Jellyfin's own place for it is under the back button */
+:is(.layout-desktop, .layout-mobile) .playerStats:not(.playerStats-tv) {
+  top: calc(max(var(--t-player-top), env(safe-area-inset-top)) + var(--t-player-btn-back) + var(--t-player-info-top-gap));
+  /* the start side is the left or, right to left, the right: the larger safe area serves both */
+  inset-inline-start: max(var(--t-player-pad-x), env(safe-area-inset-left), env(safe-area-inset-right));
+  font-size: var(--t-player-stats-size);
+}
+
+/* ---------- paused: the picture dimmed, darker on the left behind the info ---------- */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 65%), rgba(0,0,0,.45);
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+:is(.layout-desktop, .layout-mobile)[data-ambientdark-paused] #videoOsdPage::before { opacity: 1; }
+
+/*
+   ---------- the playing item's info, while paused ----------
+   It fills the room between the top bar's buttons and the controls, its content at the bottom. Where that room is
+   short it drops what matters least first (the queries at the end of this section): overview lines, the title's second
+   line, an episode's line. So it never reaches the back button, whatever the window's height or the controls' rows.
+*/
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info {
+  position: fixed;
+  top: calc(max(var(--t-player-top), env(safe-area-inset-top)) + var(--t-player-btn-back) + var(--t-player-info-top-gap));
+  left: max(var(--t-player-pad-x), env(safe-area-inset-left));
+  right: max(var(--t-player-pad-x), env(safe-area-inset-right));
+  bottom: calc(var(--ambientdark-osd-height, var(--t-player-osd-height)) + var(--t-player-info-gap));
+  max-width: var(--t-player-info-width);
+  display: none;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  margin: 0;
+  overflow: hidden;
+  container: ambientdark-player-info / size;
+  color: var(--t-text);
+  /* clicks go through to the player, which pauses and plays on a click */
+  pointer-events: none;
+  user-select: none;
+}
+:is(.layout-desktop, .layout-mobile)[data-ambientdark-paused-info] #videoOsdPage .ambientdark-player-info:not([hidden]) {
+  display: flex;
+  animation: ambientdark-player-fade .3s ease;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info [hidden] { display: none !important; }
+/* the parts keep their height; the queries below take them out instead */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info > * { flex: none; }
+@keyframes ambientdark-player-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--t-player-heading-font);
+  font-weight: var(--t-heading-weight);
+  font-size: var(--t-player-title-size);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* an episode's number and name, under its show's name */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-episode {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--t-player-episode-size);
+  font-weight: 500;
+  line-height: var(--t-player-episode-line);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-chip {
+  box-sizing: border-box;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--t-player-line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview {
+  display: -webkit-box;
+  max-width: var(--t-player-overview-width);
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--t-muted);
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--t-player-overview-lines);
+  line-clamp: var(--t-player-overview-lines);
+}
+/*
+   The info's heights, from the sizes above: title lines 58.8px (56px at 1.05), an episode's line 24px, chips 28px,
+   overview lines 26.35px (17px at 1.55), 14px between the parts. All of it: 290.65px. Each query is the height the content
+   left has to have, rounded down to a quarter pixel; below it, the next part goes.
+*/
+@media (width > 760px) and (height > 600px) {
+  @container ambientdark-player-info (max-height: 290.5px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { -webkit-line-clamp: 2; line-clamp: 2; }
+  }
+  @container ambientdark-player-info (max-height: 264.25px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { -webkit-line-clamp: 1; line-clamp: 1; }
+  }
+  @container ambientdark-player-info (max-height: 237.75px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { display: none; }
+  }
+  @container ambientdark-player-info (max-height: 197.5px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-title { -webkit-line-clamp: 1; line-clamp: 1; }
+  }
+  @container ambientdark-player-info (max-height: 138.75px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-episode { display: none; }
+  }
+}
+
+/* ---------- the controls: the bottom fade, the seek row, the button row ---------- */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom {
+  padding: var(--t-player-fade) max(var(--t-player-pad-x), env(safe-area-inset-right)) max(var(--t-player-pad-bottom), env(safe-area-inset-bottom)) max(var(--t-player-pad-x), env(safe-area-inset-left));
+  background: linear-gradient(0deg, rgba(0,0,0,.7), rgba(0,0,0,0));
+  color: var(--t-text);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdControls { padding: 0; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdMainTextContainer:has(.osdTitle:empty):has(.osdMediaStatus.hide) { display: none; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdTextContainer {
+  margin-bottom: 0;
+  padding-left: 0 !important;
+}
+
+/* seek row: time, slider, time left */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdControls > div[dir="ltr"] { gap: 16px; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage :is(.osdPositionText, .osdDurationText) {
+  flex: none;
+  min-width: 48px;
+  margin: 0 !important;
+  font-family: var(--t-font);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdDurationText {
+  min-width: 56px;
+  justify-content: flex-end;
+  color: var(--t-muted);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdControls > div[dir="ltr"] > .sliderContainer { margin: 0 !important; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) { height: 20px; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .mdl-slider-background-flex-container {
+  padding: 0 calc(var(--t-player-thumb) / 2);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .mdl-slider-background-flex {
+  height: var(--t-player-track);
+  margin-top: calc(var(--t-player-track) / -2);
+  border-radius: 999px;
+  background: rgba(255,255,255,.20);
+}
+/* buffered: lighter than the rest of the track */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .mdl-slider-background-upper { background: rgba(255,255,255,.30) !important; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .mdl-slider-background-lower { background-color: var(--t-accent) !important; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .sliderBubbleTrack { margin: 0 calc(var(--t-player-thumb) / 2); }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdPositionSlider::-webkit-slider-thumb {
+  width: var(--t-player-thumb);
+  height: var(--t-player-thumb);
+  background: var(--t-accent) !important;
+  box-shadow: none !important;
+  transition: transform .15s ease;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdPositionSlider::-moz-range-thumb {
+  width: var(--t-player-thumb);
+  height: var(--t-player-thumb);
+  background: var(--t-accent) !important;
+  box-shadow: none !important;
+  transition: transform .15s ease;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdPositionSlider:hover::-webkit-slider-thumb { transform: scale(1.2); }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdPositionSlider:hover::-moz-range-thumb { transform: scale(1.2); }
+
+/*
+   button row: the volume, then three groups, the transport centred. The client script builds the groups and, from
+   what fits, picks one row with the next track label, one row without it (ambientdark-osd-compact), or two rows with
+   the transport above the rest (ambientdark-osd-stacked). Without the script the buttons stay in Jellyfin's row.
+   The volume stays where Jellyfin put it (moved, its slider stops drawing its fill), in a column of its own; the end
+   group spans a column as wide on the right, so the transport stays in the middle.
+*/
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons {
+  gap: var(--t-player-gap);
+  margin-top: 16px;
+  padding: 0;
+}
+/* Jellyfin's box around the transport, a row too while the buttons are still in it (the script empties and hides it) */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons:not(.ambientdark-osd-buttons) > div[dir="ltr"] {
+  display: flex;
+  align-items: center;
+  gap: var(--t-player-gap);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons.ambientdark-osd-buttons {
+  display: grid;
+  grid-template-columns: var(--t-player-volume-pill) minmax(0, 1fr) auto minmax(0, 1fr) var(--t-player-volume-pill);
+  grid-template-areas: "volume start center end end";
+  align-items: center;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons.ambientdark-osd-buttons:where(.ambientdark-osd-stacked) {
+  grid-template-columns: var(--t-player-volume-pill) auto minmax(0, 1fr);
+  grid-template-areas: "center center center" "volume start end";
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-osd-buttons > :not(.ambientdark-osd-group, .volumeButtons) { display: none; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-osd-group {
+  display: flex;
+  align-items: center;
+  gap: var(--t-player-gap);
+  min-width: 0;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-osd-group-start { grid-area: start; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-osd-group-center {
+  grid-area: center;
+  justify-content: center;
+}
+/* the end group wraps only where even two rows are too narrow */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-osd-group-end {
+  grid-area: end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* every button a circle */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons button {
+  position: relative;
+  width: var(--t-player-btn);
+  height: var(--t-player-btn);
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid var(--t-player-line);
+  border-radius: 50%;
+  background: var(--t-player-fill);
+  color: var(--t-text);
+  transition: transform .15s ease, background-color .15s ease, border-color .15s ease;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: var(--t-hover);
+  border-color: var(--t-border-hi);
+  color: var(--t-text);
+}
+/* Jellyfin hides the skip buttons below 800px; the design keeps them */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom :is(.btnRewind, .btnFastForward):not(.hide) { display: grid !important; }
+
+/* play and pause: the big white button */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons .btnPause {
+  width: var(--t-player-btn-play);
+  height: var(--t-player-btn-play);
+  border: 0;
+  background: var(--t-text);
+  color: var(--t-bg);
+  box-shadow: 0 18px 36px -14px rgba(0,0,0,.75);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons .btnPause:hover:not(:disabled) {
+  background: #fff;
+  color: var(--t-bg);
+}
+
+/* next track: a pill with Jellyfin's translated name (the client script adds the label); a circle where it doesn't fit */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons .btnNextTrack:has(> .ambientdark-osd-label) {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 18px 0 0;
+  border-radius: 999px;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-osd-label {
+  padding: 0 8px 0 20px;
+  font: 500 15px var(--t-font);
+  white-space: nowrap;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .ambientdark-osd-compact .btnNextTrack:has(> .ambientdark-osd-label) {
+  width: var(--t-player-btn);
+  justify-content: center;
+  padding: 0;
+}
+/* hidden but still measured, so the script knows when the label fits again */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-osd-compact .ambientdark-osd-label {
+  position: absolute;
+  top: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* volume: the mute button and the slider in one pill; the slider stays white */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .volumeButtons {
+  grid-area: volume;
+  box-sizing: border-box;
+  width: var(--t-player-volume-pill);
+  height: var(--t-player-btn);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 18px 0 4px;
+  border: 1px solid var(--t-player-line);
+  border-radius: 999px;
+  background: var(--t-player-fill);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .volumeButtons .buttonMute {
+  width: var(--t-player-btn-inner);
+  height: var(--t-player-btn-inner);
+  border: 0;
+  background: transparent;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .volumeButtons .buttonMute:hover:not(:disabled) {
+  transform: none;
+  background: var(--t-hover);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdVolumeSliderContainer {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 0;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdVolumeSliderContainer .mdl-slider-background-flex {
+  height: var(--t-player-track);
+  margin-top: calc(var(--t-player-track) / -2);
+  border-radius: 999px;
+  background: rgba(255,255,255,.20);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdVolumeSliderContainer .mdl-slider-background-lower { background-color: var(--t-text) !important; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdVolumeSlider::-webkit-slider-thumb {
+  width: var(--t-player-thumb);
+  height: var(--t-player-thumb);
+  background: var(--t-text) !important;
+  box-shadow: none !important;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .osdVolumeSlider::-moz-range-thumb {
+  width: var(--t-player-thumb);
+  height: var(--t-player-thumb);
+  background: var(--t-text) !important;
+  box-shadow: none !important;
+}
+
+/* Jellyfin's end time beside the volume while playing; while paused it is a chip of the info */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .osdTimeText {
+  margin: 0 0 0 4px;
+  font-size: 13px;
+  color: var(--t-muted);
+  white-space: nowrap;
+}
+:is(.layout-desktop, .layout-mobile)[data-ambientdark-paused-info] #videoOsdPage .videoOsdBottom .osdTimeText { visibility: hidden; }
+
+/* ---------- the icons: Jellyfin's own, sized for the circles ---------- */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons button > .material-icons { font-size: var(--t-player-icon); }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward) > .material-icons { font-size: var(--t-player-icon-seek); }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons .btnPause > .material-icons { font-size: var(--t-player-icon-play); }
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1100px) {
+  :is(.layout-desktop, .layout-mobile) { --t-player-pad-x: 40px; }
+}
+@media (max-width: 760px) {
+  :is(.layout-desktop, .layout-mobile) {
+    --t-player-pad-x: 20px;
+    --t-player-pad-bottom: 20px;
+    --t-player-top: 16px;
+    --t-player-btn: 44px;
+    --t-player-btn-play: 60px;
+    --t-player-gap: 8px;
+    --t-player-info-gap: 34px;
+    --t-player-osd-height: 170px;
+    --t-player-title-size: 32px;
+    --t-player-episode-size: 15px;
+    --t-player-episode-line: 20px;
+  }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info { gap: 10px; }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { display: none; }
+  /* the transport above the other buttons, both centred; no volume (phones have their own) and no label */
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons.ambientdark-osd-buttons {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "center" "end";
+    row-gap: 10px;
+  }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage :is(.ambientdark-osd-group-start, .ambientdark-osd-buttons > .volumeButtons) { display: none; }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-osd-group { justify-content: center; }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons .btnNextTrack:has(> .ambientdark-osd-label) {
+    width: var(--t-player-btn);
+    justify-content: center;
+    padding: 0;
+  }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-osd-label { display: none; }
+}
+/* narrow phones: a little smaller, so seven buttons still fit a row */
+@media (max-width: 420px) {
+  :is(.layout-desktop, .layout-mobile) {
+    --t-player-btn: 42px;
+    --t-player-btn-play: 56px;
+    --t-player-gap: 6px;
+  }
+}
+/* short screens (a phone on its side): tighter edges, the info smaller, without the overview, closer to the controls */
+@media (max-height: 600px) {
+  :is(.layout-desktop, .layout-mobile) {
+    --t-player-top: 16px;
+    --t-player-pad-bottom: 16px;
+    --t-player-info-gap: 20px;
+    --t-player-title-size: 32px;
+    --t-player-episode-size: 15px;
+    --t-player-episode-line: 20px;
+  }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info { gap: 10px; }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { display: none; }
+}
+/* the smaller info of phones and short screens: title lines 33.6px (32px at 1.05), an episode's line 20px, chips 28px,
+   10px between: 135.2px */
+@media (max-width: 760px), (max-height: 600px) {
+  /* the Playback Info panel at Jellyfin's size: larger, it would cover most of the picture */
+  :is(.layout-desktop, .layout-mobile) { --t-player-stats-size: 100%; }
+  @container ambientdark-player-info (max-height: 135px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-title { -webkit-line-clamp: 1; line-clamp: 1; }
+  }
+  @container ambientdark-player-info (max-height: 101.5px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-episode { display: none; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons button,
+  :is(.layout-desktop, .layout-mobile) .osdHeader :is(.MuiIconButton-root, .headerButton),
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage::before { transition: none; }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons button:hover,
+  :is(.layout-desktop, .layout-mobile) .osdHeader :is(.MuiIconButton-root, .headerButton):hover { transform: none; }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info { animation: none !important; }
+}

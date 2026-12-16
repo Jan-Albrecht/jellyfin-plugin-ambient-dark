@@ -85,6 +85,12 @@ at `/AmbientDark/theme.css` with an ETag.
 The fonts are embedded in the dll and served from `/AmbientDark/fonts/<file>`. `FontCatalog` only serves the
 files it knows.
 
+Keep `:not()` out of `:has()`. With one inside, Chromium checks the rule again after nearly every change to the
+page, and the header rules that asked `body:has(#videoOsdPage:not(.hide))` made each style update of the web
+client many times slower: 0.7 ms instead of 0.006 ms on the home page. Ask for the positive class instead
+(`:has(.detailLogo):not(:has(.detailLogo.hide))`), use a class Jellyfin sets anyway (`html.transparentDocument`
+while its video player shows), or let the client script write an attribute (`data-ambientdark-kind`).
+
 The library tiles come in designs (`LibraryTileDesigns`): each has its own pair of sections, `08-library-tiles*.css`
 for "My Media" and `09-small-tiles*.css` for "My Media (small)", and the setting `LibraryTileDesign` picks the
 pair. A new design needs both files, an entry in `LibraryTileDesigns` and in `ThemeBuilder.Sections` (marked
@@ -123,7 +129,7 @@ pagination". With the Cinema and Light Streak tiles (`LibraryTileDesigns.WithFit
 names: CSS can't measure text, so the script measures each name in the design's font (`TILE_NAME_FITS`, which
 `tests/js/shared-rules.test.mjs` compares with the CSS) and sets `--ambientdark-name-scale` on tiles whose name
 would not fit at full size. It reads its settings, the tile design among them, from `/AmbientDark/client-config`.
-It loads whenever the flash fix is active, because the detail panel needs it and has no switch.
+It loads whenever the flash fix is active, because the detail panel and the player need it and have no switch.
 
 On the detail page of a movie, a show, a season or an episode in the desktop and mobile layouts
 (`PANEL_LAYOUTS`; the TV layout keeps Jellyfin's page), the script gathers Jellyfin's next episode
@@ -140,8 +146,8 @@ grid's poster cell. Jellyfin's item page looks these parts up by class anywhere 
 page (`page.querySelector('.itemTags')`), so it keeps filling them after the move; `.itemDetailsGroup` holds one
 block per kind in a fixed order, the genres last, which the Info tab takes.
 
-Jellyfin marks no item type in the page, so the script and the CSS tell the kinds apart by what Jellyfin draws
-before its later requests return (`DETAIL_PAGE_KINDS` in `ambient-dark.js`):
+Jellyfin marks no item type in the page, so the script tells the kinds apart by what Jellyfin draws before its
+later requests return (`DETAIL_PAGE_KINDS` in `ambient-dark.js`):
 
 - a movie: an end time and no series or artist name above the title;
 - a show: the shown title of the children list ("Seasons"; Jellyfin shows it only for a show) and no name above
@@ -150,34 +156,89 @@ before its later requests return (`DETAIL_PAGE_KINDS` in `ambient-dark.js`):
   link above the title;
 - an episode: the link to its season in the title line ("Season 1 - 1. Pilot").
 
-An episode without a season number has no such link and keeps Jellyfin's page. The CSS can't import that list,
-so `tools/detail-pages/build-css.mjs` builds `Resources/css/12-detail-layout.css` from
+An episode without a season number has no such link and keeps Jellyfin's page. The script writes the kind into
+the page's `data-ambientdark-kind` (`PAGE_KIND_ATTRIBUTE`) each time the page changes, and removes it while the
+page shows none. `tools/detail-pages/build-css.mjs` builds `Resources/css/12-detail-layout.css` from
 `tools/detail-pages/templates/12-detail-layout.css`: it replaces `DETAIL_PAGE` (every kind), `POSTER_PAGE`
 (every kind with a portrait poster, so all but the episode) and `MOVIE_PAGE`, `SERIES_PAGE`, `SEASON_PAGE` and
-`EPISODE_PAGE` with the matching `:has()` selectors. A selector of several kinds is as specific as the most
-specific kind (the season's has an id), so a rule for a single kind can lose to a `DETAIL_PAGE` rule; split the
-`DETAIL_PAGE` rule instead. Change the template, never the generated file, then run
+`EPISODE_PAGE` with selectors of that attribute. They are all equally specific, so of two rules for the same
+element the later one wins. Telling the kinds apart in the CSS itself took `:has()` and `:not(:has())` in every
+rule, and that made every style update of the document several times slower while a detail page was open or kept
+for going back: 2 to 4 ms instead of 0.4 to 1 ms in Edge. Change the template, never the generated file, then run
 `node tools/detail-pages/build-css.mjs`; `tests/js/detail-pages.test.mjs` fails while the two differ and checks
-in jsdom that every selector matches exactly the pages the script picks. Without the script the parts stay in
-the middle column, under the buttons and the overview.
+in jsdom that every selector matches exactly the pages the script marks. Without the script Jellyfin's pages stay
+as they are.
 
 So the panel keeps its size when the tab changes, the script measures every tab with content (each shown for a
-moment, before the frame is painted) and gives the panel body the tallest one's height. It measures again when the
-parts change, the window is resized or fonts have loaded. Beside a portrait poster (from 1200px) the CSS caps the
-panel at the poster's height (`--t-detail-poster` × `--t-detail-poster-ratio`); a taller tab scrolls inside the
-body. Beside an episode's short still there is no cap: the panel is often the tallest part of the grid there.
-While something in the panel body has focus the script leaves the height alone: measuring shows each tab in
-turn, which would close an open track picker, and Jellyfin's picker changes a class (`selectLabelFocused`) on
-every focus, which wakes the script. The next change after the focus leaves measures again.
+moment, before the frame is painted) and gives the panel body the tallest one's height. It measures again when
+something inside the panel changes (or the page replaces it), the window is resized or fonts have loaded; a change
+elsewhere on the page or in the document leaves the panel alone, and a hidden page isn't looked at. Measuring forces
+a layout, and Jellyfin changes something in the document on most frames while a page is open. Beside a portrait
+poster (from 1200px) the CSS caps the panel at the poster's height (`--t-detail-poster` ×
+`--t-detail-poster-ratio`); a taller tab scrolls inside the body. Beside an episode's short still there is no cap:
+the panel is often the tallest part of the grid there. While something in the panel body has focus the script
+leaves the height alone: measuring shows each tab in turn, which would close an open track picker, and Jellyfin's
+picker changes a class (`selectLabelFocused`) on every focus, which wakes the script. The next change after the
+focus leaves measures again.
 
 The rows under the hero (cast, "More like this", "More from season") share the column. With a mouse on the
 desktop Jellyfin's scroller moves a row by a transform and clips it only in the TV layout, so the CSS clips each
 row at the column's edges with a `clip-path`, a few pixels out for the hover ring and open above and below.
 
 Jellyfin clamps the overview and shows its "Show more" link only if the text was cut off when it filled the
-page. The panel narrows the middle column afterwards, so on each update the script checks the clamped overview
-again (`isCutOff`, with Jellyfin's 2px tolerance) and shows or hides the link. An overview the user has opened is
-left alone.
+page. The panel narrows the middle column afterwards, so when the panel or the overview changes the script checks
+the clamped overview again (`isCutOff`, with Jellyfin's 2px tolerance) and shows or hides the link. An overview
+the user has opened is left alone.
+
+In the video player (`#videoOsdPage`, desktop and mobile layouts) the script moves Jellyfin's controls into three
+groups (`OSD_GROUPS`): the end time; the transport, which keeps only buttons that come in pairs around play, so
+play stays in the middle; and the rest, previous and next track first. Jellyfin looks its controls up by class
+anywhere in the page, so they keep working. The volume (`.volumeButtons`) is never moved: it holds an
+`emby-slider`, and moving one makes Jellyfin's custom element polyfill run its detach code, which clears the
+slider's fill, while its attach code runs only once. The volume keeps its own column in the bar's grid instead; the
+end group spans a column as wide on the right, so play stays centred. Don't move any other `emby-slider` either.
+The next track button gets a label with Jellyfin's translated name (`aria-hidden`; the button keeps its
+`aria-label`). On each update `controlsLayout` picks the bar's layout: the design's one row with the label, that
+row without it (`ambientdark-osd-compact`), or two rows with the transport on top (`ambientdark-osd-stacked`). It
+adds up the widths of the shown controls (the start side is the volume and the end time), which don't depend on
+the layout, and measures the label while it is hidden too (taken out of the row, not removed), so the choice
+can't flip back and forth. Phones (760px and less) have their own layout in the CSS.
+
+Jellyfin moves the seek slider's fill only once a drag ends (`data-slider-keep-progress`), so during a drag only
+the small thumb moved. The script sets the fill's width on each `input` event, so the bar follows the drag; Jellyfin
+sets it again when the drag ends and as the video plays.
+
+Since 10.10 Jellyfin moves the focus to the play button whenever the mouse moves 10px and whenever the seek
+bubble changes (`showOsd()` → `_focus()`), unless its focus manager takes the focused element as focusable, and it
+never takes a range input as such (`isCurrentlyFocusable`). Firefox ends a slider's drag when the slider loses the
+focus: the slider stopped after a few pixels (the seek slider at once) while its bubble went on following the
+mouse. Chromium keeps dragging, but the lost focus fired `change`, so Jellyfin seeked to where the drag started.
+While a player slider is pressed, the script gives it Jellyfin's own `focusable` class, which makes the focus
+manager keep it focused, and takes the class off again when the pointer is let go anywhere (`pointerup` or
+`pointercancel` on the window). A slider that has the class already (Jellyfin's TV layout sets it) is left alone.
+
+Jellyfin's Playback Info panel (`.playerStats`, in the page's body) fills itself on the player's time updates only,
+and a paused video sends none, so the panel opened while paused was an empty box with its close button until the
+video played again. Each time the panel opens while the video is paused, the script sends one `timeupdate` event
+from Jellyfin's video element (`video.htmlvideoplayer`), and Jellyfin fills the panel. The time hasn't changed, so
+the rest of the player stays as it is; the progress report Jellyfin may send for it carries the same paused position
+(its API client sends at most one such report per 10 seconds).
+
+While paused, `12-player.css` dims the picture and shows `<section class="ambientdark-player-info">`, which the
+script puts in front of `.videoOsdBottom`, outside it, so it stays when Jellyfin hides the controls after 3 idle
+seconds. Paused means Jellyfin's play/pause button shows the play icon (`.btnPause .play_arrow`). The script
+checks that on each update and marks `<html>` with `data-ambientdark-paused`, and with
+`data-ambientdark-paused-info` while the info is filled too (not `hidden`), so the CSS reads two attributes
+instead of `:has()` rules that the browser checked again on every change in the player. The script fills the info
+from `Items/{id}` once per item. Jellyfin's favourite button carries the
+playing item's id (`data-id`), so an item that can't be rated (live TV) gets no info. The end time chip copies
+Jellyfin's `.endsAtText`. While the controls show, the script writes their height from the bottom edge into
+`--ambientdark-osd-height` on the info, and the CSS puts the info that far up plus a gap. Its top stays below the
+top bar's buttons: the info is a size container (`container: ambientdark-player-info / size`) filling the room in
+between, its content at the bottom, and container queries drop overview lines, the title's second line and then an
+episode's line where that room is short. Their heights come from the info's font sizes; change them together. An
+episode's title is its show's name (`SeriesName`), with its number and name in the line under it; without the show's
+name it keeps its own name. Without the script the controls keep Jellyfin's row and there is no info.
 
 ### The avatar gallery
 

@@ -93,7 +93,7 @@ test('describeMode explains every injection mode', () => {
 
 test('describeRepository explains each state of the own repository', () => {
     const url = 'http://localhost:8096/AmbientDark/repository/manifest.json';
-    const browserUrl = 'http://192.0.2.10:30013/AmbientDark/repository/manifest.json';
+    const browserUrl = 'http://192.0.2.10:8096/AmbientDark/repository/manifest.json';
     const describe = (repository) => describeRepository({ manifestUrl: url, ...repository }, browserUrl);
 
     assert.match(describe({ listed: true }), /^Listed .* can load it/);
