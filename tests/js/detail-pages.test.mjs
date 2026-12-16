@@ -4,10 +4,12 @@ import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-    buildSection, marksSelector, pageSelector, run, CSS_FOLDER, SECTION, PLACEHOLDERS,
+    buildSection, kindSelector, pageSelector, run, CSS_FOLDER, SECTION, PLACEHOLDERS,
 } from '../../tools/detail-pages/build-css.mjs';
-import { detailPageKind, DETAIL_PAGE_KINDS, PANEL_LAYOUTS } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
-import { createWindow } from './helpers.mjs';
+import {
+    detailPageKind, startFeatures, DETAIL_PAGE_KINDS, PANEL_LAYOUTS,
+} from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
+import { createWindow, createApiClient, flush } from './helpers.mjs';
 import { detailPage, PAGE_KINDS } from './detail-page-fixtures.mjs';
 
 // Scratch folder inside the project (tests/js/.tmp-*), removed after each test.
@@ -23,12 +25,17 @@ afterEach(() => {
     rmSync(folder, { recursive: true, force: true });
 });
 
-/** A page of `kind` in the given layout of the web client. */
-function pageIn(kind, layout) {
+/** A page of `kind` in the given layout of the web client, once the client script has seen it. */
+async function pageIn(kind, layout) {
     const win = createWindow(detailPage({ kind }));
     win.document.documentElement.classList.add(layout);
+    win.ApiClient = createApiClient();
+    startFeatures(win, win.ApiClient, {});
+    await flush();
     return win.document.querySelector('.itemDetailPage');
 }
+
+const countHas = (css) => (css.match(/:has\(/g) ?? []).length;
 
 test('the theme\'s detail page section is what tools/detail-pages builds from its template', () => {
     assert.equal(
@@ -58,41 +65,47 @@ test('there is a placeholder for all detail pages, one for those with a poster a
     }
 });
 
-test('marksSelector asks for every element a page shows and none it lacks', () => {
-    assert.equal(marksSelector({ shows: ['.a b', '#c'], lacks: ['.d'] }), ':has(.a b):has(#c):not(:has(.d))');
-    assert.equal(marksSelector({ shows: ['.a'], lacks: [] }), ':has(.a)');
+test('kindSelector reads the kind the client script writes on the page', () => {
+    assert.equal(kindSelector('movie'), '[data-ambientdark-kind="movie"]');
 });
 
-test('pageSelector: one kind of page as the client script tells it, in the layouts with the panel', () => {
-    assert.equal(
-        pageSelector(['movie']),
-        ':is(.layout-desktop, .layout-mobile) .itemDetailPage:has(.itemMiscInfo-primary .endsAt):not(:has(.nameContainer .parentName))');
+test('pageSelector: one kind of page as the client script marks it, in the layouts with the panel', () => {
+    assert.equal(pageSelector(['movie']), ':is(.layout-desktop, .layout-mobile) .itemDetailPage[data-ambientdark-kind="movie"]');
 });
 
 test('pageSelector: several kinds of page in one :is()', () => {
-    const [movie, series] = ['movie', 'series'].map((kind) => marksSelector(DETAIL_PAGE_KINDS[kind]));
+    assert.equal(
+        pageSelector(['movie', 'series']),
+        ':is(.layout-desktop, .layout-mobile) .itemDetailPage:is([data-ambientdark-kind="movie"], [data-ambientdark-kind="series"])');
+});
 
-    assert.equal(pageSelector(['movie', 'series']), `:is(.layout-desktop, .layout-mobile) .itemDetailPage:is(${movie}, ${series})`);
+test('the page selectors need no :has(): the section keeps only the template\'s own', () => {
+    for (const kinds of PLACEHOLDERS.values()) {
+        assert.equal(countHas(pageSelector(kinds)), 0);
+    }
+    assert.equal(countHas(buildSection()), countHas(readFileSync(TEMPLATE, 'utf8')));
 });
 
 // The CSS lays out exactly the pages the client script builds its panel on: each kind's selector matches the pages
 // detailPageKind gives that kind, in every layout with the panel, and no page in the TV layout.
 for (const kind of Object.keys(DETAIL_PAGE_KINDS)) {
-    test(`the ${kind} page selector matches exactly the pages the client script takes for a ${kind}`, () => {
+    test(`the ${kind} page selector matches exactly the pages the client script takes for a ${kind}`, async () => {
         for (const pageKind of PAGE_KINDS) {
             for (const layout of PANEL_LAYOUTS) {
-                const page = pageIn(pageKind, layout);
+                const page = await pageIn(pageKind, layout);
                 assert.equal(page.matches(pageSelector([kind])), detailPageKind(page) === kind, `${pageKind} page, ${layout}`);
             }
-            assert.equal(pageIn(pageKind, 'layout-tv').matches(pageSelector([kind])), false, `${pageKind} page, layout-tv`);
+            const tvPage = await pageIn(pageKind, 'layout-tv');
+            assert.equal(tvPage.matches(pageSelector([kind])), false, `${pageKind} page, layout-tv`);
         }
     });
 }
 
-test('the selector of all detail pages matches every kind; the poster pages\' all but the episode', () => {
+test('the selector of all detail pages matches every kind; the poster pages\' all but the episode', async () => {
+    const pages = await Promise.all(PAGE_KINDS.map((kind) => pageIn(kind, 'layout-desktop')));
     const matching = (placeholder) => {
         const selector = pageSelector(PLACEHOLDERS.get(placeholder));
-        return PAGE_KINDS.filter((kind) => pageIn(kind, 'layout-desktop').matches(selector));
+        return PAGE_KINDS.filter((kind, index) => pages[index].matches(selector));
     };
 
     assert.deepEqual(matching('DETAIL_PAGE'), ['movie', 'episode', 'series', 'season']);

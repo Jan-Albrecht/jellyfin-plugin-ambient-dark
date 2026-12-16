@@ -350,6 +350,29 @@ public sealed partial class ThemeBuilderTests
         Assert.EndsWith(extra + "\n", css, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Build_ExtraCss_GetsTheColourFormsItReads()
+    {
+        var css = ThemeBuilder.Build(new PluginConfiguration
+        {
+            AccentColor = "#FF0000",
+            ExtraCss = ".mine { color: rgb(var(--t-accent-pale-channel)); }",
+        });
+
+        Assert.Contains("  --t-accent-pale-channel: ", css, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Build_WritesOnlyTheColourFormsTheThemeReads()
+    {
+        var css = ThemeBuilder.Build(AllSections(PluginConfiguration.DefaultAccentColor));
+        var used = VariableUse().Matches(css).Select(match => match.Groups["name"].Value).ToHashSet(StringComparer.Ordinal);
+
+        var defined = VariableDefinition().Matches(css).Select(match => match.Groups["name"].Value);
+
+        Assert.All(defined.Where(IsColourForm), name => Assert.Contains(name, used));
+    }
+
     [Theory]
     [InlineData(LibraryTileDesigns.Glow)]
     [InlineData(LibraryTileDesigns.Cinema)]
@@ -456,6 +479,12 @@ public sealed partial class ThemeBuilderTests
         AllowOwnUploads = false,
         EnableAlphaHighlight = true,
     };
+
+    /// <summary>Whether <paramref name="property"/> is one of the forms <see cref="ThemeColours"/> writes for a colour.</summary>
+    private static bool IsColourForm(string property) =>
+        ThemeColours.Resolve(AccentPalette.Create(PluginConfiguration.DefaultAccentColor)!)
+            .SelectMany(colour => new[] { "", "-rgb", "-channel" }.Select(suffix => $"--t-{colour.Key}{suffix}"))
+            .Contains(property, StringComparer.Ordinal);
 
     private static int CountOf(string text, string value)
     {

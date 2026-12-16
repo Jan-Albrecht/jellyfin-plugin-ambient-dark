@@ -86,7 +86,8 @@ background, so even the dark surfaces carry a trace of the accent. Values below 
 ### How to write a colour
 
 - Solid: `var(--t-accent)`.
-- With alpha: `rgba(var(--t-accent-rgb), .45)`. Every token has `-rgb` (`R,G,B`).
+- With alpha: `rgba(var(--t-accent-rgb), .45)`. Every token has `-rgb` (`R,G,B`). The plugin writes only
+  the forms the theme and the Extra CSS read with `var()`, so a new form needs nothing besides its use.
 - For Jellyfin's MUI `…Channel` variables: `var(--t-accent-channel)` (`R G B`).
 - Inside an SVG data URI, where custom properties don't work: `%23{{AMBIENTDARK_HEX_ACCENT}}`. The name is
   the token in capitals with `_` for `-`, and the placeholder becomes six hex digits.
@@ -204,7 +205,7 @@ Glows are soft (blur 4 to 25px), stay at or below .7 alpha, and never show durin
 | library cards | lift `-4px`, frame turns `accent-light`, glow `0 0 9px rgba(accent,.55), 0 0 25px rgba(accent,.23)` |
 | slim library buttons | lift `-3px`, same frame and glow |
 | small controls | lift up to `-2px`, accent border and a .1 accent wash |
-| menu items | text turns white, .07 accent wash, text moves right (padding 18 → 22px) |
+| menu items | text turns white, .07 accent wash, text moves 4px right (left padding +4px, right padding −4px, so the menu keeps its width) |
 | top bar links | text turns accent |
 
 **Timing.**
@@ -279,7 +280,30 @@ tiles don't lift. Colour and glow changes stay. Anything new that moves needs th
 - **Sign-in.**
   - The user picker sits above one combined card, in one column.
   - Secondary buttons are quiet outlines.
-- **Player.** The accent only on the slider track and handle. Nothing else on top of the video.
+- **Player** (`12-player.css`, desktop and mobile layouts).
+  - The accent only on the seek slider (4px track, 14px handle) and the focus ring; the volume slider is white.
+    Both fills follow a drag.
+  - Every control a 48px translucent circle (white .04, border white .1), 12px apart (8px on phones, 6px on
+    narrow ones), in the top bar as at the bottom. The back button, top left, is a size up: 56px (52px on
+    phones). Play and pause is a 64px white circle between skip back and skip forward. The volume is a pill
+    on the left; previous and next track and the rest sit on the right, next track as a pill with its name
+    where the row has room.
+  - The icons are Jellyfin's own (its Material icon font): 24px in the circles, 28px for skip back and forward
+    and the back arrow, 32px for play and pause.
+  - The transport stays in the middle: one row while it fits, then the row without the next track label,
+    then two rows with the transport above the volume and the rest. Phones (760px and less) centre the
+    transport above the other buttons and leave out the volume.
+  - While playing, nothing on top of the video but the controls and the title in the top bar.
+  - While paused the picture dims, darker on the left, and the item's info sits above the controls: the title
+    in Space Grotesk 56px (32px on phones and short screens) on at most two lines, an episode's show as a
+    movie's own name; under it an episode's number and name in 18px white text (15px); year, runtime, rating
+    and end time as chips; and the overview in 17px muted text on at most three lines. The info is at most
+    740px wide, the overview 640px.
+    It stays when the controls hide; the top bar then shows only its buttons.
+  - The info never reaches the top bar's buttons (24px below them at least). Where the room is short it gives
+    up overview lines first, then the title's second line, then the episode's line.
+  - Jellyfin's Playback Info panel keeps its look, 30% larger than Jellyfin's (its own size on phones and short
+    screens), and sits where the info starts: 24px below the top bar's buttons, in line with the back button.
 - **Avatars.** Always round.
 
 ## Library tiles
@@ -303,8 +327,7 @@ The tiles on "My Media" (`08-library-tiles*.css`) and the slim buttons on "My Me
   margin `0 14px 0 0`.
 - Names: Outfit 700, white, in every design. Designs differ in their panel, artwork and icons, never in the
   type.
-- Sizes are designed for a 384px wide tile and scale with it: write the px value first, then the `cqw` value
-  (`width: 32px; width: 8.333cqw;`) for browsers without container units.
+- Sizes are designed for a 384px wide tile and scale with it: write them in `cqw` (`width: 8.333cqw;` is 32px there).
 - A library with its own picture keeps it. The name comes from the tile's own label, so new libraries work
   without changes.
 
@@ -341,6 +364,6 @@ chosen accent.
 | `LibraryTileDesignTests.Panels_AreAsDarkAsTheGlowTiles` and the frame, corner, hover, size, icon box and name tests | the shared tile rules |
 | `PluginImageTests.Image_IsGreyOnly`, `StarterAvatarsTests.EveryStarterAvatarSource_IsGreyOnly` | pictures are grey-only and tinted in code |
 | `tests/js/light-streak.test.mjs` | the Light Streak sections match what `tools/light-streak/build-css.mjs` builds |
-| `tests/js/detail-pages.test.mjs` | `12-detail-layout.css` matches what `tools/detail-pages/build-css.mjs` builds, and its page selectors pick the same pages as the script |
+| `tests/js/detail-pages.test.mjs` | `12-detail-layout.css` matches what `tools/detail-pages/build-css.mjs` builds, and its page selectors pick the pages the script marks |
 
 Run `./build.ps1` before you hand over a design. It builds, runs the C# and JS tests, and fails on any of these.

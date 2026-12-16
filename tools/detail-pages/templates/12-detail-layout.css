@@ -11,13 +11,15 @@
    info, across both columns. On phones everything stacks in one centred
    column. A series' seasons and a season's episodes follow across the
    page, the episodes as a grid of cards; a season's and an episode's title
-   sits under a link back to the series. The client script builds the panel from
-   Jellyfin's own parts; without it they stay in the middle column. The
-   cast and "More like this" rows share the column. The title logo sits
+   sits under a link back to the series. The client script marks each page
+   with its kind and builds the panel from Jellyfin's own parts; without the
+   script Jellyfin's pages stay as they are. The cast and "More like this"
+   rows share the column. The title logo sits
    centred in the backdrop band at every width; on phones without a logo
    the poster rises into the band instead. The TV layout keeps Jellyfin's
    pages.
-   Which pages get this layout: DETAIL_PAGE_KINDS in ambient-dark.js.
+   Which pages get this layout: DETAIL_PAGE_KINDS in ambient-dark.js, as
+   the script writes them into the page's data-ambientdark-kind.
    Built by tools/detail-pages/build-css.mjs from its template: change the
    template, then run the script.
    Delete this section to undo.
@@ -132,13 +134,14 @@ DETAIL_PAGE :is(.infoWrapper > *, .mainDetailButtons, .detailSection > *, .detai
 }
 
 /* the poster: on phones centred, rising into the backdrop band unless the
-   page has a logo there */
+   page has a logo there. Jellyfin hides an empty logo with .hide; the test
+   is written without :not() inside :has(), which costs every style update */
 DETAIL_PAGE .detailImageContainer {
   justify-self: center;
   width: var(--t-detail-picture, var(--t-detail-poster));
   margin: calc(var(--t-detail-backdrop) * var(--t-detail-poster-lift) * -1) 0 var(--t-detail-block-gap);
 }
-DETAIL_PAGE:has(.detailLogo:not(.hide)) .detailImageContainer { margin-top: 0; }
+DETAIL_PAGE:has(.detailLogo):not(:has(.detailLogo.hide)) .detailImageContainer { margin-top: 0; }
 /* an episode: its 16:9 still in the poster's place (Jellyfin picks the
    card's shape from the picture), wider than a poster on phones so it is
    not a sliver; from 600px it takes the poster's column */

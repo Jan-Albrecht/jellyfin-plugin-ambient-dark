@@ -37,11 +37,14 @@
   background: transparent !important;
   transition: background .15s ease, color .15s ease, padding .15s ease;
 }
+/* the text moves right while the item keeps its width: what the left padding gains, the right gives up, or the menu
+   (as wide as its widest item) would grow */
 .MuiMenu-list .MuiMenuItem-root:hover,
 .MuiMenu-list .MuiMenuItem-root.Mui-focusVisible {
   color: #fff !important;
   background: rgba(var(--t-accent-rgb),.07) !important;
   padding-left: 22px !important;
+  padding-right: 10px !important;
 }
 /* current item: accent text, soft accent wash, glowing bar on the left */
 .MuiMenu-list .MuiMenuItem-root.Mui-selected,
@@ -108,11 +111,13 @@
   color: rgba(255,255,255,.5) !important; background: none !important;
   transition: color .15s ease;
 }
+/* as in the drop-down menus: the text moves right, the item and the menu keep their width */
 .actionSheet .actionSheetMenuItem:hover,
 .actionSheet .actionSheetMenuItem:focus-visible {
   color: #fff !important;
   background: rgba(var(--t-accent-rgb),.07) !important;
   padding-left: 16px !important;
+  padding-right: 6px !important;
 }
 .actionSheet .actionSheetMenuItem:hover .actionsheetMenuItemIcon { color: var(--t-accent) !important; }
 /* the ticked option in sort / choice menus: accent with the glowing bar */

@@ -10,7 +10,7 @@
    name is read from each tile's own label, so every library (also new ones)
    works automatically; Jellyfin's name label below the tile is hidden there.
    Sizes are the design's at a 350px wide tile, in cqw so they scale with
-   the tile (px first, at a 384px tile, for browsers without container units).
+   the tile.
    A picture set under Dashboard → Libraries → ⋮ → Edit images is kept:
    the plugin excludes those libraries (by data-id) from the cover rules
    below. Jellyfin's generated collage still gets the cover.
@@ -47,7 +47,6 @@
   justify-content: flex-end !important;
   align-items: flex-start !important;
   box-sizing: border-box !important;
-  padding: 31px 33px !important;
   padding: 8cqw 8.571cqw !important;
   background-color: var(--t-tile-base) !important;
   background-image: STREAK_CARD !important;
@@ -76,10 +75,10 @@
 .card[data-type="UserView"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
   content: "";
   position: absolute; z-index: 2; pointer-events: none;
-  top: 31px; top: 8cqw;
-  left: 33px; left: 8.571cqw;
-  width: 37px; width: 9.714cqw;
-  height: 37px; height: 9.714cqw;
+  top: 8cqw;
+  left: 8.571cqw;
+  width: 9.714cqw;
+  height: 9.714cqw;
   background: center / contain no-repeat;
 }
 .card[data-type="CollectionFolder"][data-collectiontype="movies"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
@@ -112,7 +111,7 @@
   color: #FFFFFF;
   font-family: 'Outfit', 'Inter', sans-serif;
   font-weight: 700; font-style: normal; text-transform: none;
-  font-size: 44px; font-size: calc(11.429cqw * var(--ambientdark-name-scale, 1));
+  font-size: calc(11.429cqw * var(--ambientdark-name-scale, 1));
   letter-spacing: -.0125em; line-height: 1;
   text-shadow: none;
 }

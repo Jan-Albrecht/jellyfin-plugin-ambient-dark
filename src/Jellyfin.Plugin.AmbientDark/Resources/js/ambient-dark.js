@@ -1,7 +1,8 @@
 /*
  * Ambient Dark client script: avatar gallery button, A–Z position highlight,
- * A–Z click jumps, "no pagination", fitting the library tile names and the
- * panel on movie, show, season and episode pages.
+ * A–Z click jumps, "no pagination", fitting the library tile names, the
+ * panel on movie, show, season and episode pages, and the video player's
+ * control groups and paused info.
  * Loaded as a module from index.html.
  * Never throws on unknown markup: Jellyfin web updates change class names.
  */
@@ -56,13 +57,14 @@ const TILE_SCALE_STEP = 0.95;
 const TILE_SCALE_DIGITS = 3;
 
 /* Detail panel of movie, series and season pages (12-detail-layout.css) */
-/** Jellyfin's layouts (a class on <html>) that get the panel; the TV layout keeps Jellyfin's page. */
+/** Jellyfin's layouts (a class on <html>) that get the panel and the player design; the TV layout keeps Jellyfin's pages. */
 export const PANEL_LAYOUTS = ['layout-desktop', 'layout-mobile'];
 const DETAIL_PAGES = '.itemDetailPage';
 /**
  * The detail pages this theme lays out, told by what Jellyfin shows on them: a page of a kind has every element of
- * `shows` and none of `lacks`. tools/detail-pages/build-css.mjs builds the page selectors of 12-detail-layout.css from
- * these, so the script and the CSS always agree.
+ * `shows` and none of `lacks`. The script writes the kind into PAGE_KIND_ATTRIBUTE, and 12-detail-layout.css selects
+ * the pages by that attribute: one cheap test per rule, where testing the elements in CSS made every style update of
+ * the document slower while a detail page was open or kept in the background.
  * - movie: an end time, and no series or artist name above the title (an episode has both);
  * - series: the title over its seasons, which Jellyfin shows on a series page only;
  * - season: its episode list, which Jellyfin pads below on season and album pages only, and a link to the series
@@ -78,6 +80,8 @@ export const DETAIL_PAGE_KINDS = {
     },
     episode: { shows: ['.nameContainer .subtitle [data-type="Season"]'], lacks: [] },
 };
+/** The attribute on a detail page that holds its kind (a key of DETAIL_PAGE_KINDS), for 12-detail-layout.css. */
+export const PAGE_KIND_ATTRIBUTE = 'data-ambientdark-kind';
 const PANEL_HOST = '.detailPagePrimaryContainer';
 const PANEL_CLASS = 'ambientdark-detail-panel';
 const PANEL_TABS_CLASS = 'ambientdark-detail-tabs';
@@ -115,6 +119,82 @@ const OVERVIEW_CLAMP_CLASS = 'detail-clamp-text';
 const OVERVIEW_EXPAND = '.overview-expand';
 /** Jellyfin counts a clamped text as cut off when its full height exceeds the shown one by more than this. */
 const CLAMP_TOLERANCE_PX = 2;
+
+/* Video player (12-player.css), in the layouts of PANEL_LAYOUTS */
+const PLAYER_PAGE = '#videoOsdPage';
+/** Jellyfin's play/pause button shows the play icon while the video is paused. */
+const PAUSED_ICON = '.btnPause .play_arrow';
+/** On <html> while the player shows paused, for 12-player.css. */
+export const PLAYER_PAUSED_ATTRIBUTE = 'data-ambientdark-paused';
+/** On <html> while the paused player also shows the playing item's info, for 12-player.css. */
+export const PLAYER_PAUSED_INFO_ATTRIBUTE = 'data-ambientdark-paused-info';
+const OSD_BOTTOM = '.videoOsdBottom';
+const OSD_BUTTONS = '.videoOsdBottom .buttons';
+const OSD_BUTTONS_CLASS = 'ambientdark-osd-buttons';
+const OSD_GROUP_CLASS = 'ambientdark-osd-group';
+/**
+ * The control bar's groups, as in the design: Jellyfin's end time at the start (after the volume), the transport in the
+ * middle, everything else at the end. The transport keeps only buttons that come in pairs around play, so play stays
+ * in the middle; previous and next track sit together at the end. Jellyfin looks its controls up by class anywhere in
+ * the player page and keeps its listeners on them, so they work after the move; Jellyfin still shows or hides each one.
+ */
+export const OSD_GROUPS = [
+    { id: 'start', parts: ['.osdTimeText'] },
+    { id: 'center', parts: ['.btnPreviousChapter', '.btnRewind', '.btnPause', '.btnFastForward', '.btnNextChapter'] },
+    {
+        id: 'end',
+        parts: ['.btnPreviousTrack', '.btnNextTrack', '.btnRecord', '.btnUserRating', '.btnSubtitles', '.btnAudio',
+            '.btnVideoOsdSettings', '.btnAirPlay', '.btnPip', '.btnFullscreen'],
+    },
+];
+/** A button the groups don't name (a newer Jellyfin may add one) goes into this group. */
+const OSD_OTHERS_GROUP = 'end';
+/**
+ * The volume stays where Jellyfin put it, in a column of the bar's grid before the start group: it holds an emby-slider,
+ * and emby-slider drops its fill when it is moved (its detach code clears it, its attach code runs only once).
+ */
+const OSD_VOLUME = '.volumeButtons';
+/** The seek slider and its fill, which Jellyfin moves only once a drag ends ("keep progress"). */
+const SEEK_SLIDER = '.osdPositionSlider';
+const SLIDER_FILL = '.mdl-slider-background-lower';
+/** The player's sliders, which keep the focus while they are pressed (holdFocusWhilePressed). */
+const OSD_SLIDERS = [SEEK_SLIDER, '.osdVolumeSlider'];
+/** Jellyfin's mark for an element its focus code may keep focused: without it, that code passes over range inputs. */
+const JELLYFIN_FOCUSABLE_CLASS = 'focusable';
+/** The events that end a press, listened for on the window: the pointer may be let go anywhere. */
+const PRESS_END_EVENTS = ['pointerup', 'pointercancel'];
+const PERCENT = 100;
+/** Sliders that have their listeners already, so they go on once. */
+const watchedSliders = new WeakSet();
+/** Jellyfin's Playback Info panel (settings menu; in the page's body, `hide` while closed) and its video element. */
+const PLAYBACK_INFO = '.playerStats';
+const PLAYER_VIDEO = 'video.htmlvideoplayer';
+/** The Playback Info panel that was open at the last update, so it is filled once each time it opens. */
+let openPlaybackInfo = null;
+/** The bar's layouts for less room, as classes on it: without the next track label, and in two rows. */
+export const OSD_COMPACT_CLASS = 'ambientdark-osd-compact';
+export const OSD_STACKED_CLASS = 'ambientdark-osd-stacked';
+/** The next track button's label: Jellyfin's translated button name, as text the bar can measure while it is hidden. */
+const NEXT_TRACK_BUTTON = '.btnNextTrack';
+export const OSD_LABEL_CLASS = 'ambientdark-osd-label';
+const OSD_CONTROLS = '.osdControls';
+/** The controls' height from the bottom edge; the paused info sits above it. */
+export const OSD_HEIGHT_PROPERTY = '--ambientdark-osd-height';
+/** Jellyfin's favourite button carries the playing item's id (emby-ratingbutton's setItem) for every item that can be rated. */
+const PLAYING_ITEM_BUTTON = '.btnUserRating';
+const ENDS_AT_TEXT = '.endsAtText';
+const PLAYER_INFO_CLASS = 'ambientdark-player-info';
+const PLAYER_EPISODE_CLASS = 'ambientdark-player-episode';
+const PLAYER_TITLE_CLASS = 'ambientdark-player-title';
+const PLAYER_CHIPS_CLASS = 'ambientdark-player-chips';
+const PLAYER_CHIP_CLASS = 'ambientdark-player-chip';
+const PLAYER_ENDS_AT_CLASS = 'ambientdark-player-ends-at';
+const PLAYER_OVERVIEW_CLASS = 'ambientdark-player-overview';
+const EPISODE_SEPARATOR = ' · ';
+const TICKS_PER_MINUTE = 600000000;
+const MINUTES_PER_HOUR = 60;
+/** The four digits a date starts with (Jellyfin's ISO dates, such as "2026-10-12T00:00:00.0000000Z"). */
+const YEAR_PREFIX = /^(\d{4})-/;
 
 /* ---------- pure helpers (unit-tested) ---------- */
 
@@ -296,6 +376,56 @@ export function tagsLabel(text) {
     return label || DEFAULT_TAGS_LABEL;
 }
 
+/** A runtime as Jellyfin writes it on its pages ("44m", "2h 6m"; datetime.getDisplayDuration in 12.1). */
+export function displayDuration(ticks) {
+    const totalMinutes = Math.round(ticks / TICKS_PER_MINUTE) || 1;
+    const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
+    const minutes = totalMinutes % MINUTES_PER_HOUR;
+    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+/**
+ * An episode's number as Jellyfin writes it ("S1:E3", "S1:E3-4"; itemHelper.getDisplayName). A special (season 0)
+ * or an episode without numbers gets its season's name instead, if it has one.
+ */
+export function episodeCode(item) {
+    if (item.ParentIndexNumber > 0 && item.IndexNumber != null) {
+        const end = item.IndexNumberEnd ? `-${item.IndexNumberEnd}` : '';
+        return `S${item.ParentIndexNumber}:E${item.IndexNumber}${end}`;
+    }
+    return item.SeasonName ?? '';
+}
+
+/**
+ * What the paused player shows of an item: the title (an episode's show, as a movie's own name), the line under it
+ * (an episode's number and name), the chips (year, runtime, age rating) and the overview. An episode without its
+ * show's name keeps its own name as the title. Empty parts are empty strings.
+ */
+export function playerInfo(item) {
+    const series = item.Type === 'Episode' ? item.SeriesName ?? '' : '';
+    const episode = item.Type === 'Episode' ? [episodeCode(item), series ? item.Name : ''].filter(Boolean).join(EPISODE_SEPARATOR) : '';
+    const year = item.ProductionYear ?? YEAR_PREFIX.exec(item.PremiereDate ?? '')?.[1];
+    const runtime = item.RunTimeTicks ? displayDuration(item.RunTimeTicks) : '';
+    const chips = [year ? String(year) : '', runtime, item.OfficialRating ?? ''].filter(Boolean);
+    return { title: series || (item.Name ?? ''), episode, chips, overview: item.Overview ?? '' };
+}
+
+/**
+ * The control bar's layout for the room it has (all in px): the design's one row with the transport in the middle and
+ * the next track label; that row without the label; or two rows, the transport above the rest, with the label if it
+ * fits there. `end` is the end group's width without the label, `label` the width the label adds.
+ */
+export function controlsLayout({ start, center, end, label }, gap, row) {
+    const fitsOneRow = (side) => side + gap + center + gap + side <= row;
+    if (fitsOneRow(Math.max(start, end + label))) {
+        return { compact: false, stacked: false };
+    }
+    if (fitsOneRow(Math.max(start, end))) {
+        return { compact: true, stacked: false };
+    }
+    return { compact: start + gap + end + label > row, stacked: true };
+}
+
 /* ---------- start-up ---------- */
 
 function waitForApiClient(win) {
@@ -339,7 +469,7 @@ export function startFeatures(win, apiClient, config) {
     if (fit) {
         startTileNameFit(win, fit);
     }
-    startDetailPanel(win);
+    startPageLayouts(win, apiClient);
 }
 
 function observeDom(win, callback) {
@@ -463,39 +593,55 @@ async function fitTileName(win, card, fit, measure) {
     card.style.setProperty(TILE_NAME_SCALE, String(tileNameScale(name, measure, fit)));
 }
 
-/* ---------- detail panel ---------- */
+/* ---------- page layouts: detail pages and the player ---------- */
 
 let panelCount = 0;
 
 /**
- * On a movie, series, season or episode page (DETAIL_PAGE_KINDS) in the desktop and mobile layouts, gathers Jellyfin's
- * next episode, track pickers, credits, tags and links into a panel with tabs, which 12-detail-layout.css places next
- * to the poster and the info, or under them on smaller screens. Each page shows the tabs it has content for. Jellyfin
- * looks these parts up by class anywhere in the page, so it keeps filling them after the move.
+ * In the desktop and mobile layouts (PANEL_LAYOUTS):
+ * - on a movie, series, season or episode page (DETAIL_PAGE_KINDS), marks the page with its kind for
+ *   12-detail-layout.css and gathers Jellyfin's next episode, track pickers, credits, tags and links into a panel with
+ *   tabs, which that section places next to the poster and the info, or under them on smaller screens. Each page shows
+ *   the tabs it has content for;
+ * - in the video player, groups the controls and adds the playing item's info, which 12-player.css shows while the
+ *   video is paused.
+ * Jellyfin looks the parts it fills up by class anywhere in the page, so it keeps filling them after the move.
  */
-function startDetailPanel(win) {
+function startPageLayouts(win, apiClient) {
     const doc = win.document;
-    const update = () => {
+    const update = (changes) => {
         if (!PANEL_LAYOUTS.some((layout) => doc.documentElement.classList.contains(layout))) {
             return;
         }
         for (const page of doc.querySelectorAll(DETAIL_PAGES)) {
-            updateDetailPage(doc, page);
+            updateDetailPage(doc, page, changes);
         }
+        const player = doc.querySelector(PLAYER_PAGE);
+        if (player) {
+            updatePlayerPage(win, apiClient, player);
+        }
+        markPlayerState(doc, player);
     };
-    update();
+    update(allChanged());
     observeEachFrame(win, update);
 }
 
+/** The changes of observeEachFrame that stand for everything: the first run, a resize, fonts that have loaded. */
+const allChanged = () => ({ everything: true, targets: new Set(), added: new Set() });
+
 /**
- * Calls `callback` in the next frame after elements or classes change, the window is resized or fonts have loaded, so
- * the page is never painted half done.
+ * Calls `callback(changes)` in the next frame after elements or classes change, the window is resized or fonts have
+ * loaded, so the page is never painted half done. `changes` holds what changed since the last call: `targets`, the
+ * elements whose classes or children changed, and `added`, the elements put in; or `everything`.
  */
 function observeEachFrame(win, callback) {
     let scheduled = false;
+    let changes = { everything: false, targets: new Set(), added: new Set() };
     const run = () => {
         scheduled = false;
-        callback();
+        const done = changes;
+        changes = { everything: false, targets: new Set(), added: new Set() };
+        callback(done);
     };
     const schedule = () => {
         if (!scheduled) {
@@ -503,29 +649,82 @@ function observeEachFrame(win, callback) {
             win.requestAnimationFrame(run);
         }
     };
-    const observer = new win.MutationObserver(schedule);
+    const observer = new win.MutationObserver((records) => {
+        for (const record of records) {
+            changes.targets.add(record.target);
+            record.addedNodes.forEach((node) => changes.added.add(node));
+        }
+        schedule();
+    });
     observer.observe(win.document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-    win.addEventListener('resize', schedule, { passive: true });
-    win.document.fonts?.addEventListener('loadingdone', schedule);
+    const changeAll = () => {
+        changes.everything = true;
+        schedule();
+    };
+    win.addEventListener('resize', changeAll, { passive: true });
+    win.document.fonts?.addEventListener('loadingdone', changeAll);
 }
 
-function updateDetailPage(doc, page) {
-    const panel = page.querySelector(`.${PANEL_CLASS}`) ?? (detailPageKind(page) ? buildPanel(doc, page) : null);
-    if (panel) {
+/** Whether `changes` (of observeEachFrame) reach into `element`: a change in it, or the element put in itself. */
+function touches(changes, element) {
+    if (changes.everything) {
+        return true;
+    }
+    const inside = (node) => element.contains(node);
+    return [...changes.targets].some(inside) || [...changes.added].some((node) => inside(node) || node.contains(element));
+}
+
+/** Panels whose height is still to be measured: something in them had focus when they changed. */
+const staleHeights = new WeakSet();
+
+/**
+ * Brings a detail page up to date after `changes`. A hidden page (kept for going back) waits until it shows again;
+ * the panel is measured only when something in it changed, or the whole page did: shown again, resized, new fonts.
+ */
+function updateDetailPage(doc, page, changes) {
+    const existing = page.querySelector(`.${PANEL_CLASS}`);
+    const stale = staleHeights.has(existing);
+    if (page.classList.contains(JELLYFIN_HIDDEN_CLASS) || !(stale || touches(changes, page))) {
+        return;
+    }
+    const kind = detailPageKind(page);
+    markPageKind(page, kind);
+    const panel = existing ?? (kind ? buildPanel(doc, page) : null);
+    if (!panel) {
+        return;
+    }
+    const whole = panel !== existing || changes.targets.has(page);
+    const panelChanged = whole || stale || touches(changes, panel);
+    if (panelChanged) {
         updatePanel(panel, page);
-        updateOverviewExpand(page);
+    }
+    updateOverviewExpand(page, changes, panelChanged);
+}
+
+/**
+ * Writes `kind` into the page's PAGE_KIND_ATTRIBUTE, or removes it for null. Jellyfin fills a page bit by bit and
+ * keeps it for going back, so the kind is written again whenever the page changes; an unchanged one is left alone.
+ */
+function markPageKind(page, kind) {
+    if (!kind) {
+        page.removeAttribute(PAGE_KIND_ATTRIBUTE);
+    } else if (page.getAttribute(PAGE_KIND_ATTRIBUTE) !== kind) {
+        page.setAttribute(PAGE_KIND_ATTRIBUTE, kind);
     }
 }
 
 /**
  * Shows Jellyfin's "Show more" under a clamped overview exactly while the text is cut off. Jellyfin tests that once,
  * as it fills the page; the panel narrows the middle column afterwards, which can cut the text off with the link
- * still hidden. An overview the user has opened is left alone.
+ * still hidden. An overview the user has opened is left alone. Measuring lays the page out, so an overview is
+ * measured only after `changes` in it or when `always` (the panel changed, which can change the overview's width).
  */
-function updateOverviewExpand(page) {
+function updateOverviewExpand(page, changes, always) {
     for (const overview of page.querySelectorAll(`${OVERVIEW}.${OVERVIEW_CLAMP_CLASS}`)) {
-        const expand = overview.parentElement.querySelector(OVERVIEW_EXPAND);
-        expand?.classList.toggle(JELLYFIN_HIDDEN_CLASS, !isCutOff(overview.scrollHeight, overview.offsetHeight));
+        if (always || touches(changes, overview)) {
+            const expand = overview.parentElement.querySelector(OVERVIEW_EXPAND);
+            expand?.classList.toggle(JELLYFIN_HIDDEN_CLASS, !isCutOff(overview.scrollHeight, overview.offsetHeight));
+        }
     }
 }
 
@@ -590,13 +789,16 @@ function updatePanel(panel, page) {
  *
  * While something in the body has focus the height stays as it is: showing the other tabs would hide it for a moment,
  * which closes an open track picker. Jellyfin marks a picker's label when it gains focus, so every click on a picker
- * would otherwise close its own dropdown. The next change after the focus leaves measures again.
+ * would otherwise close its own dropdown. The panel stays in staleHeights until it is measured, at the next change
+ * after the focus has left.
  */
 function fitPanelHeight(panel, available) {
     const body = panel.querySelector(`.${PANEL_BODY_CLASS}`);
     if (body.contains(panel.ownerDocument.activeElement)) {
+        staleHeights.add(panel);
         return;
     }
+    staleHeights.delete(panel);
     body.style.height = '';
     body.style.flexShrink = MEASURE_WITHOUT_SHRINK;
     const heights = available.map((id) => {
@@ -625,6 +827,293 @@ function selectTab(panel, id) {
 function leadingText(element) {
     const first = element.firstChild;
     return first !== null && first.nodeType === first.TEXT_NODE ? first.textContent : '';
+}
+
+/* ---------- video player ---------- */
+
+/**
+ * Writes onto <html> whether the player shows paused (PLAYER_PAUSED_ATTRIBUTE) and whether it shows the playing item's
+ * info then (PLAYER_PAUSED_INFO_ATTRIBUTE): 12-player.css dims the picture, shows the info and empties the top bar,
+ * which lies outside the player page. Asking the page with :has() instead made every style update in the player
+ * several times slower. A hidden or missing player is not paused.
+ */
+function markPlayerState(doc, player) {
+    const shown = player !== null && !player.classList.contains(JELLYFIN_HIDDEN_CLASS);
+    const paused = shown && player.querySelector(PAUSED_ICON) !== null;
+    const info = paused ? player.querySelector(`.${PLAYER_INFO_CLASS}`) : null;
+    doc.documentElement.toggleAttribute(PLAYER_PAUSED_ATTRIBUTE, paused);
+    doc.documentElement.toggleAttribute(PLAYER_PAUSED_INFO_ATTRIBUTE, info !== null && !info.hidden);
+}
+
+/**
+ * Runs on every change in the page while it is open, so it only writes what has changed: each write would wake the
+ * DOM observer again. The playing item's info loads once per item.
+ */
+function updatePlayerPage(win, apiClient, page) {
+    arrangeControls(win.document, page);
+    watchSliders(win, page);
+    fillPlaybackInfo(win);
+    layoutControls(win, page);
+    const info = page.querySelector(`.${PLAYER_INFO_CLASS}`) ?? createPlayerInfo(win.document, page);
+    placePlayerInfo(page, info);
+    showEndsAt(info, page);
+    const itemId = page.querySelector(PLAYING_ITEM_BUTTON)?.dataset.id ?? '';
+    if (info.dataset.itemId === itemId) {
+        return;
+    }
+    info.dataset.itemId = itemId;
+    info.hidden = true;
+    if (itemId) {
+        loadPlayingItem(win, apiClient, page, itemId);
+    }
+}
+
+/**
+ * Moves Jellyfin's controls into the groups of OSD_GROUPS and labels the next track button, once per player page. The
+ * volume and its mute button stay where they are (OSD_VOLUME).
+ */
+function arrangeControls(doc, page) {
+    const buttons = page.querySelector(OSD_BUTTONS);
+    if (!buttons || buttons.classList.contains(OSD_BUTTONS_CLASS)) {
+        return;
+    }
+    const groups = new Map(OSD_GROUPS.map(({ id }) => [id, createElement(doc, 'div', `${OSD_GROUP_CLASS} ${OSD_GROUP_CLASS}-${id}`)]));
+    for (const { id, parts } of OSD_GROUPS) {
+        groups.get(id).append(...parts.map((selector) => buttons.querySelector(selector)).filter(Boolean));
+    }
+    const others = [...buttons.querySelectorAll('button')].filter((button) => !button.closest(OSD_VOLUME));
+    groups.get(OSD_OTHERS_GROUP).append(...others);
+    buttons.append(...groups.values());
+    const next = buttons.querySelector(NEXT_TRACK_BUTTON);
+    const name = next?.getAttribute('aria-label');
+    if (name) {
+        // The button keeps its name for screen readers; the label only shows it.
+        const label = createElement(doc, 'span', OSD_LABEL_CLASS, name);
+        label.setAttribute('aria-hidden', 'true');
+        next.prepend(label);
+    }
+    buttons.classList.add(OSD_BUTTONS_CLASS);
+}
+
+/**
+ * Puts the listeners on the player's sliders, once per slider: each one keeps the focus while it is pressed, and the
+ * seek slider's fill follows a drag.
+ */
+function watchSliders(win, page) {
+    for (const selector of OSD_SLIDERS) {
+        const slider = page.querySelector(selector);
+        if (!slider || watchedSliders.has(slider)) {
+            continue;
+        }
+        watchedSliders.add(slider);
+        slider.addEventListener('pointerdown', () => holdFocusWhilePressed(win, slider), { passive: true });
+        if (selector === SEEK_SLIDER) {
+            slider.addEventListener('input', () => followSeekDrag(slider), { passive: true });
+        }
+    }
+}
+
+/**
+ * Lets a pressed slider keep the focus until the press ends. Since 10.10 Jellyfin moves the focus to the play button
+ * whenever the mouse moves or the seek bubble changes, unless its focus code takes the focused element as focusable,
+ * and it never takes a range input as such. Firefox ends a slider's drag when the slider loses the focus, so the
+ * slider stopped after a few pixels while its bubble went on following the mouse. With Jellyfin's mark on the slider,
+ * Jellyfin keeps the focus on it.
+ */
+function holdFocusWhilePressed(win, slider) {
+    if (slider.classList.contains(JELLYFIN_FOCUSABLE_CLASS)) {
+        // Jellyfin's own mark (its TV layout sets it), or a press whose end is still to come.
+        return;
+    }
+    slider.classList.add(JELLYFIN_FOCUSABLE_CLASS);
+    const pressEnd = new win.AbortController();
+    const release = () => {
+        slider.classList.remove(JELLYFIN_FOCUSABLE_CLASS);
+        pressEnd.abort();
+    };
+    for (const type of PRESS_END_EVENTS) {
+        win.addEventListener(type, release, { capture: true, passive: true, signal: pressEnd.signal });
+    }
+}
+
+/**
+ * Makes the seek slider's fill follow a drag, as the thumb does: Jellyfin moves it only once the drag ends, so until
+ * then the bar showed the old position. Jellyfin sets it again when the drag ends and as the video plays.
+ */
+function followSeekDrag(slider) {
+    const fill = slider.parentElement.querySelector(SLIDER_FILL);
+    if (fill) {
+        fill.style.width = `${sliderPercent(slider.value, slider.min, slider.max)}%`;
+    }
+}
+
+/**
+ * Fills Jellyfin's Playback Info panel when it opens while the video is paused. Jellyfin fills it on the player's time
+ * updates only, and a paused video sends none, so the panel opened as an empty box with its close button until the
+ * video played again. A time update from the video element makes Jellyfin fill it. The time is the same, so the rest
+ * of the player stays as it is; the progress report it may send carries the same paused position.
+ */
+function fillPlaybackInfo(win) {
+    const panel = win.document.querySelector(`${PLAYBACK_INFO}:not(.hide)`);
+    if (panel === openPlaybackInfo) {
+        return;
+    }
+    openPlaybackInfo = panel;
+    const video = win.document.querySelector(PLAYER_VIDEO);
+    if (panel && video?.paused) {
+        video.dispatchEvent(new win.Event('timeupdate'));
+    }
+}
+
+/** Where `value` sits between `min` and `max`, in percent; an input's empty min and max are 0 and 100. */
+export function sliderPercent(value, min, max) {
+    const low = Number.parseFloat(min) || 0;
+    const high = max === '' ? PERCENT : Number.parseFloat(max);
+    if (!(high > low)) {
+        return 0;
+    }
+    return Math.min(Math.max(((Number.parseFloat(value) - low) / (high - low)) * PERCENT, 0), PERCENT);
+}
+
+/**
+ * Picks the bar's layout (controlsLayout) from the widths of the groups' visible controls. Those don't change with the
+ * layout, and the label is measured while it is hidden too, so the choice doesn't flip back and forth. The start side
+ * is the volume's column and the start group.
+ */
+function layoutControls(win, page) {
+    const buttons = page.querySelector(`.${OSD_BUTTONS_CLASS}`);
+    const row = buttons?.clientWidth ?? 0;
+    if (row === 0) {
+        return;
+    }
+    const [start, center, end] = OSD_GROUPS.map(({ id }) => groupWidth(win, buttons.querySelector(`.${OSD_GROUP_CLASS}-${id}`)));
+    const gap = cssPixels(win.getComputedStyle(buttons).columnGap);
+    const volume = buttons.querySelector(`:scope > ${OSD_VOLUME}`);
+    const compact = buttons.classList.contains(OSD_COMPACT_CLASS);
+    const label = labelWidth(buttons, compact);
+    const startSide = isDisplayed(win, volume) ? outerWidth(win, volume) + gap + start : start;
+    const widths = { start: startSide, center, end: compact ? end : end - label, label };
+    const layout = controlsLayout(widths, gap, row);
+    buttons.classList.toggle(OSD_COMPACT_CLASS, layout.compact);
+    buttons.classList.toggle(OSD_STACKED_CLASS, layout.stacked);
+}
+
+/** The width a group's controls take in one line: the ones Jellyfin hides left out, the gaps between them counted. */
+function groupWidth(win, group) {
+    const shown = [...group.children].filter((child) => isDisplayed(win, child));
+    const gaps = Math.max(shown.length - 1, 0) * cssPixels(win.getComputedStyle(group).columnGap);
+    return shown.reduce((sum, child) => sum + outerWidth(win, child), 0) + gaps;
+}
+
+function isDisplayed(win, element) {
+    return Boolean(element) && win.getComputedStyle(element).display !== 'none';
+}
+
+/** A shown element's width with its margins. */
+function outerWidth(win, element) {
+    const style = win.getComputedStyle(element);
+    return element.offsetWidth + cssPixels(style.marginLeft) + cssPixels(style.marginRight);
+}
+
+/**
+ * The width the next track label adds to its button: shown, exactly what makes the button wider than a circle;
+ * hidden, the label's own width, which is a little more, so the label only comes back where it fits.
+ */
+function labelWidth(buttons, compact) {
+    const next = buttons.querySelector(NEXT_TRACK_BUTTON);
+    const label = next?.querySelector(`.${OSD_LABEL_CLASS}`);
+    if (!label || next.offsetWidth === 0) {
+        return 0;
+    }
+    return compact ? label.offsetWidth : next.offsetWidth - next.offsetHeight;
+}
+
+function cssPixels(value) {
+    return Number.parseFloat(value) || 0;
+}
+
+/**
+ * Keeps the info above the controls, however many rows they take: writes the controls' height from the bottom edge
+ * while they show. Jellyfin hides them after a few idle seconds; the info then stays where it was.
+ */
+function placePlayerInfo(page, info) {
+    const bottom = page.querySelector(OSD_BOTTOM);
+    const controls = bottom?.querySelector(OSD_CONTROLS);
+    if (!controls || bottom.classList.contains(JELLYFIN_HIDDEN_CLASS)) {
+        return;
+    }
+    const edge = bottom.getBoundingClientRect();
+    if (edge.height === 0) {
+        return;
+    }
+    const height = `${Math.round(edge.bottom - controls.getBoundingClientRect().top)}px`;
+    if (info.style.getPropertyValue(OSD_HEIGHT_PROPERTY) !== height) {
+        info.style.setProperty(OSD_HEIGHT_PROPERTY, height);
+    }
+}
+
+/** The info shown while paused, hidden until the playing item has loaded; it goes in front of the controls. */
+function createPlayerInfo(doc, page) {
+    const info = createElement(doc, 'section', PLAYER_INFO_CLASS);
+    info.hidden = true;
+    const chips = createElement(doc, 'ul', PLAYER_CHIPS_CLASS);
+    chips.append(createElement(doc, 'li', `${PLAYER_CHIP_CLASS} ${PLAYER_ENDS_AT_CLASS}`));
+    info.append(
+        createElement(doc, 'h2', PLAYER_TITLE_CLASS),
+        createElement(doc, 'p', PLAYER_EPISODE_CLASS),
+        chips,
+        createElement(doc, 'p', PLAYER_OVERVIEW_CLASS),
+    );
+    const bottom = page.querySelector(OSD_BOTTOM);
+    if (bottom) {
+        bottom.before(info);
+    } else {
+        page.append(info);
+    }
+    return info;
+}
+
+/** The end time as the last chip: Jellyfin's own text ("Ends at 9:52 PM", translated), without its leading spaces. */
+function showEndsAt(info, page) {
+    const chip = info.querySelector(`.${PLAYER_ENDS_AT_CLASS}`);
+    const text = page.querySelector(ENDS_AT_TEXT)?.textContent.trim() ?? '';
+    if (chip.textContent !== text) {
+        chip.textContent = text;
+    }
+    chip.hidden = text === '';
+}
+
+async function loadPlayingItem(win, apiClient, page, itemId) {
+    const query = new URLSearchParams({ userId: apiClient.getCurrentUserId() });
+    try {
+        const response = await authorizedFetch(win, apiClient, `Items/${encodeURIComponent(itemId)}?${query}`);
+        const item = await response.json();
+        const info = page.querySelector(`.${PLAYER_INFO_CLASS}`);
+        // Another item may have started while this one loaded.
+        if (info?.dataset.itemId === itemId) {
+            fillPlayerInfo(info, playerInfo(item));
+        }
+    } catch (error) {
+        win.console.debug('Ambient Dark: playing item not loaded', error);
+    }
+}
+
+function fillPlayerInfo(info, { title, episode, chips, overview }) {
+    const doc = info.ownerDocument;
+    showText(info.querySelector(`.${PLAYER_TITLE_CLASS}`), title);
+    showText(info.querySelector(`.${PLAYER_EPISODE_CLASS}`), episode);
+    showText(info.querySelector(`.${PLAYER_OVERVIEW_CLASS}`), overview);
+    const endsAt = info.querySelector(`.${PLAYER_ENDS_AT_CLASS}`);
+    for (const chip of info.querySelectorAll(`.${PLAYER_CHIP_CLASS}:not(.${PLAYER_ENDS_AT_CLASS})`)) {
+        chip.remove();
+    }
+    endsAt.before(...chips.map((text) => createElement(doc, 'li', PLAYER_CHIP_CLASS, text)));
+    info.hidden = title === '';
+}
+
+function showText(element, text) {
+    element.textContent = text;
+    element.hidden = text === '';
 }
 
 /* ---------- avatar gallery ---------- */
@@ -736,7 +1225,7 @@ function createDialog(win) {
     const panel = createElement(doc, 'div', 'ambientdark-avatar-dialog');
     const header = createElement(doc, 'div', 'ambientdark-avatar-header');
     const closeButton = createElement(doc, 'button', 'ambientdark-avatar-close', '×');
-    const body = createElement(doc, 'div', 'ambientdark-avatar-groups');
+    const body = doc.createElement('div');
     const message = createElement(doc, 'p', 'ambientdark-avatar-message', 'Loading…');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');

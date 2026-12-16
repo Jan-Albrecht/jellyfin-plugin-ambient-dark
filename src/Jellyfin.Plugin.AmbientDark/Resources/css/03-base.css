@@ -77,7 +77,7 @@ body { color: var(--t-text); }
 
 /* ---------- Detail page ---------- */
 .detailPagePrimaryContainer, .detailRibbon { background: linear-gradient(180deg, transparent, var(--t-bg) 70%) !important; }
-.itemDetailPage .itemName, .itemName.infoText { font-weight: var(--t-heading-weight) !important; letter-spacing: -0.03em; }
+.itemDetailPage .itemName, .itemName.infoText { font-weight: var(--t-heading-weight) !important; }
 .itemMiscInfo { color: var(--t-muted); font-weight: 600; }
 /* info row (year, runtime, rating …): plain text like the original; only the age rating outlined */
 .mediaInfoOfficialRating { border-radius: 4px !important; border: 1px solid rgba(255,255,255,.4) !important; padding: .05em .45em !important; }
@@ -96,7 +96,6 @@ body { color: var(--t-text); }
 .dialog, .formDialog, .actionSheet { background: var(--t-surface) !important; color: var(--t-text); border: 1px solid var(--t-border-hi); border-radius: var(--t-radius) !important; }
 .dialogBackdropOpened { background: rgba(0,0,0,.6) !important; backdrop-filter: blur(4px); }
 .formDialogHeader { background: transparent !important; border-bottom: 1px solid var(--t-border); }
-.actionSheetMenuItem:hover { background: var(--t-hover) !important; }
 
 /* ---------- Login ---------- */
 #loginPage, .loginPage { background: var(--t-bg) !important; }

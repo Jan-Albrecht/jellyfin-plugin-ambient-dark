@@ -11,5 +11,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- Release builds (the shipped DLL) write neutral paths (/_/...) instead of this machine's folders into the DLL
+         and its PDB. Debug builds keep the real paths for the debugger. -->
+    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 </Project>

@@ -5,8 +5,8 @@
    white Outfit at the bottom left. 100% CSS: no images. The name is read
    from each tile's own label, so every library (also new ones) works
    automatically; Jellyfin's name label below the tile is hidden there.
-   Sizes are the design's at a 384px wide tile and scale with the tile
-   (px first for browsers without container units).
+   Sizes are the design's at a 384px wide tile, in cqw so they scale with
+   the tile.
    A picture set under Dashboard → Libraries → ⋮ → Edit images is kept:
    the plugin excludes those libraries (by data-id) from the cover rules
    below. Jellyfin's generated collage still gets the cover.
@@ -43,7 +43,6 @@
   justify-content: flex-end !important;
   align-items: flex-start !important;
   box-sizing: border-box !important;
-  padding: 24px !important;
   padding: 6.25cqw !important;
   background-color: var(--t-tile-base) !important;
   background-image: radial-gradient(110% 95% at 100% 100%, rgba(var(--t-accent-rgb),.44) 0%, transparent 60%) !important;
@@ -68,10 +67,10 @@
   content: "";
   position: relative; z-index: 2; pointer-events: none;
   flex: none;
-  width: 32px; width: 8.333cqw;
-  height: 4px; height: 1.042cqw;
-  margin-bottom: 12px; margin-bottom: 3.125cqw;
-  border-radius: 2px; border-radius: .521cqw;
+  width: 8.333cqw;
+  height: 1.042cqw;
+  margin-bottom: 3.125cqw;
+  border-radius: .521cqw;
   background: var(--t-accent);
 }
 
@@ -93,7 +92,7 @@
   color: #FFFFFF;
   font-family: 'Outfit', 'Inter', sans-serif;
   font-weight: 700; font-style: normal; text-transform: none;
-  font-size: 38px; font-size: 9.896cqw;
+  font-size: 9.896cqw;
   letter-spacing: .005em; line-height: 1.1;
   text-shadow: none;
 }
