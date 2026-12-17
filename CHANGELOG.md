@@ -3,6 +3,11 @@
 One section per released version. When a version is released, its section becomes the changelog Jellyfin
 shows on the plugin page under "Revision History", so write it for people who use the plugin.
 
+## 1.2.0.1
+
+- The video player's buttons no longer stay in a row on the left about every second or third time a video
+  starts. The player now always gets its layout, and the paused info and dimming show every time.
+
 ## 1.2.0.0
 
 - **New detail pages.** Movie, show, season and episode pages get a new layout: the title logo in the
