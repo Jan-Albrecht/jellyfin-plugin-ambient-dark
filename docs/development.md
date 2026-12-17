@@ -190,8 +190,10 @@ page. The panel narrows the middle column afterwards, so when the panel or the o
 the clamped overview again (`isCutOff`, with Jellyfin's 2px tolerance) and shows or hides the link. An overview
 the user has opened is left alone.
 
-In the video player (`#videoOsdPage`, desktop and mobile layouts) the script moves Jellyfin's controls into three
-groups (`OSD_GROUPS`): the end time; the transport, which keeps only buttons that come in pairs around play, so
+In the video player (`#videoOsdPage`, desktop and mobile layouts) the script works on the player page on screen
+(`SHOWN_PLAYER_PAGE`): Jellyfin can keep an earlier player page, hidden, in front of the one it shows, both with
+that id, and the first match then left the shown player as Jellyfin built it. The script moves Jellyfin's controls
+into three groups (`OSD_GROUPS`): the end time; the transport, which keeps only buttons that come in pairs around play, so
 play stays in the middle; and the rest, previous and next track first. Jellyfin looks its controls up by class
 anywhere in the page, so they keep working. The volume (`.volumeButtons`) is never moved: it holds an
 `emby-slider`, and moving one makes Jellyfin's custom element polyfill run its detach code, which clears the
