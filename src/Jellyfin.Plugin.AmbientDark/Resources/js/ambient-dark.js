@@ -121,7 +121,11 @@ const OVERVIEW_EXPAND = '.overview-expand';
 const CLAMP_TOLERANCE_PX = 2;
 
 /* Video player (12-player.css), in the layouts of PANEL_LAYOUTS */
-const PLAYER_PAGE = '#videoOsdPage';
+/**
+ * The player page on screen. Jellyfin can keep an earlier player page, hidden, in front of the one it shows (both
+ * with this id), so the first #videoOsdPage in the document is not always the one on screen.
+ */
+const SHOWN_PLAYER_PAGE = `#videoOsdPage:not(.${JELLYFIN_HIDDEN_CLASS})`;
 /** Jellyfin's play/pause button shows the play icon while the video is paused. */
 const PAUSED_ICON = '.btnPause .play_arrow';
 /** On <html> while the player shows paused, for 12-player.css. */
@@ -616,7 +620,7 @@ function startPageLayouts(win, apiClient) {
         for (const page of doc.querySelectorAll(DETAIL_PAGES)) {
             updateDetailPage(doc, page, changes);
         }
-        const player = doc.querySelector(PLAYER_PAGE);
+        const player = doc.querySelector(SHOWN_PLAYER_PAGE);
         if (player) {
             updatePlayerPage(win, apiClient, player);
         }
@@ -835,11 +839,10 @@ function leadingText(element) {
  * Writes onto <html> whether the player shows paused (PLAYER_PAUSED_ATTRIBUTE) and whether it shows the playing item's
  * info then (PLAYER_PAUSED_INFO_ATTRIBUTE): 12-player.css dims the picture, shows the info and empties the top bar,
  * which lies outside the player page. Asking the page with :has() instead made every style update in the player
- * several times slower. A hidden or missing player is not paused.
+ * several times slower. `player` is the player page on screen; without one nothing is paused.
  */
 function markPlayerState(doc, player) {
-    const shown = player !== null && !player.classList.contains(JELLYFIN_HIDDEN_CLASS);
-    const paused = shown && player.querySelector(PAUSED_ICON) !== null;
+    const paused = player !== null && player.querySelector(PAUSED_ICON) !== null;
     const info = paused ? player.querySelector(`.${PLAYER_INFO_CLASS}`) : null;
     doc.documentElement.toggleAttribute(PLAYER_PAUSED_ATTRIBUTE, paused);
     doc.documentElement.toggleAttribute(PLAYER_PAUSED_INFO_ATTRIBUTE, info !== null && !info.hidden);

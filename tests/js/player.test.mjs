@@ -612,6 +612,23 @@ test('the TV layout keeps Jellyfin\'s player as it is', async () => {
     assert.deepEqual(pausedMarks(win), NOT_PAUSED);
 });
 
+test('the player on screen gets the design while Jellyfin keeps an earlier, hidden player page in front of it', async () => {
+    const earlier = playerPage().replace('class="page libraryPage"', 'class="page libraryPage hide"');
+    const { win } = startPlayer(earlier + playerPage());
+    await flush();
+    const [hidden, shown] = win.document.querySelectorAll('#videoOsdPage');
+
+    assert.equal(shown.querySelectorAll('.ambientdark-osd-group').length, OSD_GROUPS.length);
+    assert.equal(shown.querySelector('.ambientdark-player-info').hidden, false);
+    assert.equal(hidden.querySelector('.ambientdark-osd-group'), null, 'the hidden page is left alone');
+    assert.deepEqual(pausedMarks(win), { paused: true, info: true });
+
+    shown.classList.add('hide');
+    hidden.classList.remove('hide');
+    await flush();
+    assert.equal(hidden.querySelectorAll('.ambientdark-osd-group').length, OSD_GROUPS.length, 'shown again, it gets the design too');
+});
+
 test('<html> carries whether the player shows paused, and whether the item\'s info shows then, for the CSS', async () => {
     const { win } = startPlayer();
     assert.deepEqual(pausedMarks(win), { paused: true, info: false }, 'no info while the item loads');
