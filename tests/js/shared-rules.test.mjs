@@ -4,9 +4,11 @@ import { readFileSync } from 'node:fs';
 import {
     groupAvatars as groupInWebClient, TILE_NAME_FITS, PANEL_TABS, PANEL_PARTS, PANEL_LABEL_ATTRIBUTE, PANEL_LAYOUTS,
     OSD_GROUPS, OSD_COMPACT_CLASS, OSD_STACKED_CLASS, OSD_LABEL_CLASS, OSD_HEIGHT_PROPERTY, PLAYER_PAUSED_ATTRIBUTE,
-    PLAYER_PAUSED_INFO_ATTRIBUTE,
+    PLAYER_PAUSED_INFO_ATTRIBUTE, pickLanguage as pickInWebClient, translate as translateInWebClient,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
-import { groupAvatars as groupOnAdminPage } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
+import {
+    groupAvatars as groupOnAdminPage, pickLanguage as pickOnAdminPage, translate as translateOnAdminPage,
+} from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
 
 const source = (path) => readFileSync(new URL(`../../src/Jellyfin.Plugin.AmbientDark/${path}`, import.meta.url), 'utf8');
 
@@ -56,7 +58,7 @@ for (const [design, fit] of TILE_NAME_FITS) {
 }
 
 test('the settings page offers every tile design the server knows, in its order', () => {
-    const options = [...source('Configuration/configPage.html').matchAll(/<option value="(\w+)">/g)].map((m) => m[1]);
+    const options = [...source('Configuration/configPage.html').matchAll(/<option value="(\w+)"/g)].map((m) => m[1]);
 
     assert.deepEqual(options, serverDesigns('All'));
 });
@@ -153,4 +155,23 @@ test('groupAvatars groups every gallery the same way in the web client and on th
 
 test('groupAvatars has the same code in the web client and on the admin page', () => {
     assert.equal(groupInWebClient.toString(), groupOnAdminPage.toString());
+});
+
+// Each script also keeps its own copy of the helpers that pick the language and the text.
+
+const LANGUAGES = ['de', 'de-AT', 'DE_ch', 'en-us', 'pt-BR', 'fr', '', undefined];
+const TEXTS = { en: { a: 'A {0}', b: 'B' }, de: { a: 'Ä {0} {1}' }, 'pt-br': { b: 'Bê' } };
+
+test('pickLanguage and translate pick the same texts in the web client and on the admin page', () => {
+    for (const lang of LANGUAGES) {
+        assert.equal(pickInWebClient(lang, Object.keys(TEXTS)), pickOnAdminPage(lang, Object.keys(TEXTS)), String(lang));
+        for (const key of ['a', 'b', 'missing']) {
+            assert.equal(translateInWebClient(TEXTS, lang, key, ['x']), translateOnAdminPage(TEXTS, lang, key, ['x']), `${lang} ${key}`);
+        }
+    }
+});
+
+test('pickLanguage and translate have the same code in the web client and on the admin page', () => {
+    assert.equal(pickInWebClient.toString(), pickOnAdminPage.toString());
+    assert.equal(translateInWebClient.toString(), translateOnAdminPage.toString());
 });
