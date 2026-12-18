@@ -40,8 +40,12 @@ public sealed class AvatarStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task AddAsync_RejectsUnknownType() =>
-        await Assert.ThrowsAsync<AvatarValidationException>(() => AddAsync("GIF89a"u8.ToArray(), "a.gif"));
+    public async Task AddAsync_RejectsUnknownType()
+    {
+        var refusal = await Assert.ThrowsAsync<AvatarValidationException>(() => AddAsync("GIF89a"u8.ToArray(), "a.gif"));
+
+        Assert.Equal(AvatarValidationException.UnsupportedFormat, refusal.Code);
+    }
 
     [Fact]
     public async Task AddAsync_RejectsTooLargeFile()
@@ -49,7 +53,9 @@ public sealed class AvatarStoreTests : IDisposable
         var data = new byte[AvatarStore.MaxFileBytes + 1];
         ImageSnifferTests.PngBytes.CopyTo(data, 0);
 
-        await Assert.ThrowsAsync<AvatarValidationException>(() => AddAsync(data));
+        var refusal = await Assert.ThrowsAsync<AvatarValidationException>(() => AddAsync(data));
+
+        Assert.Equal(AvatarValidationException.TooLarge, refusal.Code);
         Assert.Empty(_store.List());
     }
 

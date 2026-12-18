@@ -12,5 +12,18 @@ public sealed class AvatarEntry
     public int Order { get; set; }
 }
 
-/// <summary>An upload was rejected (type or size); the message is shown to the admin.</summary>
-public sealed class AvatarValidationException(string message) : Exception(message);
+/// <summary>
+/// An upload was rejected (type or size). <see cref="Code"/> names the reason for the settings page, which words it in
+/// the admin's language; the message is the English text.
+/// </summary>
+public sealed class AvatarValidationException(string code, string message) : Exception(message)
+{
+    // The reasons an upload is refused, as the settings page knows them (ERROR_KEYS in configPage.js;
+    // tests/js/shared-rules.test.mjs compares both lists).
+    public const string NoImage = "noImage";
+    public const string UnsupportedFormat = "unsupportedFormat";
+    public const string TooLarge = "tooLarge";
+
+    /// <summary>One of the reasons above.</summary>
+    public string Code { get; } = code;
+}

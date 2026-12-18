@@ -7,7 +7,8 @@ import {
     PLAYER_PAUSED_INFO_ATTRIBUTE, pickLanguage as pickInWebClient, translate as translateInWebClient,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
 import {
-    groupAvatars as groupOnAdminPage, pickLanguage as pickOnAdminPage, translate as translateOnAdminPage,
+    groupAvatars as groupOnAdminPage, pickLanguage as pickOnAdminPage, translate as translateOnAdminPage, ERROR_KEYS,
+    PROBLEM_KEYS,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
 
 const source = (path) => readFileSync(new URL(`../../src/Jellyfin.Plugin.AmbientDark/${path}`, import.meta.url), 'utf8');
@@ -174,4 +175,13 @@ test('pickLanguage and translate pick the same texts in the web client and on th
 test('pickLanguage and translate have the same code in the web client and on the admin page', () => {
     assert.equal(pickInWebClient.toString(), pickOnAdminPage.toString());
     assert.equal(translateInWebClient.toString(), translateOnAdminPage.toString());
+});
+
+/** The codes a C# file names in its `public const string X = "code";` lines. */
+const serverCodes = (path) => [...source(path).matchAll(/public const string \w+ = "(\w+)";/g)].map((m) => m[1]);
+
+// The server names a refused upload or an unusable manifest with a code; the settings page words each code.
+test('the settings page has a text for every code the server names a refused upload or a manifest problem with', () => {
+    assert.deepEqual(Object.keys(ERROR_KEYS).sort(), serverCodes('Avatars/AvatarEntry.cs').sort());
+    assert.deepEqual(Object.keys(PROBLEM_KEYS).sort(), serverCodes('Repository/RepositoryProblem.cs').sort());
 });

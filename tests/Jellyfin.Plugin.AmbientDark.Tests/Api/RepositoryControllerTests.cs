@@ -98,6 +98,33 @@ public sealed class RepositoryControllerTests : IDisposable
         Assert.Equal([new Uri(publicUrl)], _http.RequestedUrls);
     }
 
+    // The settings page words the problems it knows by their code, in the admin's language.
+    [Fact]
+    public async Task GetStatus_ManifestWithoutThePlugin_GivesTheProblemWithItsCode()
+    {
+        const string listedUrl = "http://192.0.2.5:8096/" + OwnRepository.ManifestRoute;
+        _server.PluginRepositories = [new RepositoryInfo { Name = "Mine", Url = listedUrl }];
+        var http = new FakeHttpHandler((_, _) => Task.FromResult(JsonAnswer(Array.Empty<object>())));
+        var check = new RepositoryCheck(_plugins.Object, http.CreateFactory().Object, new OwnRepository(ServerConfigMock.Create(_server).Object));
+
+        var status = (await new RepositoryController(_plugins.Object, check).GetStatus(CancellationToken.None)).Value!;
+
+        Assert.Equal("the manifest doesn't list Ambient Dark", status.ManifestError);
+        Assert.Equal(RepositoryProblem.NotInManifest, status.ManifestErrorCode);
+        Assert.Empty(status.ManifestErrorArgs);
+    }
+
+    [Fact]
+    public async Task GetStatus_WorkingManifest_HasNoProblemCode()
+    {
+        _server.PluginRepositories = [new RepositoryInfo { Name = "Mine", Url = "http://192.0.2.5:8096/" + OwnRepository.ManifestRoute }];
+
+        var status = (await _controller.GetStatus(CancellationToken.None)).Value!;
+
+        Assert.Null(status.ManifestErrorCode);
+        Assert.Empty(status.ManifestErrorArgs);
+    }
+
     [Fact]
     public async Task GetStatus_ReportsTheMetaJsonProblemAndFolder()
     {

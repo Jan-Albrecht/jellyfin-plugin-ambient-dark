@@ -52,7 +52,7 @@ public sealed partial class AvatarStore(IApplicationPaths applicationPaths, ILog
     {
         var data = await ReadLimitedAsync(content, cancellationToken).ConfigureAwait(false);
         var format = ImageSniffer.Detect(data)
-            ?? throw new AvatarValidationException("Only PNG, JPEG and WebP images are allowed.");
+            ?? throw new AvatarValidationException(AvatarValidationException.UnsupportedFormat, "Only PNG, JPEG and WebP images are allowed.");
         var id = Guid.NewGuid().ToString("N");
         var entry = new AvatarEntry { Id = id, FileName = id + format.Extension, Label = CreateLabel(originalFileName) };
 
@@ -141,7 +141,7 @@ public sealed partial class AvatarStore(IApplicationPaths applicationPaths, ILog
         {
             if (buffer.Length + read > MaxFileBytes)
             {
-                throw new AvatarValidationException("The image is larger than 1 MB.");
+                throw new AvatarValidationException(AvatarValidationException.TooLarge, "The image is larger than 1 MB.");
             }
 
             await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);

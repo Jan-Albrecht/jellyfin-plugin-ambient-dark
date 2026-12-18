@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Jellyfin.Extensions.Json;
@@ -15,10 +16,14 @@ namespace Jellyfin.Plugin.AmbientDark.Repository;
 public sealed class RepositoryCheck(IPluginManager pluginManager, IHttpClientFactory httpClientFactory, OwnRepository repository)
 {
     private const string MetaFileName = "meta.json";
-    private const string NotInManifest = "the manifest doesn't list Ambient Dark";
+    private const string SecondsFormat = "0.#";
+
+    private static readonly RepositoryProblem NotInManifest =
+        new(RepositoryProblem.NotInManifest, "the manifest doesn't list Ambient Dark", []);
 
     // Jellyfin drops a package without versions, as if the manifest didn't list it.
-    private const string NoVersion = "the manifest lists Ambient Dark without a version";
+    private static readonly RepositoryProblem NoVersion =
+        new(RepositoryProblem.NoVersion, "the manifest lists Ambient Dark without a version", []);
 
     // The admin page waits for this check; Jellyfin's own catalogue load would wait much longer.
     private static readonly TimeSpan DefaultManifestTimeout = TimeSpan.FromSeconds(5);
@@ -56,7 +61,7 @@ public sealed class RepositoryCheck(IPluginManager pluginManager, IHttpClientFac
     /// Downloads the manifest the way Jellyfin does (its default HTTP client and JSON settings).
     /// </summary>
     /// <returns>Why it can't be used, or <c>null</c> if it lists the plugin with at least one version.</returns>
-    public async Task<string?> ManifestProblemAsync(string url, CancellationToken cancellationToken)
+    public async Task<RepositoryProblem?> ManifestProblemAsync(string url, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(ManifestTimeout);
@@ -69,15 +74,16 @@ public sealed class RepositoryCheck(IPluginManager pluginManager, IHttpClientFac
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return $"no answer within {ManifestTimeout.TotalSeconds:0.#} seconds";
+            var seconds = ManifestTimeout.TotalSeconds.ToString(SecondsFormat, CultureInfo.InvariantCulture);
+            return new RepositoryProblem(RepositoryProblem.NoAnswer, $"no answer within {seconds} seconds", [seconds]);
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or UriFormatException or NotSupportedException)
         {
-            return ex.Message;
+            return RepositoryProblem.Described(ex.Message);
         }
     }
 
-    private static string? ListingProblem(PackageInfo[]? packages)
+    private static RepositoryProblem? ListingProblem(PackageInfo[]? packages)
     {
         var package = packages is null ? null : Array.Find(packages, candidate => candidate.Id == Plugin.PluginId);
         if (package is null)

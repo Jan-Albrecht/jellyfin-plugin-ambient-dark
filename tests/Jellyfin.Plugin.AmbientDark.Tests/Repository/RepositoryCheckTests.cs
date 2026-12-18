@@ -95,7 +95,11 @@ public sealed class RepositoryCheckTests : IDisposable
     [InlineData("[{\"guid\":\"00000000-0000-0000-0000-000000000001\",\"name\":\"Other\",\"versions\":[]}]")]
     public async Task ManifestProblem_PluginNotInManifest_SaysSo(string body)
     {
-        Assert.Equal("the manifest doesn't list Ambient Dark", await CreateWithAnswer(HttpStatusCode.OK, body).ManifestProblemAsync(Url, CancellationToken.None));
+        var problem = await CreateWithAnswer(HttpStatusCode.OK, body).ManifestProblemAsync(Url, CancellationToken.None);
+
+        Assert.Equal(RepositoryProblem.NotInManifest, problem!.Code);
+        Assert.Equal("the manifest doesn't list Ambient Dark", problem.Message);
+        Assert.Empty(problem.Args);
     }
 
     [Fact]
@@ -103,7 +107,10 @@ public sealed class RepositoryCheckTests : IDisposable
     {
         var body = $"[{{\"guid\":\"{Plugin.PluginId}\",\"name\":\"Ambient Dark\",\"versions\":[]}}]";
 
-        Assert.Equal("the manifest lists Ambient Dark without a version", await CreateWithAnswer(HttpStatusCode.OK, body).ManifestProblemAsync(Url, CancellationToken.None));
+        var problem = await CreateWithAnswer(HttpStatusCode.OK, body).ManifestProblemAsync(Url, CancellationToken.None);
+
+        Assert.Equal(RepositoryProblem.NoVersion, problem!.Code);
+        Assert.Equal("the manifest lists Ambient Dark without a version", problem.Message);
     }
 
     [Fact]
@@ -111,7 +118,8 @@ public sealed class RepositoryCheckTests : IDisposable
     {
         var problem = await CreateWithAnswer(HttpStatusCode.NotFound, string.Empty).ManifestProblemAsync(Url, CancellationToken.None);
 
-        Assert.Contains("404", problem, StringComparison.Ordinal);
+        Assert.Null(problem!.Code);
+        Assert.Contains("404", problem.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -125,7 +133,11 @@ public sealed class RepositoryCheckTests : IDisposable
     {
         var check = Create(new FakeHttpHandler((_, _) => throw new HttpRequestException("Connection refused (localhost:8096)")));
 
-        Assert.Equal("Connection refused (localhost:8096)", await check.ManifestProblemAsync(Url, CancellationToken.None));
+        var problem = await check.ManifestProblemAsync(Url, CancellationToken.None);
+
+        Assert.Null(problem!.Code);
+        Assert.Equal("Connection refused (localhost:8096)", problem.Message);
+        Assert.Empty(problem.Args);
     }
 
     [Fact]
@@ -147,7 +159,11 @@ public sealed class RepositoryCheckTests : IDisposable
             ManifestTimeout = TimeSpan.FromMilliseconds(100),
         };
 
-        Assert.Equal("no answer within 0.1 seconds", await check.ManifestProblemAsync(Url, CancellationToken.None));
+        var problem = await check.ManifestProblemAsync(Url, CancellationToken.None);
+
+        Assert.Equal(RepositoryProblem.NoAnswer, problem!.Code);
+        Assert.Equal("no answer within 0.1 seconds", problem.Message);
+        Assert.Equal(["0.1"], problem.Args);
     }
 
     [Fact]

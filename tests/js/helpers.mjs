@@ -105,9 +105,32 @@ export function fakeJellyfinProfilePage(win, userId = 'u1') {
     return page;
 }
 
+/** A route's answer with a status and a JSON body, such as the server's ErrorDto for a refused upload. */
+export class JsonAnswer {
+    constructor(status, body) {
+        this.status = status;
+        this.body = body;
+    }
+}
+
+const JSON_CONTENT_TYPE = 'application/json; charset=utf-8';
+const TEXT_CONTENT_TYPE = 'text/plain; charset=utf-8';
+
+/** The answer to a request: a JsonAnswer as given, a number as that status, anything else as a 200 with it as body. */
+function answerOf(route) {
+    if (route instanceof JsonAnswer) {
+        return { status: route.status, body: route.body, text: JSON.stringify(route.body), contentType: JSON_CONTENT_TYPE };
+    }
+    if (typeof route === 'number') {
+        return { status: route, body: undefined, text: route >= 400 ? `error ${route}` : '', contentType: TEXT_CONTENT_TYPE };
+    }
+    const isText = typeof route === 'string';
+    return { status: 200, body: route, text: isText ? route : '', contentType: isText ? TEXT_CONTENT_TYPE : JSON_CONTENT_TYPE };
+}
+
 /**
- * Fake fetch: `routes` maps "METHOD path" to a JSON body, a string (text body), an Error (network) or a number
- * (HTTP status).
+ * Fake fetch: `routes` maps "METHOD path" to a JSON body, a string (text body), an Error (network), a number
+ * (HTTP status) or a JsonAnswer (status with a JSON body).
  */
 export function createFetch(routes) {
     const calls = [];
@@ -119,17 +142,13 @@ export function createFetch(routes) {
         if (route instanceof Error) {
             throw route;
         }
-        const status = typeof route === 'number' ? route : 200;
+        const answer = answerOf(route);
         return {
-            ok: status < 400,
-            status,
-            json: async () => route,
-            text: async () => {
-                if (status >= 400) {
-                    return `error ${status}`;
-                }
-                return typeof route === 'string' ? route : '';
-            },
+            ok: answer.status < 400,
+            status: answer.status,
+            headers: { get: (name) => (name.toLowerCase() === 'content-type' ? answer.contentType : null) },
+            json: async () => answer.body,
+            text: async () => answer.text,
             blob: async () => new Blob(['img'], { type: 'image/png' }),
         };
     };

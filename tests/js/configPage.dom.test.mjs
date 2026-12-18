@@ -2,7 +2,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import initPage, { DEFAULT_ACCENT } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
-import { createWindow, createFetch, flush, SERVER, STRINGS } from './helpers.mjs';
+import { createWindow, createFetch, flush, JsonAnswer, SERVER, STRINGS } from './helpers.mjs';
 
 const pageHtml = readFileSync(new URL('../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.html', import.meta.url), 'utf8');
 const AVATARS = [
@@ -138,6 +138,40 @@ test('uploading files posts each one and lists errors', async () => {
 
     assert.ok(fetchCalls.some((call) => call.key === 'POST AmbientDark/avatars'));
     assert.match(view.querySelector('#ambientDarkAvatarMessage').textContent, /bad\.gif: error 400/);
+});
+
+async function uploadFile(win, view, name) {
+    const input = view.querySelector('#ambientDarkAvatarFiles');
+    Object.defineProperty(input, 'files', { value: [new win.File(['x'], name)], configurable: true });
+    input.dispatchEvent(new win.Event('change'));
+    await flush();
+    await flush();
+    return view.querySelector('#ambientDarkAvatarMessage').textContent;
+}
+
+test('a refused upload names its reason in the page\'s language, by the code the server sends', async () => {
+    const tooLarge = new JsonAnswer(400, { code: 'tooLarge', message: 'The image is larger than 2 MB.' });
+    const german = { ...STRINGS, de: { 'errors.tooLarge': 'Das Bild ist zu groß.' } };
+    const { win, view } = setUp({ 'GET AmbientDark/strings': german, 'POST AmbientDark/avatars': tooLarge });
+    win.document.documentElement.lang = 'de';
+    await show(view, win);
+
+    assert.match(await uploadFile(win, view, 'big.png'), /big\.png: Das Bild ist zu groß\./);
+});
+
+test('a refused upload with a code the page doesn\'t know shows the server\'s message', async () => {
+    const refusal = new JsonAnswer(400, { code: 'somethingNew', message: 'Said by the server.' });
+    const { win, view } = setUp({ 'POST AmbientDark/avatars': refusal });
+    await show(view, win);
+
+    assert.match(await uploadFile(win, view, 'odd.png'), /odd\.png: Said by the server\./);
+});
+
+test('a JSON answer without a message keeps the answer itself as the error', async () => {
+    const { win, view } = setUp({ 'POST AmbientDark/avatars': new JsonAnswer(400, { title: 'Bad Request' }) });
+    await show(view, win);
+
+    assert.match(await uploadFile(win, view, 'odd.png'), /odd\.png: \{"title":"Bad Request"\}/);
 });
 
 test('dropping files on the drop zone uploads them', async () => {

@@ -48,7 +48,7 @@ public sealed class AvatarsController(
     {
         if (file is null || file.Length == 0)
         {
-            return BadRequest("No image received.");
+            return BadRequest(new ErrorDto { Code = AvatarValidationException.NoImage, Message = "No image received." });
         }
 
         try
@@ -62,7 +62,7 @@ public sealed class AvatarsController(
         }
         catch (AvatarValidationException ex)
         {
-            return BadRequest(ex.Message);
+            return BadRequest(new ErrorDto { Code = ex.Code, Message = ex.Message });
         }
     }
 

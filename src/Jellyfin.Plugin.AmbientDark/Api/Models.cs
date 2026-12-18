@@ -51,6 +51,19 @@ public sealed class AvatarOrderRequest
     public IReadOnlyList<string> Ids { get; init; } = [];
 }
 
+/// <summary>
+/// A refused request: <see cref="Code"/> names the reason for the settings page, which words it in the admin's
+/// language; <see cref="Message"/> is the English text for every other caller.
+/// </summary>
+public sealed class ErrorDto
+{
+    [JsonPropertyName("code")]
+    public string Code { get; init; } = string.Empty;
+
+    [JsonPropertyName("message")]
+    public string Message { get; init; } = string.Empty;
+}
+
 /// <summary>Which client features <c>ambient-dark.js</c> should start.</summary>
 public sealed class ClientConfigDto
 {
@@ -129,6 +142,17 @@ public sealed class RepositoryStatusDto
     /// </summary>
     [JsonPropertyName("manifestError")]
     public string? ManifestError { get; init; }
+
+    /// <summary>
+    /// The code of <see cref="ManifestError"/> if the settings page words it itself
+    /// (<see cref="Repository.RepositoryProblem.Code"/>), else <c>null</c>.
+    /// </summary>
+    [JsonPropertyName("manifestErrorCode")]
+    public string? ManifestErrorCode { get; init; }
+
+    /// <summary>The values of the placeholders in the settings page's text for <see cref="ManifestErrorCode"/>.</summary>
+    [JsonPropertyName("manifestErrorArgs")]
+    public IReadOnlyList<string> ManifestErrorArgs { get; init; } = [];
 
     /// <summary>Why Jellyfin can't write the plugin's meta.json, or <c>null</c>.</summary>
     [JsonPropertyName("metaJsonError")]

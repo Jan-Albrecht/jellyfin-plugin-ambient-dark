@@ -16,6 +16,8 @@ export const DEFAULT_ACCENT = '#8080FF';
 const FALLBACK_LANGUAGE = 'en';
 /** A placeholder in a text: {0}, {1} … */
 const PLACEHOLDER = /\{(\d+)\}/g;
+/** Answers in JSON (application/json, application/problem+json), such as the server's ErrorDto. */
+const JSON_CONTENT = 'json';
 
 /**
  * The libraries the tile preview shows, with the keys of their names and Jellyfin's icons for them (Material Icons
@@ -52,6 +54,23 @@ const MODE_KEYS = {
     IndexFile: 'settings.mode.indexFile',
     Branding: 'settings.mode.branding',
     None: 'settings.mode.none',
+};
+
+/**
+ * The texts of the reasons the server refuses an upload with (ErrorDto.code, the codes of AvatarValidationException;
+ * tests/js/shared-rules.test.mjs compares both lists).
+ */
+export const ERROR_KEYS = {
+    noImage: 'errors.noImage',
+    unsupportedFormat: 'errors.unsupportedFormat',
+    tooLarge: 'errors.tooLarge',
+};
+
+/** The texts of the manifest problems the server names with a code (RepositoryProblem's codes), compared likewise. */
+export const PROBLEM_KEYS = {
+    noAnswer: 'repository.problem.noAnswer',
+    notInManifest: 'repository.problem.notInManifest',
+    noVersion: 'repository.problem.noVersion',
 };
 
 /**
@@ -125,6 +144,18 @@ export function describeMode(mode, text) {
     return text(ownValue(MODE_KEYS, mode) ?? MODE_KEYS.None);
 }
 
+/** What went wrong: in the admin's language for a reason the server names with a code, else as the error says it. */
+export function describeError(error, text) {
+    const key = ownValue(ERROR_KEYS, error?.code);
+    return key ? text(key) : (error?.message ?? text('settings.requestFailed'));
+}
+
+/** Why the manifest can't be used: in the admin's language for a problem the server names with a code, else as .NET says it. */
+function manifestProblem(repository, text) {
+    const key = ownValue(PROBLEM_KEYS, repository.manifestErrorCode);
+    return key ? text(key, repository.manifestErrorArgs ?? []) : repository.manifestError;
+}
+
 /**
  * The repository that lists Ambient Dark; without a working one the plugin page shows a repository warning. That is
  * the public Ambient Dark repository if it is listed, else the plugin's own entry, which points at the manifest the
@@ -142,7 +173,7 @@ export function describeRepository(repository, browserManifestUrl, text) {
         return text('repository.notListed', [repository.manifestUrl, page]);
     }
     if (repository.manifestError) {
-        return text('repository.listedUnusable', [repository.manifestUrl, repository.manifestError, browserManifestUrl, page]);
+        return text('repository.listedUnusable', [repository.manifestUrl, manifestProblem(repository, text), browserManifestUrl, page]);
     }
     return text('repository.listed', [page]);
 }
@@ -156,7 +187,7 @@ function describeMetaJsonError(repository, text) {
 function describePublicRepository(repository, text) {
     const url = repository.publicRepositoryUrl;
     return repository.manifestError
-        ? text('repository.publicUnusable', [url, repository.manifestError, text('repository.page')])
+        ? text('repository.publicUnusable', [url, manifestProblem(repository, text), text('repository.page')])
         : text('repository.public', [url]);
 }
 
@@ -261,9 +292,21 @@ async function request(path, init = {}) {
     const headers = { Authorization: `MediaBrowser Token="${ApiClient.accessToken()}"`, ...(init.headers ?? {}) };
     const response = await fetch(ApiClient.getUrl(path), { ...init, headers });
     if (!response.ok) {
-        throw new Error((await response.text()) || `HTTP ${response.status}`);
+        throw await requestError(response);
     }
     return response;
+}
+
+/** The error of a refused request: the answer's text, or for an answer in JSON (ErrorDto) its message and code. */
+async function requestError(response) {
+    const answer = await response.text();
+    const error = new Error(answer || `HTTP ${response.status}`);
+    if (answer && response.headers.get('Content-Type')?.includes(JSON_CONTENT)) {
+        const body = JSON.parse(answer);
+        error.code = body?.code;
+        error.message = body?.message ?? error.message;
+    }
+    return error;
 }
 
 const setText = (view, selector, text) => {
@@ -272,7 +315,7 @@ const setText = (view, selector, text) => {
 
 function showError(error, state) {
     Dashboard.hideLoadingMsg();
-    Dashboard.alert('Ambient Dark: ' + (error?.message ?? state.text('settings.requestFailed')));
+    Dashboard.alert('Ambient Dark: ' + describeError(error, state.text));
 }
 
 /** The texts come once per page; they are written on every visit, as the language can change in between. */
@@ -402,7 +445,7 @@ async function reorder(view, state, fromIndex, toIndex) {
             body: JSON.stringify({ ids: state.avatars.map((avatar) => avatar.id) }),
         });
     } catch (error) {
-        setText(view, '#ambientDarkAvatarMessage', state.text('settings.avatars.orderNotSaved', [error.message]));
+        setText(view, '#ambientDarkAvatarMessage', state.text('settings.avatars.orderNotSaved', [describeError(error, state.text)]));
     }
 }
 
@@ -414,7 +457,7 @@ async function uploadFiles(view, state, files) {
         try {
             await request(AVATARS_PATH, { method: 'POST', body: form });
         } catch (error) {
-            errors.push(`${file.name}: ${error.message}`);
+            errors.push(`${file.name}: ${describeError(error, state.text)}`);
         }
     }
     await loadAvatars(view, state);
@@ -433,7 +476,7 @@ async function deleteAvatar(view, state, avatar) {
         state.imageUrls.delete(avatar.id);
         await loadAvatars(view, state);
     } catch (error) {
-        setText(view, '#ambientDarkAvatarMessage', state.text('settings.avatars.notDeleted', [error.message]));
+        setText(view, '#ambientDarkAvatarMessage', state.text('settings.avatars.notDeleted', [describeError(error, state.text)]));
     }
 }
 
@@ -473,7 +516,7 @@ async function updateTilePreview(view, state) {
         }
     } catch (error) {
         if (ticket === state.previewTicket) {
-            setText(view, '#ambientDarkTilePreviewMessage', state.text('settings.tileDesign.previewUnavailable', [error.message]));
+            setText(view, '#ambientDarkTilePreviewMessage', state.text('settings.tileDesign.previewUnavailable', [describeError(error, state.text)]));
         }
     }
 }

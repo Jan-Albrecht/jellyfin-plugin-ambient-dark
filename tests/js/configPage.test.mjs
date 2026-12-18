@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     describeMode,
     describeRepository,
+    describeError,
     readInputValue,
     writeInputValue,
     moveItem,
@@ -168,6 +169,35 @@ test('describeRepository words each state with the page\'s texts and fills in th
     const text = describeRepository({ listed: false, manifestUrl: 'http://x/manifest.json' }, 'http://y/manifest.json', german);
 
     assert.equal(text, 'Nicht eingetragen: http://x/manifest.json unter Repositorien.');
+});
+
+test('describeError words a reason the server names with a code in the page\'s language', () => {
+    const german = (key) => ({ 'errors.tooLarge': 'Zu groß.', 'settings.requestFailed': 'Anfrage fehlgeschlagen.' })[key];
+
+    assert.equal(describeError({ code: 'tooLarge', message: 'The image is larger than 2 MB.' }, german), 'Zu groß.');
+    assert.equal(describeError({ code: 'somethingNew', message: 'Said by the server.' }, german), 'Said by the server.', 'an unknown code');
+    assert.equal(describeError({ code: 'constructor', message: 'Said by the server.' }, german), 'Said by the server.', 'no property of Object');
+    assert.equal(describeError(new Error('error 500'), german), 'error 500');
+    assert.equal(describeError(undefined, german), 'Anfrage fehlgeschlagen.');
+});
+
+test('describeRepository words a manifest problem the server names with a code, with its details', () => {
+    const describe = (repository) => describeRepository(
+        { listed: true, manifestUrl: 'http://localhost:8096/AmbientDark/repository/manifest.json', ...repository },
+        'http://192.0.2.10:8096/AmbientDark/repository/manifest.json', english);
+
+    const slow = describe({ manifestError: 'said in English by the server', manifestErrorCode: 'noAnswer', manifestErrorArgs: ['7.5'] });
+    assert.match(slow, /: no answer within 7\.5 seconds\./);
+    assert.doesNotMatch(slow, /said in English/);
+
+    const withoutArgs = describe({ manifestError: 'x', manifestErrorCode: 'notInManifest' });
+    assert.ok(withoutArgs.includes(STRINGS.en['repository.problem.notInManifest']));
+
+    const unknown = describe({ manifestError: 'Connection refused', manifestErrorCode: 'somethingNew' });
+    assert.match(unknown, /: Connection refused\./, 'an unknown code keeps the server\'s words');
+
+    const publicBroken = describe({ listed: false, publicRepositoryUrl: 'https://example.org/manifest.json', manifestError: 'x', manifestErrorCode: 'noVersion' });
+    assert.ok(publicBroken.includes(STRINGS.en['repository.problem.noVersion']));
 });
 
 test('readInputValue converts by input type', () => {
