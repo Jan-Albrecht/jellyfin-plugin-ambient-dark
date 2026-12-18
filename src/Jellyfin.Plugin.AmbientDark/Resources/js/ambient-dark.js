@@ -185,11 +185,10 @@ const PRESS_END_EVENTS = ['pointerup', 'pointercancel'];
 const PERCENT = 100;
 /** Sliders that have their listeners already, so they go on once. */
 const watchedSliders = new WeakSet();
-/** Jellyfin's Playback Info panel (settings menu; in the page's body, `hide` while closed) and its video element. */
-const PLAYBACK_INFO = '.playerStats';
-const PLAYER_VIDEO = 'video.htmlvideoplayer';
-/** The Playback Info panel that was open at the last update, so it is filled once each time it opens. */
-let openPlaybackInfo = null;
+/** Jellyfin's Playback Info panel while it is open (settings menu; in the page's body, `hide` while closed). */
+const OPEN_PLAYBACK_INFO = '.playerStats:not(.hide)';
+/** The player's event that makes Jellyfin fill the Playback Info panel. */
+const TIME_UPDATE = 'timeupdate';
 /** The bar's layouts for less room, as classes on it: without the next track label, and in two rows. */
 export const OSD_COMPACT_CLASS = 'ambientdark-osd-compact';
 export const OSD_STACKED_CLASS = 'ambientdark-osd-stacked';
@@ -524,6 +523,7 @@ export function startFeatures(win, apiClient, config, strings) {
     if (fit) {
         startTileNameFit(win, fit);
     }
+    watchPlaybackInfo(win);
     startPageLayouts(win, apiClient);
 }
 
@@ -941,7 +941,6 @@ function markPlayerState(doc, player) {
 function updatePlayerPage(win, apiClient, page) {
     arrangeControls(win.document, page);
     watchSliders(win, page);
-    fillPlaybackInfo(win);
     layoutControls(win, page);
     const info = page.querySelector(`.${PLAYER_INFO_CLASS}`) ?? createPlayerInfo(win.document, page);
     placePlayerInfo(page, info);
@@ -1037,20 +1036,35 @@ function followSeekDrag(slider) {
 }
 
 /**
- * Fills Jellyfin's Playback Info panel when it opens while the video is paused. Jellyfin fills it on the player's time
- * updates only, and a paused video sends none, so the panel opened as an empty box with its close button until the
- * video played again. A time update from the video element makes Jellyfin fill it. The time is the same, so the rest
- * of the player stays as it is; the progress report it may send carries the same paused position.
+ * Fills Jellyfin's Playback Info panel as soon as it opens. Jellyfin fills it on the player's time updates only, and a
+ * paused player sends none, so the panel opened while paused as an empty box with its close button until the video
+ * played again. The panel starts listening to the player's time updates the moment it opens, through Jellyfin's event
+ * helper (window.Events, the object the web client's own code uses); Jellyfin doesn't share the player otherwise. So
+ * `on` is wrapped: a time update listener added while a panel is open gets one time update on that same object, once
+ * the caller is done. That works in the browser and in Jellyfin Desktop, whose player has no video element in the
+ * page. The time is the same, so the rest of the player stays as it is; the progress report Jellyfin may send carries
+ * the same position. Without the helper nothing is wrapped.
  */
-function fillPlaybackInfo(win) {
-    const panel = win.document.querySelector(`${PLAYBACK_INFO}:not(.hide)`);
-    if (panel === openPlaybackInfo) {
+function watchPlaybackInfo(win) {
+    const events = win.Events;
+    if (typeof events?.on !== 'function' || typeof events.trigger !== 'function') {
         return;
     }
-    openPlaybackInfo = panel;
-    const video = win.document.querySelector(PLAYER_VIDEO);
-    if (panel && video?.paused) {
-        video.dispatchEvent(new win.Event('timeupdate'));
+    const on = events.on;
+    events.on = function onFillingPlaybackInfo(target, type, ...rest) {
+        const result = on.call(this, target, type, ...rest);
+        if (type === TIME_UPDATE && win.document.querySelector(OPEN_PLAYBACK_INFO)) {
+            win.queueMicrotask(() => sendTimeUpdate(win, events, target));
+        }
+        return result;
+    };
+}
+
+function sendTimeUpdate(win, events, player) {
+    try {
+        events.trigger(player, TIME_UPDATE);
+    } catch (error) {
+        win.console.debug('Ambient Dark: Playback Info not filled', error);
     }
 }
 
