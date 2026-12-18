@@ -40,7 +40,9 @@ web interface.
   where there is room. Narrow windows get two rows. While paused the picture dims and the title (a show's name
   for an episode, with the episode's number and name under it) shows above the controls with the year, runtime,
   rating, end time and overview; it stays when the controls hide. The seek bar fills up as you drag it, and
-  Playback Info opened while paused shows its details at once. The TV layout keeps Jellyfin's player.
+  Playback Info opened while paused shows its details at once. Skip Intro is a white pill above the controls,
+  the up next card at the end of an episode shows the next episode's picture, and the preview over the seek bar
+  is a card with the picture, time and chapter. The TV layout keeps Jellyfin's player.
 - **Avatar gallery.** Admins upload pictures; users pick one as their profile picture. It becomes a normal
   Jellyfin profile picture, so every Jellyfin app shows it. By default users can only pick gallery
   pictures; their own uploads can be allowed.

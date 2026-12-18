@@ -304,6 +304,20 @@ tiles don't lift. Colour and glow changes stay. Anything new that moves needs th
     up overview lines first, then the title's second line, then the episode's line.
   - Jellyfin's Playback Info panel keeps its look, 30% larger than Jellyfin's (its own size on phones and short
     screens), and sits where the info starts: 24px below the top bar's buttons, in line with the back button.
+  - The skip button (Skip Intro, Skip Outro …) is a 48px white pill like play and pause: dark text in Inter
+    600 15px with Jellyfin's skip icon after it, at the end side in line with the controls. It sits 24px above
+    the controls while they show and 56px from the bottom edge while they are hidden (28px on phones, 24px on
+    short screens), and 12px above the up next card when both show.
+  - The up next card is glass (radius 16, accent edge at .18, the accent line along the top without its
+    glow, fading out at both ends, brightest in the middle), 460px wide, where the skip button sits while the controls are hidden, and 24px above the controls
+    should they show with it. The next episode's picture
+    (160px, 16:9, radius 12; 112px on phones) is at the start, beside the countdown in 13px muted text with the
+    seconds in the accent, the title in Space Grotesk 19px on at most two lines and the year, runtime and
+    ratings as 24px chips. Below them, at the end: Start Now as a white 40px pill, Hide as a quiet one.
+  - The seek preview is a card 12px above the seek bar, with a thin white line down to the hovered point: the
+    trickplay picture at its own size (a chapter picture 180px tall, 120px on phones), then the time in
+    Inter 700 15px and the chapter's name in 12px muted text, on a glass strip (border white .14, radius 12).
+    Without pictures or chapters it is a 32px pill with the time.
 - **Avatars.** Always round.
 
 ## Library tiles

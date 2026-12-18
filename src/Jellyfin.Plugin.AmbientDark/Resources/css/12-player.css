@@ -13,6 +13,9 @@
      The client script loads the info and keeps it above the controls,
      however many rows they take; it stays while Jellyfin hides the
      controls after a few idle seconds.
+   - The extras in the same design: the skip button (Skip Intro …) as a
+     white pill, the up next card as glass with the next episode's
+     picture, the seek preview as a card above the seek bar.
    Paused is Jellyfin's play/pause button showing the play icon.
    Delete this section to undo.
    ===================================================================== */
@@ -50,6 +53,17 @@
   --t-player-volume-pill: 154px;
   --t-player-thumb: 14px;
   --t-player-track: 4px;
+  --t-player-seek-row: 20px;
+  /* the extras: the skip button and the up next card sit this far from the bottom edge while the controls are hidden,
+     the skip button this far above the controls while they show, and this far above the up next card */
+  --t-player-float-bottom: 56px;
+  --t-player-float-gap: 24px;
+  --t-player-stack-gap: 12px;
+  --t-player-up-next-width: 460px;
+  --t-player-up-next-picture: 160px;
+  /* the seek preview: this far above the seek row, its chapter picture this tall (the trickplay picture keeps its own size) */
+  --t-player-preview-gap: 12px;
+  --t-player-preview-height: 180px;
   --t-player-line: rgba(255,255,255,.10);
   --t-player-fill: rgba(255,255,255,.04);
   --t-player-heading-font: 'Space Grotesk', 'Inter', system-ui, sans-serif;
@@ -278,7 +292,7 @@
   color: var(--t-muted);
 }
 :is(.layout-desktop, .layout-mobile) #videoOsdPage .osdControls > div[dir="ltr"] > .sliderContainer { margin: 0 !important; }
-:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) { height: 20px; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) { height: var(--t-player-seek-row); }
 :is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .mdl-slider-background-flex-container {
   padding: 0 calc(var(--t-player-thumb) / 2);
 }
@@ -487,6 +501,293 @@
 :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward) > .material-icons { font-size: var(--t-player-icon-seek); }
 :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons .btnPause > .material-icons { font-size: var(--t-player-icon-play); }
 
+/*
+   ---------- the extras: skip button, up next card, seek preview ----------
+   Jellyfin's own parts in the player's design, the accent only on the up next card's edge and countdown.
+*/
+/* the skip button (Skip Intro, Skip Outro …; in the page's body, outside the player page): a white pill like the play
+   button, at the end side. Above the controls while they show (the client script writes data-ambientdark-controls and
+   their height onto <html>), lower while they are hidden, above the up next card while that shows (Jellyfin shows the
+   card only while the controls are hidden) */
+:is(.layout-desktop, .layout-mobile) .skip-button-container {
+  bottom: max(var(--t-player-float-bottom), env(safe-area-inset-bottom));
+  transition: bottom .3s ease;
+}
+:is(.layout-desktop, .layout-mobile)[data-ambientdark-controls] .skip-button-container {
+  bottom: calc(var(--ambientdark-osd-height, var(--t-player-osd-height)) + var(--t-player-float-gap));
+}
+:is(.layout-desktop, .layout-mobile)[data-ambientdark-up-next] .skip-button-container {
+  bottom: calc(max(var(--t-player-float-bottom), env(safe-area-inset-bottom)) + var(--ambientdark-up-next-height, 0px) + var(--t-player-stack-gap));
+}
+:is(.layout-desktop, .layout-mobile)[data-ambientdark-up-next][data-ambientdark-controls] .skip-button-container {
+  bottom: calc(var(--ambientdark-osd-height, var(--t-player-osd-height)) + var(--t-player-float-gap) + var(--ambientdark-up-next-height, 0px) + var(--t-player-stack-gap));
+}
+:is(.layout-desktop, .layout-mobile) .skip-button-container .skip-button {
+  box-sizing: border-box;
+  height: var(--t-player-btn);
+  gap: 10px;
+  margin-block: 0;
+  margin-inline: auto max(var(--t-player-pad-x), env(safe-area-inset-left), env(safe-area-inset-right));
+  padding-block: 0;
+  padding-inline: 22px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--t-text);
+  color: var(--t-bg);
+  font: 600 15px var(--t-font);
+  letter-spacing: .01em;
+  box-shadow: 0 18px 36px -14px rgba(0,0,0,.75);
+}
+:is(.layout-desktop, .layout-mobile) .skip-button-container .skip-button:hover { background: #fff; }
+:is(.layout-desktop, .layout-mobile) .skip-button-container .skip-button > .material-icons { font-size: var(--t-player-icon); }
+
+/* the up next card at the end of an episode: glass with the accent edge, the next episode's picture (the client
+   script adds it) beside the countdown, the title and the chips, the buttons below. Jellyfin's column of texts lets
+   its parts into the card's grid; without a picture its column is empty. Fixed here too: Jellyfin's own stylesheet
+   for the card loads only when it first shows one */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextContainer {
+  position: fixed;
+  box-sizing: border-box;
+  left: auto;
+  right: auto;
+  inset-inline-end: max(var(--t-player-pad-x), env(safe-area-inset-left), env(safe-area-inset-right));
+  bottom: max(var(--t-player-float-bottom), env(safe-area-inset-bottom));
+  width: min(var(--t-player-up-next-width), calc(100vw - 2 * var(--t-player-pad-x)));
+  margin: 0;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  row-gap: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(var(--t-accent-rgb),.18);
+  border-radius: var(--t-radius);
+  background: rgba(var(--t-panel-rgb),.93);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.4);
+  color: var(--t-text);
+}
+/* above the controls should they show with it (Jellyfin opens it only while they are hidden and keeps them closed
+   while it shows, but the card must never cover them) */
+:is(.layout-desktop, .layout-mobile)[data-ambientdark-controls] #videoOsdPage .upNextContainer {
+  bottom: calc(var(--ambientdark-osd-height, var(--t-player-osd-height)) + var(--t-player-float-gap));
+}
+/* the glowing top edge of the glass, without its glow while a video plays */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextContainer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 20px;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(var(--t-accent-rgb),0), var(--t-accent) 25%, var(--t-accent-bright) 50%, var(--t-accent) 75%, rgba(var(--t-accent-rgb),0));
+  pointer-events: none;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextContainer > .flex-direction-column { display: contents !important; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-up-next-picture {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  align-self: start;
+  box-sizing: border-box;
+  width: var(--t-player-up-next-picture);
+  aspect-ratio: 16 / 9;
+  margin-inline-end: 14px;
+  object-fit: cover;
+  border: 1px solid var(--t-player-line);
+  border-radius: var(--t-radius-sm);
+  animation: ambientdark-player-fade .3s ease;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-nextVideoText {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0 !important;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--t-muted);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-countdownText {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-accent);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-title {
+  grid-column: 2;
+  grid-row: 2;
+  display: -webkit-box;
+  width: auto;
+  margin: 0 !important;
+  overflow: hidden;
+  font-family: var(--t-player-heading-font) !important;
+  font-size: 19px;
+  font-weight: var(--t-heading-weight);
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-mediainfo {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: start;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-mediainfo .mediaInfoItem {
+  box-sizing: border-box;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--t-player-line) !important;
+  border-radius: 999px !important;
+  background-color: transparent;
+  font-size: 12px !important;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-mediainfo .starIcon {
+  margin: 0 !important;
+  font-size: 14px !important;
+  color: var(--t-accent) !important;
+}
+/* the critic rating keeps Jellyfin's tomato, inside the chip */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-mediainfo .mediaInfoCriticRating {
+  padding-left: 28px !important;
+  background-position: 10px center !important;
+  background-size: auto 12px !important;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-buttons {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  width: auto;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 8px 0 0 !important;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-buttons .upNextDialog-button {
+  box-sizing: border-box;
+  height: 40px;
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid var(--t-player-line);
+  background: var(--t-player-fill) !important;
+  color: var(--t-text) !important;
+  font-size: 14px;
+  box-shadow: none;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-buttons .upNextDialog-button:hover {
+  border-color: var(--t-border-hi);
+  background: var(--t-hover) !important;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-buttons .btnStartNow {
+  border-color: transparent;
+  background: var(--t-text) !important;
+  color: var(--t-bg) !important;
+  box-shadow: 0 12px 28px -12px rgba(0,0,0,.75);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .upNextDialog-buttons .btnStartNow:hover {
+  border-color: transparent;
+  background: #fff !important;
+}
+
+/* the seek preview: Jellyfin's bubble over the seek bar as a card (the trickplay or chapter picture, then the time
+   and the chapter's name) or, without pictures or chapters, as a pill with the time; a thin line drops from it to the
+   hovered point. Jellyfin keeps the bubble inside the bar's width */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .sliderBubble {
+  transform: translate(-50%, calc(-100% - var(--t-player-preview-gap)));
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .sliderBubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1.5px;
+  height: calc(var(--t-player-preview-gap) + var(--t-player-seek-row) / 2);
+  transform: translateX(-50%);
+  background: rgba(255,255,255,.6);
+  pointer-events: none;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .sliderBubbleText {
+  box-sizing: border-box;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px !important;
+  border: 1px solid var(--t-border-hi);
+  border-radius: 999px;
+  background: rgba(var(--t-panel-rgb),.93);
+  box-shadow: 0 12px 28px -10px rgba(0,0,0,.75);
+  font-size: 14px !important;
+  line-height: 1;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .chapterThumbContainer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--t-border-hi);
+  border-radius: var(--t-radius-sm);
+  background: rgba(var(--t-panel-rgb),.93);
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.4);
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) :is(.chapterThumbWrapper, .chapterThumb) {
+  display: block;
+  flex: none;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .chapterThumb {
+  width: auto;
+  min-width: 0;
+  height: var(--t-player-preview-height);
+}
+/* the texts take the picture's width (contain); without a picture they give the card its width */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .chapterThumbTextContainer {
+  position: static;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+  background: none !important;
+  contain: inline-size;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .chapterThumbTextContainer.chapterBubblePosition { contain: none; }
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) .chapterThumbText {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 1;
+  text-shadow: none;
+}
+/* the time first (Jellyfin writes the chapter's name before it), then the name */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) h2.chapterThumbText {
+  order: -1;
+  flex: none;
+  font: 700 15px/20px var(--t-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--t-text) !important;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) div.chapterThumbText {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--t-muted) !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .mdl-slider-container:has(> .osdPositionSlider) div.chapterThumbText:empty { display: none; }
+
 /* ---------- smaller screens ---------- */
 @media (max-width: 1100px) {
   :is(.layout-desktop, .layout-mobile) { --t-player-pad-x: 40px; }
@@ -504,6 +805,9 @@
     --t-player-title-size: 32px;
     --t-player-episode-size: 15px;
     --t-player-episode-line: 20px;
+    --t-player-float-bottom: 28px;
+    --t-player-up-next-picture: 112px;
+    --t-player-preview-height: 120px;
   }
   :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info { gap: 10px; }
   :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { display: none; }
@@ -539,6 +843,8 @@
     --t-player-title-size: 32px;
     --t-player-episode-size: 15px;
     --t-player-episode-line: 20px;
+    --t-player-float-bottom: 24px;
+    --t-player-preview-height: 120px;
   }
   :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info { gap: 10px; }
   :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { display: none; }
@@ -559,8 +865,9 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons button,
   :is(.layout-desktop, .layout-mobile) .osdHeader :is(.MuiIconButton-root, .headerButton),
-  :is(.layout-desktop, .layout-mobile) #videoOsdPage::before { transition: none; }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage::before,
+  :is(.layout-desktop, .layout-mobile) .skip-button-container { transition: none; }
   :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons button:hover,
   :is(.layout-desktop, .layout-mobile) .osdHeader :is(.MuiIconButton-root, .headerButton):hover { transform: none; }
-  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info { animation: none !important; }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage :is(.ambientdark-player-info, .ambientdark-up-next-picture) { animation: none !important; }
 }

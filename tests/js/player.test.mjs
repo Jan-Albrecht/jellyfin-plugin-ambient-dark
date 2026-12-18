@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    startFeatures, displayDuration, episodeCode, playerInfo, controlsLayout, sliderPercent, OSD_GROUPS,
+    startFeatures, displayDuration, episodeCode, playerInfo, controlsLayout, sliderPercent, upNextPicturePath, OSD_GROUPS,
     OSD_COMPACT_CLASS, OSD_STACKED_CLASS, OSD_LABEL_CLASS, OSD_HEIGHT_PROPERTY, PLAYER_PAUSED_ATTRIBUTE,
-    PLAYER_PAUSED_INFO_ATTRIBUTE,
+    PLAYER_PAUSED_INFO_ATTRIBUTE, PLAYER_CONTROLS_ATTRIBUTE, PLAYER_UP_NEXT_ATTRIBUTE, UP_NEXT_HEIGHT_PROPERTY,
+    UP_NEXT_PICTURE_CLASS,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
-import { createWindow, createApiClient, createFetch, flush } from './helpers.mjs';
+import { createWindow, createApiClient, createFetch, flush, SERVER } from './helpers.mjs';
 
 const TICKS_PER_MINUTE = 600000000;
 const EPISODE = {
-    Id: 'e1', Type: 'Episode', Name: 'Low Tide', SeriesName: 'The Long Quiet', ParentIndexNumber: 1, IndexNumber: 3,
+    Id: 'e1', Type: 'Episode', Name: 'Low Tide', SeriesId: 's1', SeriesName: 'The Long Quiet', ParentIndexNumber: 1, IndexNumber: 3,
     ProductionYear: 2026, RunTimeTicks: 44 * TICKS_PER_MINUTE, OfficialRating: 'TV-14',
     Overview: 'A storm cuts the island off from the mainland.',
 };
@@ -104,7 +105,7 @@ const layoutOf = (win) => {
     const classes = win.document.querySelector('.ambientdark-osd-buttons').classList;
     return { compact: classes.contains(OSD_COMPACT_CLASS), stacked: classes.contains(OSD_STACKED_CLASS) };
 };
-const osdHeight = (win) => info(win).style.getPropertyValue(OSD_HEIGHT_PROPERTY);
+const osdHeight = (win) => win.document.documentElement.style.getPropertyValue(OSD_HEIGHT_PROPERTY);
 
 /*
  * Sizes as a browser would lay the fixture's shown controls out (jsdom lays nothing out). The start group is the
@@ -555,7 +556,7 @@ test('a time update listener that fails while the panel fills is logged and stop
     assert.match(String(logged[0][0]), /Playback Info not filled/);
 });
 
-test('the paused info sits above the controls, however tall they are, and stays while Jellyfin hides them', async () => {
+test('the paused info and the skip button sit above the controls, however tall they are, and stay while Jellyfin hides them', async () => {
     const { win } = startPlayer();
     await flush();
     assert.equal(osdHeight(win), '', 'jsdom lays nothing out: the CSS guess stands');
@@ -773,4 +774,240 @@ test('the mobile layout gets the player design too', async () => {
 
     assert.equal(win.document.querySelectorAll('.ambientdark-osd-group').length, OSD_GROUPS.length);
     assert.equal(info(win).hidden, false);
+});
+
+/* ---------- the extras: skip button and up next card ---------- */
+
+const root = (win) => win.document.documentElement;
+const controlsMark = (win) => root(win).hasAttribute(PLAYER_CONTROLS_ATTRIBUTE);
+const upNextMark = (win) => ({
+    shown: root(win).hasAttribute(PLAYER_UP_NEXT_ATTRIBUTE),
+    height: root(win).style.getPropertyValue(UP_NEXT_HEIGHT_PROPERTY),
+});
+const upNextPicture = (win) => win.document.querySelector(`.${UP_NEXT_PICTURE_CLASS}`);
+
+const NEXT_EPISODE = { Id: 'e2', Type: 'Episode', Name: 'High Water', SeriesId: 's1', ImageTags: { Primary: 'tag2' } };
+const EPISODES_ROUTE = 'GET Shows/s1/Episodes?userId=u1&startItemId=e1&limit=2';
+const NEXT_PICTURE = `${SERVER}Items/e2/Images/Primary?fillWidth=320&quality=90&tag=tag2`;
+const UP_NEXT_ROUTES = { ...DEFAULT_ROUTES, [EPISODES_ROUTE]: { Items: [EPISODE, NEXT_EPISODE] } };
+const UP_NEXT_TITLE = 'The Long Quiet - S1:E4 - High Water';
+const UP_NEXT_HEIGHT = 194;
+
+/**
+ * Jellyfin's up next card as upnextdialog.js writes it into the player page's container for a next item (anew each
+ * time) and then shows it; `getBoundingClientRect` gives it the height a browser would lay it out with.
+ */
+function showUpNext(win, title = UP_NEXT_TITLE) {
+    const card = win.document.querySelector('.upNextContainer');
+    card.innerHTML = `<div class="flex flex-direction-column flex-grow">
+  <h2 class="upNextDialog-nextVideoText" style="margin:.25em 0;">Next Episode Playing in <span class="upNextDialog-countdownText">9 Seconds</span></h2>
+  <h3 class="upNextDialog-title" style="margin:.25em 0 .5em;"></h3>
+  <div class="flex flex-direction-row upNextDialog-mediainfo"></div>
+  <div class="flex flex-direction-row upNextDialog-buttons" style="margin-top:1em;">
+    <button type="button" is="emby-button" class="raised raised-mini btnStartNow upNextDialog-button">Start Now</button>
+    <button type="button" is="emby-button" class="raised raised-mini btnHide upNextDialog-button">Hide</button>
+  </div>
+</div>`;
+    card.querySelector('.upNextDialog-title').textContent = title;
+    card.classList.add('upNextDialog');
+    card.classList.remove('hide', 'upNextDialog-hidden');
+    card.getBoundingClientRect = () => ({ top: 0, bottom: UP_NEXT_HEIGHT, height: UP_NEXT_HEIGHT });
+    return card;
+}
+
+/** Jellyfin fades the card out with its hidden class, then hides it. */
+function hideUpNext(win, { done = true } = {}) {
+    const card = win.document.querySelector('.upNextContainer');
+    card.classList.add('upNextDialog-hidden');
+    card.classList.toggle('hide', done);
+}
+
+test('upNextPicturePath takes the episode after the playing one, if the card names it', () => {
+    const path = upNextPicturePath([EPISODE, NEXT_EPISODE], 'e1', UP_NEXT_TITLE);
+
+    assert.equal(path, 'Items/e2/Images/Primary?fillWidth=320&quality=90&tag=tag2');
+    assert.equal(upNextPicturePath([EPISODE, NEXT_EPISODE], 'E1', UP_NEXT_TITLE), path, 'ids in any letter case');
+    assert.equal(upNextPicturePath([EPISODE, NEXT_EPISODE], 'e1', 'The Long Quiet - S2:E1 - Landfall'), null, 'a playlist plays another item');
+    assert.equal(upNextPicturePath([EPISODE], 'e1', UP_NEXT_TITLE), null, 'the last episode');
+    assert.equal(upNextPicturePath([NEXT_EPISODE], 'e1', UP_NEXT_TITLE), null, 'the playing episode is not among them');
+    assert.equal(upNextPicturePath([], 'e1', UP_NEXT_TITLE), null);
+});
+
+test('upNextPicturePath falls back to the show\'s thumb, then its backdrop, and has none without either', () => {
+    const pictureless = { Id: 'e2', Name: 'High Water' };
+    const pathFor = (next) => upNextPicturePath([EPISODE, next], 'e1', UP_NEXT_TITLE);
+
+    assert.equal(pathFor({ ...pictureless, ParentThumbItemId: 's1', ParentThumbImageTag: 'thumb' }),
+        'Items/s1/Images/Thumb?fillWidth=320&quality=90&tag=thumb');
+    assert.equal(pathFor({ ...pictureless, ParentBackdropItemId: 's1', ParentBackdropImageTags: ['backdrop', 'other'] }),
+        'Items/s1/Images/Backdrop?fillWidth=320&quality=90&tag=backdrop');
+    assert.equal(pathFor({ ...pictureless, ParentThumbItemId: 's1', ParentBackdropImageTags: [] }), null);
+    assert.equal(pathFor(pictureless), null);
+    assert.equal(pathFor({ Id: 'e2', ImageTags: { Primary: 'tag2' } }), null, 'no name to check the card by');
+});
+
+test('<html> carries whether the controls show, so the skip button sits above them', async () => {
+    const { win } = startPlayer();
+    await flush();
+    const bottom = win.document.querySelector('.videoOsdBottom');
+    assert.equal(controlsMark(win), true);
+
+    bottom.classList.add('videoOsdBottom-hidden');
+    await flush();
+    assert.equal(controlsMark(win), false, 'Jellyfin fades the controls out');
+
+    bottom.classList.add('hide');
+    await flush();
+    assert.equal(controlsMark(win), false);
+
+    bottom.classList.remove('hide', 'videoOsdBottom-hidden');
+    await flush();
+    assert.equal(controlsMark(win), true);
+
+    win.document.querySelector('#videoOsdPage').remove();
+    await flush();
+    assert.equal(controlsMark(win), false, 'no player');
+});
+
+test('<html> carries whether the up next card shows and its height, so the skip button goes above it', async () => {
+    const { win } = startPlayer();
+    await flush();
+    assert.deepEqual(upNextMark(win), { shown: false, height: '' });
+
+    showUpNext(win);
+    await flush();
+    assert.deepEqual(upNextMark(win), { shown: true, height: `${UP_NEXT_HEIGHT}px` });
+
+    hideUpNext(win, { done: false });
+    await flush();
+    assert.equal(upNextMark(win).shown, false, 'fading out');
+    hideUpNext(win);
+    await flush();
+    assert.equal(upNextMark(win).shown, false);
+});
+
+test('an up next card that is not laid out keeps the last height', async () => {
+    const { win } = startPlayer();
+    await flush();
+    showUpNext(win);
+    await flush();
+
+    win.document.querySelector('.upNextContainer').getBoundingClientRect = () => ({ top: 0, bottom: 0, height: 0 });
+    win.dispatchEvent(new win.Event('resize'));
+
+    assert.deepEqual(upNextMark(win), { shown: true, height: `${UP_NEXT_HEIGHT}px` });
+});
+
+test('the up next card gets the next episode\'s picture, as its first part, without a text of its own', async () => {
+    const { win, calls } = startPlayer(playerPage(), { routes: UP_NEXT_ROUTES });
+    await flush();
+
+    const card = showUpNext(win);
+    await flush();
+
+    const picture = upNextPicture(win);
+    assert.equal(picture?.src, NEXT_PICTURE);
+    assert.equal(picture.alt, '');
+    assert.equal(card.firstElementChild, picture);
+    assert.equal(calls.find(({ key }) => key === EPISODES_ROUTE).init.headers.Authorization, 'MediaBrowser Token="tok"');
+});
+
+test('the picture goes back in when Jellyfin writes the card anew for the same item, without asking again', async () => {
+    const { win, calls } = startPlayer(playerPage(), { routes: UP_NEXT_ROUTES });
+    await flush();
+    showUpNext(win);
+    await flush();
+
+    hideUpNext(win);
+    showUpNext(win);
+    await flush();
+
+    assert.equal(upNextPicture(win)?.src, NEXT_PICTURE);
+    assert.equal(win.document.querySelectorAll(`.${UP_NEXT_PICTURE_CLASS}`).length, 1);
+    assert.equal(calls.filter(({ key }) => key === EPISODES_ROUTE).length, 1);
+});
+
+test('no picture when the card names another item, for a movie, or before the playing item has loaded', async () => {
+    const other = startPlayer(playerPage(), { routes: UP_NEXT_ROUTES });
+    await flush();
+    showUpNext(other.win, 'Another Show - S1:E1 - Pilot');
+    await flush();
+    assert.equal(upNextPicture(other.win), null, 'a playlist plays another item next');
+
+    const movie = startPlayer(playerPage({ itemId: 'm1' }), { routes: { [ITEM_ROUTE('m1')]: MOVIE } });
+    await flush();
+    showUpNext(movie.win, 'Lanterns over Varrow II');
+    await flush();
+    assert.equal(upNextPicture(movie.win), null);
+    assert.equal(movie.calls.some(({ key }) => key.includes('Shows/')), false, 'nothing asked for a movie');
+
+    const loading = startPlayer(playerPage(), { routes: { [ITEM_ROUTE('e1')]: new Error('offline') } });
+    await flush();
+    showUpNext(loading.win);
+    await flush();
+    assert.equal(upNextPicture(loading.win), null);
+    assert.equal(loading.calls.some(({ key }) => key.includes('Shows/')), false, 'waits for the playing item');
+});
+
+test('the next card for another item gets that item\'s picture', async () => {
+    const third = { Id: 'e3', Name: 'Landfall', ImageTags: { Primary: 'tag3' } };
+    const routes = {
+        ...UP_NEXT_ROUTES,
+        [ITEM_ROUTE('e2')]: { ...NEXT_EPISODE },
+        'GET Shows/s1/Episodes?userId=u1&startItemId=e2&limit=2': { Items: [NEXT_EPISODE, third] },
+    };
+    const { win } = startPlayer(playerPage(), { routes });
+    await flush();
+    showUpNext(win);
+    await flush();
+
+    ratingButton(win).dataset.id = 'e2';
+    ratingButton(win).classList.add('changed');
+    await flush();
+    showUpNext(win, 'The Long Quiet - S1:E5 - Landfall');
+    await flush();
+
+    assert.equal(upNextPicture(win)?.src, `${SERVER}Items/e3/Images/Primary?fillWidth=320&quality=90&tag=tag3`);
+});
+
+test('an answer that comes after the card has moved on to another item is dropped', async () => {
+    let answer;
+    const { win } = startPlayer(playerPage(), { routes: UP_NEXT_ROUTES });
+    const fetchRoute = win.fetch;
+    win.fetch = (url, init) => (String(url).includes('Shows/')
+        ? new Promise((resolve) => { answer = () => resolve(fetchRoute(url, init)); })
+        : fetchRoute(url, init));
+    await flush();
+    showUpNext(win);
+    await flush();
+
+    showUpNext(win, 'Another Show - S1:E1 - Pilot');
+    await flush();
+    answer();
+    await flush();
+
+    assert.equal(upNextPicture(win), null);
+});
+
+test('a picture that fails to load is taken out and stays out; a failed request is logged', async () => {
+    const { win } = startPlayer(playerPage(), { routes: UP_NEXT_ROUTES });
+    await flush();
+    showUpNext(win);
+    await flush();
+
+    upNextPicture(win).dispatchEvent(new win.Event('error'));
+    assert.equal(upNextPicture(win), null);
+    hideUpNext(win);
+    showUpNext(win);
+    await flush();
+    assert.equal(upNextPicture(win), null, 'not put back for that title');
+
+    const failing = startPlayer(playerPage(), { routes: { ...DEFAULT_ROUTES, [EPISODES_ROUTE]: new Error('offline') } });
+    const logged = [];
+    failing.win.console.debug = (...args) => logged.push(args);
+    await flush();
+    showUpNext(failing.win);
+    await flush();
+    assert.equal(upNextPicture(failing.win), null);
+    assert.match(String(logged.at(-1)?.[0]), /up next picture not loaded/);
 });
