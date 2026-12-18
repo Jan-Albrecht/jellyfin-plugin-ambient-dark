@@ -34,7 +34,8 @@ const HANDOVER_TIMEOUT_MS = 3000;
 const OTHER_GROUP = 'Other';
 
 /* Library tile names (08-library-tiles-*.css) */
-const TILE_CARDS = '.card[data-type="CollectionFolder"], .card[data-type="UserView"]';
+/** Library tiles, and the channels plugins add (a radio, for example), which My Media shows like libraries. */
+const TILE_CARDS = '.card[data-type="CollectionFolder"], .card[data-type="UserView"], .card[data-type="Channel"]';
 const TILE_LABEL = '.cardImageContainer[aria-label]';
 const TILE_NAME_SCALE = '--ambientdark-name-scale';
 const TILE_FONT_SIZE_PX = 100;

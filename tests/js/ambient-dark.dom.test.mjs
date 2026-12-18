@@ -384,6 +384,19 @@ test('tile name fitting shrinks only library names too long for the Cinema tiles
     assert.ok(measured.includes('COLLECTIONS'));
 });
 
+test('tile name fitting fits the names of channels too, which My Media shows like libraries', async () => {
+    const win = createWindow(libraryTile('Channel', 'Radio') + libraryTile('Channel', 'Hoerspielklassiker'));
+    const measured = fakeCanvas(win);
+
+    startFeatures(win, createApiClient(), CINEMA);
+    await flush();
+
+    const [radio, longName] = win.document.querySelectorAll('.card');
+    assert.equal(nameScale(radio), '1');
+    assert.ok(Number(nameScale(longName)) < 1, 'a long channel name is set smaller');
+    assert.ok(measured.includes('RADIO'));
+});
+
 test('tile name fitting measures a name once and fits tiles Jellyfin renders later', async () => {
     const win = createWindow(`<main>${TILES}</main>`);
     const measured = fakeCanvas(win);

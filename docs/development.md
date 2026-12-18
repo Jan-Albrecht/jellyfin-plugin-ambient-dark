@@ -95,15 +95,20 @@ The library tiles come in designs (`LibraryTileDesigns`): each has its own pair 
 for "My Media" and `09-small-tiles*.css` for "My Media (small)", and the setting `LibraryTileDesign` picks the
 pair. A new design needs both files, an entry in `LibraryTileDesigns` and in `ThemeBuilder.Sections` (marked
 `InTilePreview`), and an option in the settings page's list. A design with names big enough to need fitting
-also goes into `LibraryTileDesigns.WithFittedNames` and the client script's `TILE_NAME_FITS`. Tile sections use
+also goes into `LibraryTileDesigns.WithFittedNames` and the client script's `TILE_NAME_FITS`. Every library
+rule without a `data-collectiontype` needs a channel twin, `.card[data-type="Channel"]` (with
+`:has(.defaultCardBackground)` in place of the own-cover check), so that channels from plugins look like
+libraries; `LibraryTileDesignTests.Channels_GetTheLibraryRulesExceptTheArt` checks it. Tile sections use
 only the embedded fonts (`LibraryTileDesignTests.TileSections_UseOnlyEmbeddedFonts`). The preview on the settings page asks
 `/AmbientDark/tile-preview.css` for the header and the tile sections of the chosen design and accent
 (`ThemeBuilder.BuildTilePreview`) and shows them in a frame with Jellyfin's tile markup.
 
 The two Light Streak sections are generated: their band of light and their icons are SVGs written into the
 CSS as data URIs, too long to edit by hand. Change the templates in `tools/light-streak/templates/` or the SVGs
-in `tools/light-streak/svg/`, then run `node tools/light-streak/build-css.mjs`. `tests/js/light-streak.test.mjs`
-fails while the sections in `Resources/css` differ from what the script builds.
+in `tools/light-streak/svg/`, then run `node tools/light-streak/build-css.mjs`. An icon placeholder names its file:
+`ICON_MUSIC_NOTE_2` in a template is `svg/material-music-note-2.svg`, so a new icon needs only its SVG (the Material
+path with `fill='#{{AMBIENTDARK_HEX_ACCENT_LIGHT}}'`) and its placeholder. `tests/js/light-streak.test.mjs` fails
+while the sections in `Resources/css` differ from what the script builds.
 
 ### Loading without a flash
 

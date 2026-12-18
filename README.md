@@ -17,12 +17,14 @@ web interface.
   buttons, highlights, tiles, the background glow and the logo. Text on the accent turns white when the
   colour is dark.
 - **Look.** Logo and name in the top bar, library tiles and slim tiles for "My Media (small)" in three
-  designs (a library with its own picture keeps it), a soft background glow, a sign-in page with the user
+  designs (a library with its own picture keeps it, and channels that plugins add, such as a radio, get the
+  same tiles), a soft background glow, a sign-in page with the user
   picker above the card, and fewer buttons on detail pages. Each part can be switched off.
 - **Three tile designs.** "Glow" shows the library name on a dark panel with a soft glow; "Cinema" shows it
-  in big capitals over a clapperboard (movies) or an old TV set (shows); "Light Streak" puts it on a dark
-  panel crossed by a band of light, under Jellyfin's movie or TV icon. The settings page has a
-  preview of each in your accent colour.
+  in big capitals over a drawing for its type: a clapperboard for movies, an old TV set for shows, a vinyl
+  record for music, a stack of books, a satellite dish for Live TV, a broadcast tower for channels and
+  more; "Light Streak" puts it on a dark panel crossed by a band of light, under a Material icon for its
+  type. The settings page has a preview of each in your accent colour.
 - **Movie pages.** The poster, the title with its year, runtime, rating and end time as small chips, the
   buttons with a Play button that says what it does, and a panel with three tabs: Playback (version, audio,
   subtitles), Credits and Info (genres, tags, links), under the movie's logo. On windows narrower than 1200px

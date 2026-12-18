@@ -3,20 +3,26 @@
    Thin accent frame on every library tile. Libraries without a picture of
    their own also get the Light Streak cover: a dark panel (as dark as the
    Glow tiles') crossed by a band of light in the bottom-right corner, with a
-   hairline of light along its top edge, Jellyfin's icon at the top
-   left (movie and show libraries) and the library name in white Outfit at
-   the bottom left. Other library types get the panel and the name. 100%
-   CSS: the light and the icons are inline SVGs in the accent's colours. The
-   name is read from each tile's own label, so every library (also new ones)
-   works automatically; Jellyfin's name label below the tile is hidden there.
+   hairline of light along its top edge, an icon for the type at the top
+   left (Jellyfin's for movies, shows and music videos, Material Symbols
+   for the other library types, Material's "podcasts" for channels) and the
+   library name in white Outfit at the bottom left. A type without an icon
+   gets the panel and the name. 100% CSS: the light and the icons are inline SVGs
+   in the accent's colours. The name is read from each tile's own label,
+   so every library (also new ones) works automatically; Jellyfin's name
+   label below the tile is hidden there.
    Sizes are the design's at a 350px wide tile, in cqw so they scale with
    the tile.
    A picture set under Dashboard → Libraries → ⋮ → Edit images is kept:
    the plugin excludes those libraries (by data-id) from the cover rules
    below. Jellyfin's generated collage still gets the cover.
+   A channel that a plugin adds (a radio, for example) is a tile like the
+   libraries; without a picture (Jellyfin then marks its picture area
+   defaultCardBackground) it gets the cover with the podcasts icon.
    Delete from here to "end of light streak cards" to get Jellyfin's pictures back. */
 
 .card[data-type="CollectionFolder"] .cardScalable,
+.card[data-type="Channel"] .cardScalable,
 .card[data-type="UserView"] .cardScalable {
   position: relative !important;
   overflow: hidden !important;
@@ -29,6 +35,7 @@
 
 /* the picture area: an absolute layer over the tile (Jellyfin 12 layout) */
 .card[data-type="CollectionFolder"] .cardContent.cardImageContainer,
+.card[data-type="Channel"] .cardContent.cardImageContainer,
 .card[data-type="UserView"] .cardContent.cardImageContainer {
   position: absolute !important;
   inset: 0 !important;
@@ -41,6 +48,7 @@
 /* the Light Streak cover — from here to "end of the cover" only on libraries
    without a picture of their own. The name sits at the bottom left. */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardContent.cardImageContainer,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardContent.cardImageContainer,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardContent.cardImageContainer {
   display: flex !important;
   flex-direction: column !important;
@@ -59,20 +67,45 @@
 
 /* hover: no dark overlay over the cover, so the name stays white; the menu button (⋮) stays */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardOverlayContainer,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardOverlayContainer,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardOverlayContainer { background: none !important; }
 
 /* hide the existing artwork / icons / blur preview, out of the icon's and name's way */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer > *,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardImageContainer > *,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer > * { position: absolute !important; opacity: 0 !important; }
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardScalable canvas,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardScalable canvas,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardScalable canvas { opacity: 0 !important; }
 
-/* Jellyfin's icon for the library type at the top left, in the accent (Material Icons "movie" and "tv",
-   as on the "My Media (small)" buttons) */
+/* an icon for the type at the top left, in the accent: Jellyfin's own for movies, shows and music videos
+   (Material Icons "movie", "tv" and "music_video", as on the "My Media (small)" buttons), Material
+   Symbols (filled) for the other library types and Material Icons "podcasts" for channels. A type
+   without an icon gets none. */
 .card[data-type="CollectionFolder"][data-collectiontype="movies"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
 .card[data-type="UserView"][data-collectiontype="movies"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
 .card[data-type="CollectionFolder"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
-.card[data-type="UserView"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+.card[data-type="UserView"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="music"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="music"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="musicvideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="musicvideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="homevideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="homevideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="photos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="photos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="books"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="books"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="boxsets"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="boxsets"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="playlists"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="playlists"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="livetv"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="livetv"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="folders"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="folders"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"]:not([data-collectiontype]){{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardImageContainer::before {
   content: "";
   position: absolute; z-index: 2; pointer-events: none;
   top: 8cqw;
@@ -81,13 +114,65 @@
   height: 9.714cqw;
   background: center / contain no-repeat;
 }
+/* movies: Material Icons "movie", Jellyfin's own */
 .card[data-type="CollectionFolder"][data-collectiontype="movies"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
 .card[data-type="UserView"][data-collectiontype="movies"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
   background-image: ICON_MOVIE;
 }
+/* shows: Material Icons "tv", Jellyfin's own */
 .card[data-type="CollectionFolder"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
 .card[data-type="UserView"][data-collectiontype="tvshows"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
   background-image: ICON_TV;
+}
+/* music: Material Symbols "music_note_2" */
+.card[data-type="CollectionFolder"][data-collectiontype="music"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="music"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_MUSIC_NOTE_2;
+}
+/* music videos: Material Icons "music_video", Jellyfin's own */
+.card[data-type="CollectionFolder"][data-collectiontype="musicvideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="musicvideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_MUSIC_VIDEO;
+}
+/* home videos and photos: Material Symbols "smart_display" */
+.card[data-type="CollectionFolder"][data-collectiontype="homevideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="homevideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="photos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="photos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_SMART_DISPLAY;
+}
+/* books: Material Symbols "book_2" */
+.card[data-type="CollectionFolder"][data-collectiontype="books"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="books"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_BOOK_2;
+}
+/* collections: Material Symbols "stacks" */
+.card[data-type="CollectionFolder"][data-collectiontype="boxsets"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="boxsets"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_STACKS;
+}
+/* playlists: Material Symbols "list_alt" */
+.card[data-type="CollectionFolder"][data-collectiontype="playlists"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="playlists"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_LIST_ALT;
+}
+/* live TV: Material Symbols "live_tv" */
+.card[data-type="CollectionFolder"][data-collectiontype="livetv"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="livetv"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_LIVE_TV;
+}
+/* the folder view: Material Symbols "folder" */
+.card[data-type="CollectionFolder"][data-collectiontype="folders"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="folders"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_FOLDER;
+}
+/* mixed content (Jellyfin gives it no type): Material Symbols "category" */
+.card[data-type="CollectionFolder"]:not([data-collectiontype]){{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  background-image: ICON_CATEGORY;
+}
+/* channels: Material Icons "podcasts" */
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardImageContainer::before {
+  background-image: ICON_PODCASTS;
 }
 
 /* the library name: one line, or two balanced lines for long names. A word
@@ -97,6 +182,7 @@
    wraps inside. The vertical padding keeps accents (É) and descenders (g, y)
    clear of the two-line clip without moving the text. */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::after,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardImageContainer::after,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::after {
   content: attr(aria-label);
   position: relative; z-index: 3; pointer-events: none;
@@ -118,15 +204,19 @@
 
 /* the cover already shows the name: no second one under the tile (screen readers keep the aria-label) */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardBox > .cardText,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardBox > .cardText,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardBox > .cardText,
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardFooter > .cardText,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardFooter > .cardText,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardFooter > .cardText { display: none !important; }
 /* end of the cover */
 
 /* Jellyfin's own name label under tiles with their own picture: small and grey */
 .card[data-type="CollectionFolder"] .cardBox > .cardText,
+.card[data-type="Channel"] .cardBox > .cardText,
 .card[data-type="UserView"] .cardBox > .cardText,
 .card[data-type="CollectionFolder"] .cardFooter > .cardText,
+.card[data-type="Channel"] .cardFooter > .cardText,
 .card[data-type="UserView"] .cardFooter > .cardText {
   color: #B5B5BD !important; font-size: 13px !important; font-weight: 400 !important;
   font-style: normal !important; text-transform: none !important;
@@ -134,8 +224,10 @@
 
 /* hover and focus: brighter frame, soft glow + small lift, as on the Glow tiles and the other cards */
 .card[data-type="CollectionFolder"]:hover .cardScalable,
+.card[data-type="Channel"]:hover .cardScalable,
 .card[data-type="UserView"]:hover .cardScalable,
 .card[data-type="CollectionFolder"]:focus-within .cardScalable,
+.card[data-type="Channel"]:focus-within .cardScalable,
 .card[data-type="UserView"]:focus-within .cardScalable {
   border-color: var(--t-accent-light) !important;
   transform: translateY(-4px) !important;
@@ -144,8 +236,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card[data-type="CollectionFolder"]:hover .cardScalable,
+  .card[data-type="Channel"]:hover .cardScalable,
   .card[data-type="UserView"]:hover .cardScalable,
   .card[data-type="CollectionFolder"]:focus-within .cardScalable,
+  .card[data-type="Channel"]:focus-within .cardScalable,
   .card[data-type="UserView"]:focus-within .cardScalable { transform: none !important; }
 }
 /* end of light streak cards */

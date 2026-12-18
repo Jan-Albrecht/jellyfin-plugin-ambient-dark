@@ -9,7 +9,7 @@ public static class LibraryTileDesigns
     /// <summary>Dark panel, soft accent glow, a short accent bar and the name in Outfit.</summary>
     public const string Glow = "Glow";
 
-    /// <summary>Big name in capitals over a clapperboard (movies) or a TV set (shows).</summary>
+    /// <summary>Big name in capitals over a drawing for the type, such as a clapperboard for movies.</summary>
     public const string Cinema = "Cinema";
 
     /// <summary>Dark panel crossed by a band of light, the library icon above the name.</summary>

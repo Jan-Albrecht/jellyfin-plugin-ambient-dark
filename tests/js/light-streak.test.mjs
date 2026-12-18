@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSections, dataUri, run, CSS_FOLDER, SECTIONS } from '../../tools/light-streak/build-css.mjs';
+import { buildSections, dataUri, iconFile, run, CSS_FOLDER, SECTIONS } from '../../tools/light-streak/build-css.mjs';
 
 // Scratch folder inside the project (tests/js/.tmp-*), removed after each test.
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -28,8 +28,14 @@ test('the theme\'s Light Streak sections are what tools/light-streak builds from
 
 test('every placeholder of the templates and the SVGs is filled', () => {
     for (const css of buildSections().values()) {
-        assert.doesNotMatch(css, /\b(STREAK_CARD|STREAK_BUTTON|ICON_MOVIE|ICON_TV|OPACITY)\b/);
+        assert.doesNotMatch(css, /\b(STREAK_CARD|STREAK_BUTTON|ICON_[A-Z0-9_]+|OPACITY)\b/);
     }
+});
+
+test('an icon placeholder names its SVG: ICON_ and the Material name, in capitals with underscores', () => {
+    assert.equal(iconFile('ICON_MOVIE'), 'material-movie.svg');
+    assert.equal(iconFile('ICON_MUSIC_NOTE_2'), 'material-music-note-2.svg');
+    assert.equal(iconFile('ICON_LIVE_TV'), 'material-live-tv.svg');
 });
 
 test('an SVG becomes a one-line data URI with # < > encoded and its opacity filled in', () => {
