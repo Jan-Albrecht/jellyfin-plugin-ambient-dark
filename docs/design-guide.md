@@ -314,8 +314,8 @@ The tiles on "My Media" (`08-library-tiles*.css`) and the slim buttons on "My Me
 | Design | Big tile | Slim button |
 | --- | --- | --- |
 | Glow (default) | dark panel, accent glow at the bottom right, short accent bar above the name | glow at the right end |
-| Cinema | the name in big Outfit capitals over a clapperboard (movies) or an old TV set (shows), drawn in SVG | Jellyfin's icon plus a chevron at the right |
-| Light Streak | a band of light across the panel, Jellyfin's movie or TV icon above the name | the same light |
+| Cinema | the name in big Outfit capitals over a drawing for the type, in SVG: a clapperboard (movies), an old TV set (shows), a vinyl record (music), a screen with a note (music videos), instant photos (home videos and photos), books, a box set (collections), a list (playlists), a satellite dish (Live TV), a folder (folder view), a film reel (mixed content), a broadcast tower (channels) | Jellyfin's icon plus a chevron at the right |
+| Light Streak | a band of light across the panel, an icon for the type above the name: Jellyfin's "movie", "tv" and "music_video" (Material Icons), Material Symbols (filled) for the other library types: "music_note_2" (music), "smart_display" (home videos and photos), "book_2" (books), "stacks" (collections), "list_alt" (playlists), "live_tv" (Live TV), "folder" (folder view), "category" (mixed content), and Material Icons "podcasts" for channels | the same light |
 
 **Every design shares these, and the tests check them** (`LibraryTileDesignTests`):
 
@@ -330,6 +330,10 @@ The tiles on "My Media" (`08-library-tiles*.css`) and the slim buttons on "My Me
 - Sizes are designed for a 384px wide tile and scale with it: write them in `cqw` (`width: 8.333cqw;` is 32px there).
 - A library with its own picture keeps it. The name comes from the tile's own label, so new libraries work
   without changes.
+- Channels that plugins add (a radio, for example) appear on "My Media" next to the libraries and get the
+  same tile (`.card[data-type="Channel"]`), with artwork of their own: Cinema's broadcast tower and Light
+  Streak's podcasts icon, both generic, since a channel can bring radio, podcasts or videos. A channel without a picture (Jellyfin then marks its picture area `defaultCardBackground`)
+  gets the cover; one with a picture keeps it.
 
 To add a design, follow "The theme" in [development.md](development.md). The settings page previews it in the
 chosen accent.

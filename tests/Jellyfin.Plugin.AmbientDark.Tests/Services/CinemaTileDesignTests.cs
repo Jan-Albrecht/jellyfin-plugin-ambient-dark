@@ -5,7 +5,8 @@ namespace Jellyfin.Plugin.AmbientDark.Tests.Services;
 
 /// <summary>
 /// The Cinema library tiles (theme sections 8 and 9, "-cinema") follow the "My Media" cinema card design: the name in
-/// big capitals over a clapperboard (movies) or a TV set (shows), and slim buttons with Jellyfin's library icon and a
+/// big capitals over a drawing for the library type (the design's clapperboard for movies and TV set for shows, and
+/// drawings in their style for the other types and for channels), and slim buttons with Jellyfin's library icon and a
 /// chevron. The design was drawn with the accent <c>#7A60F2</c>; like the Glow tiles, the CSS names its colours
 /// (<see cref="ThemeColours"/>), and with the design's accent they come back as the design's. The frames, the
 /// buttons' size and their icon box are the Glow tiles' (<see cref="LibraryTileDesignTests"/>).
@@ -13,8 +14,10 @@ namespace Jellyfin.Plugin.AmbientDark.Tests.Services;
 public sealed class CinemaTileDesignTests
 {
     private const string DesignAccent = "#7A60F2";
-    private const string MovieArtwork = "viewBox='0 0 230 210'";
-    private const string ShowArtwork = "viewBox='0 0 220 200'";
+    private const string ChannelCover = ".card[data-type=\"Channel\"]:has(.defaultCardBackground) .cardImageContainer::before";
+    private const string MixedCover = ".card[data-type=\"CollectionFolder\"]:not([data-collectiontype]){{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before";
+    private const string LibraryCard = "\"CollectionFolder\"";
+    private const string ViewCard = "\"UserView\"";
     private const string NameScale = "--ambientdark-name-scale";
 
     // Every theme colour sits on the accent's exact hue; the design's shades sit a few degrees off it.
@@ -23,6 +26,42 @@ public sealed class CinemaTileDesignTests
     private static readonly string CardCss = EmbeddedResources.ReadText("css.08-library-tiles-cinema.css");
     private static readonly string ButtonCss = EmbeddedResources.ReadText("css.09-small-tiles-cinema.css");
     private static readonly string TileCss = CardCss + ButtonCss;
+
+    /// <summary>
+    /// A card of each kind and the viewBox of its drawing, which tells the drawings apart. Home videos and the photos of
+    /// older libraries share the instant photos. A mixed library has no type in Jellyfin. A channel can bring anything
+    /// (radio, podcasts, videos), so channels get a broadcast tower, nothing more specific.
+    /// </summary>
+    private static readonly (string Card, string Drawing)[] Drawings =
+    [
+        (TypeCover("movies"), "viewBox='0 0 230 210'"),
+        (TypeCover("tvshows"), "viewBox='0 0 220 200'"),
+        (TypeCover("music"), "viewBox='0 0 240 200'"),
+        (TypeCover("musicvideos"), "viewBox='0 0 230 190'"),
+        (TypeCover("homevideos"), "viewBox='0 0 220 210'"),
+        (TypeCover("photos"), "viewBox='0 0 220 210'"),
+        (TypeCover("books"), "viewBox='0 0 230 170'"),
+        (TypeCover("boxsets"), "viewBox='0 0 225 200'"),
+        (TypeCover("playlists"), "viewBox='0 0 230 142'"),
+        (TypeCover("livetv"), "viewBox='0 0 148 143'"),
+        (TypeCover("folders"), "viewBox='0 0 230 185'"),
+        (MixedCover, "viewBox='0 0 215 200'"),
+        (ChannelCover, "viewBox='0 0 210 200'"),
+    ];
+
+    public static TheoryData<string, string> Artworks
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (var (card, drawing) in Drawings)
+            {
+                data.Add(card, drawing);
+            }
+
+            return data;
+        }
+    }
 
     /// <summary>
     /// Colour as written in the CSS, the theme colour it names, and the design's colour for it. The design's lavender
@@ -67,26 +106,38 @@ public sealed class CinemaTileDesignTests
         Assert.True(difference <= MaxChannelDifference, $"{name} becomes #{ColorMath.ToHexDigits(colour)}, design {design}");
     }
 
+    // Each drawing is in the theme's colours, like the design's clapperboard and TV set, and a library's drawing is the
+    // same whether Jellyfin shows the library itself or a view of it. A data URI: "%" would start an escape.
     [Theory]
-    [InlineData("movies", MovieArtwork)]
-    [InlineData("tvshows", ShowArtwork)]
-    public void Artwork_FollowsTheLibraryType(string collectionType, string artwork)
+    [MemberData(nameof(Artworks))]
+    public void Artwork_FollowsTheType(string card, string drawing)
     {
-        var rule = Rule(CardCss, $"[data-collectiontype=\"{collectionType}\"]{{{{AMBIENTDARK_NO_OWN_COVER}}}} .cardImageContainer::before");
+        var rule = Rule(CardCss, card);
 
-        Assert.Contains(artwork, rule, StringComparison.Ordinal);
+        Assert.Contains(drawing, rule, StringComparison.Ordinal);
         Assert.Contains("%23{{AMBIENTDARK_HEX_ACCENT}}", rule, StringComparison.Ordinal);
         Assert.Contains("%23{{AMBIENTDARK_HEX_TILE_BASE}}", rule, StringComparison.Ordinal);
+        Assert.DoesNotMatch("%(?![0-9A-F]{2})", rule);
+        if (card.Contains("[data-collectiontype=", StringComparison.Ordinal))
+        {
+            Assert.Contains(card.Replace(LibraryCard, ViewCard, StringComparison.Ordinal), rule, StringComparison.Ordinal);
+        }
     }
 
-    // Music, books and the rest get the name and the glow, no artwork that would not fit them.
+    // One drawing per type, each written once, and none for every library at once: a type the design doesn't know (as
+    // trailers) gets the name and the glow, not a drawing meant for another type.
     [Fact]
-    public void Artwork_OnlyForMoviesAndShows()
+    public void Artwork_IsOneDrawingPerTypeAndNoCatchAll()
     {
-        Assert.Equal(1, CountOf(CardCss, MovieArtwork));
-        Assert.Equal(1, CountOf(CardCss, ShowArtwork));
+        var drawings = Drawings.Select(entry => entry.Drawing).Distinct().ToList();
+
+        Assert.All(drawings, drawing => Assert.Equal(1, CountOf(CardCss, drawing)));
+        Assert.Equal(drawings.Count, CountOf(CardCss, "url(\"data:image/svg+xml,"));
         Assert.DoesNotContain("[data-type=\"CollectionFolder\"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before", CardCss, StringComparison.Ordinal);
     }
+
+    private static string TypeCover(string collectionType) =>
+        $".card[data-type={LibraryCard}][data-collectiontype=\"{collectionType}\"]{{{{AMBIENTDARK_NO_OWN_COVER}}}} .cardImageContainer::before";
 
     // The design's condensed capitals become Outfit capitals, the font of every tile design.
     [Fact]

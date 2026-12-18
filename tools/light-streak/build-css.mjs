@@ -1,7 +1,8 @@
 /*
  * Builds the two Light Streak sections of the theme, Resources/css/08-library-tiles-streak.css and
  * 09-small-tiles-streak.css, from the templates in templates/ and the SVGs in svg/: each placeholder in a
- * template becomes an SVG as a CSS data URI, so the band of light and the icons need no files of their own.
+ * template becomes an SVG as a CSS data URI, so the band of light and the icons need no files of their own. An icon
+ * placeholder names its file: ICON_MUSIC_NOTE_2 is svg/material-music-note-2.svg.
  * Change the templates or the SVGs, never the generated sections, then run:
  *   node tools/light-streak/build-css.mjs
  * tests/js/light-streak.test.mjs fails while the sections differ from what this script builds.
@@ -17,7 +18,8 @@ export const SECTIONS = ['08-library-tiles-streak.css', '09-small-tiles-streak.c
 // The light is a little fainter on the slim buttons than on the big tiles, as in the design.
 const CARD_OPACITY = '.9';
 const BUTTON_OPACITY = '.75';
-const PLACEHOLDER = /\b(STREAK_CARD|STREAK_BUTTON|ICON_MOVIE|ICON_TV)\b/g;
+const ICON_PREFIX = 'ICON_';
+const PLACEHOLDER = /\b(STREAK_CARD|STREAK_BUTTON|ICON_[A-Z0-9_]+)\b/g;
 
 /** An SVG as a CSS data URI: on one line, with # < > encoded and its OPACITY token filled in. */
 export function dataUri(svg, opacity = '') {
@@ -28,17 +30,26 @@ export function dataUri(svg, opacity = '') {
 
 const readSvg = (name) => readFileSync(resolve(HERE, 'svg', name), 'utf8');
 
-/** The generated sections, by file name. */
+/** The SVG an icon placeholder stands for: ICON_MUSIC_NOTE_2 is material-music-note-2.svg. */
+export function iconFile(placeholder) {
+    return `material-${placeholder.slice(ICON_PREFIX.length).toLowerCase().replaceAll('_', '-')}.svg`;
+}
+
+/** The generated sections, by file name. A placeholder without its SVG stops the build. */
 export function buildSections() {
-    const values = {
-        STREAK_CARD: dataUri(readSvg('streak.svg'), CARD_OPACITY),
-        STREAK_BUTTON: dataUri(readSvg('streak.svg'), BUTTON_OPACITY),
-        ICON_MOVIE: dataUri(readSvg('material-movie.svg')),
-        ICON_TV: dataUri(readSvg('material-tv.svg')),
+    const values = new Map([
+        ['STREAK_CARD', dataUri(readSvg('streak.svg'), CARD_OPACITY)],
+        ['STREAK_BUTTON', dataUri(readSvg('streak.svg'), BUTTON_OPACITY)],
+    ]);
+    const fill = (key) => {
+        if (!values.has(key)) {
+            values.set(key, dataUri(readSvg(iconFile(key))));
+        }
+        return values.get(key);
     };
     return new Map(SECTIONS.map((name) => {
         const template = readFileSync(resolve(HERE, 'templates', name), 'utf8');
-        return [name, template.replace(PLACEHOLDER, (key) => values[key])];
+        return [name, template.replace(PLACEHOLDER, fill)];
     }));
 }
 

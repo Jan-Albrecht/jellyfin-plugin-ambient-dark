@@ -2,20 +2,27 @@
    Thin accent frame on every library tile. Libraries without a picture of
    their own also get the Cinema cover: a dark panel (as dark as the Glow
    tiles'), an accent glow in the top-right corner and the library name in
-   big white Outfit capitals, over a clapperboard (movie
-   libraries) or a TV set (show libraries). Other library types get the name
-   and the glow. 100% CSS: the artwork is an inline SVG in the accent's
-   colours. The name is read from each tile's own label, so every library
-   (also new ones) works automatically; Jellyfin's name label below the tile
-   is hidden there.
+   big white Outfit capitals, over a drawing for its type: a clapperboard
+   (movies), a TV set (shows), a vinyl record (music), a screen with a note
+   (music videos), instant photos (home videos and photos), books, a box
+   set (collections), a list (playlists), a satellite dish (live TV), a
+   folder (the folder view), a film reel (mixed content) or a broadcast
+   tower (channels). A type without a drawing gets the name and the glow.
+   100% CSS: the artwork is inline SVG in the accent's colours. The name is
+   read from each tile's own label, so every library (also new ones) works
+   automatically; Jellyfin's name label below the tile is hidden there.
    Sizes are the design's at a 434px wide tile, in cqw so they scale with
    the tile.
    A picture set under Dashboard → Libraries → ⋮ → Edit images is kept:
    the plugin excludes those libraries (by data-id) from the cover rules
    below. Jellyfin's generated collage still gets the cover.
+   A channel that a plugin adds (a radio, for example) is a tile like the
+   libraries; without a picture (Jellyfin then marks its picture area
+   defaultCardBackground) it gets the cover with the broadcast tower.
    Delete from here to "end of cinema cards" to get Jellyfin's pictures back. */
 
 .card[data-type="CollectionFolder"] .cardScalable,
+.card[data-type="Channel"] .cardScalable,
 .card[data-type="UserView"] .cardScalable {
   position: relative !important;
   overflow: hidden !important;
@@ -28,6 +35,7 @@
 
 /* the picture area: an absolute layer over the tile (Jellyfin 12 layout) */
 .card[data-type="CollectionFolder"] .cardContent.cardImageContainer,
+.card[data-type="Channel"] .cardContent.cardImageContainer,
 .card[data-type="UserView"] .cardContent.cardImageContainer {
   position: absolute !important;
   inset: 0 !important;
@@ -40,6 +48,7 @@
 /* the Cinema cover — from here to "end of the cover" only on libraries
    without a picture of their own. The name sits on the left, centred. */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardContent.cardImageContainer,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardContent.cardImageContainer,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardContent.cardImageContainer {
   display: flex !important;
   flex-direction: column !important;
@@ -62,12 +71,15 @@
 
 /* hover: no dark overlay over the cover, so the name stays white; the menu button (⋮) stays */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardOverlayContainer,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardOverlayContainer,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardOverlayContainer { background: none !important; }
 
 /* hide the existing artwork / icons / blur preview, out of the artwork's and name's way */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer > *,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardImageContainer > *,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer > * { position: absolute !important; opacity: 0 !important; }
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardScalable canvas,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardScalable canvas,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardScalable canvas { opacity: 0 !important; }
 
 /* the artwork behind the name, top right: a clapperboard for movies */
@@ -98,6 +110,146 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 200'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M110 34L82 4M110 34L142 6' stroke='%23{{AMBIENTDARK_HEX_ACCENT}}' stroke-opacity='.8' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Crect x='8' y='34' width='204' height='150' rx='26' fill='url(%23g)'/%3E%3Crect x='22' y='48' width='140' height='118' rx='26' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.82'/%3E%3Cpath d='M30 120C40 80 70 58 120 54' stroke='%23FFFFFF' stroke-opacity='.07' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}'%3E%3Ccircle cx='187' cy='72' r='9' fill-opacity='.6'/%3E%3Ccircle cx='187' cy='100' r='9' fill-opacity='.6'/%3E%3Cg fill-opacity='.5'%3E%3Crect x='177' y='124' width='20' height='3' rx='1.5'/%3E%3Crect x='177' y='132' width='20' height='3' rx='1.5'/%3E%3Crect x='177' y='140' width='20' height='3' rx='1.5'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' fill-opacity='.35'%3E%3Crect x='40' y='184' width='16' height='10' rx='3'/%3E%3Crect x='164' y='184' width='16' height='10' rx='3'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* … and a broadcast tower for channels, whatever a plugin's channel brings (radio, podcasts, videos) */
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 3.226cqw;
+  right: 3.226cqw;
+  width: 48.3cqw;
+  height: 46cqw;
+  transform: rotate(6deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 200'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3CclipPath id='c'%3E%3Cpath d='M94 74H116L152 192H58Z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg fill='none' stroke='%23{{AMBIENTDARK_HEX_ACCENT}}' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M128.8 40.6A32 32 0 0 1 128.8 83.4M81.2 40.6A32 32 0 0 0 81.2 83.4' stroke-opacity='.85'/%3E%3Cpath d='M148.1 23.2A58 58 0 0 1 148.1 100.8M61.9 23.2A58 58 0 0 0 61.9 100.8' stroke-opacity='.55'/%3E%3Cpath d='M167.4 5.8A84 84 0 0 1 167.4 118.2M42.6 5.8A84 84 0 0 0 42.6 118.2' stroke-opacity='.28'/%3E%3C/g%3E%3Cpath d='M94 74H116L152 192H58Z' fill='url(%23g)'/%3E%3Cg clip-path='url(%23c)' fill='none' stroke='%23{{AMBIENTDARK_HEX_TILE_BASE}}' stroke-opacity='.7' stroke-width='4.5' stroke-linecap='round'%3E%3Cpath d='M50 104H160M50 136H160M50 166H160'/%3E%3Cpath d='M94 74L125.2 104M116 74L84.8 104M84.8 104L134.9 136M125.2 104L75.1 136M75.1 136L144.1 166M134.9 136L65.9 166M65.9 166L152 192M144.1 166L58 192'/%3E%3C/g%3E%3Cpath d='M105 30V47' stroke='%23{{AMBIENTDARK_HEX_ACCENT}}' stroke-opacity='.8' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='105' cy='62' r='13' fill='%23{{AMBIENTDARK_HEX_ACCENT}}' fill-opacity='.95'/%3E%3Ccircle cx='105' cy='62' r='5' fill='%23FFFFFF' fill-opacity='.35'/%3E%3Crect x='46' y='188' width='118' height='9' rx='4.5' fill='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' fill-opacity='.35'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* … a vinyl record sliding out of its sleeve for music */
+.card[data-type="CollectionFolder"][data-collectiontype="music"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="music"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 3.226cqw;
+  right: 3.226cqw;
+  width: 50cqw;
+  height: 41.667cqw;
+  transform: rotate(-6deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='168' cy='104' r='64' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.9' stroke='%23{{AMBIENTDARK_HEX_ACCENT}}' stroke-opacity='.6' stroke-width='3'/%3E%3Cg fill='none' stroke='%23{{AMBIENTDARK_HEX_ACCENT}}' stroke-opacity='.22' stroke-width='2.5'%3E%3Ccircle cx='168' cy='104' r='52'/%3E%3Ccircle cx='168' cy='104' r='42'/%3E%3Ccircle cx='168' cy='104' r='32'/%3E%3C/g%3E%3Ccircle cx='168' cy='104' r='21' fill='url(%23g)'/%3E%3Ccircle cx='168' cy='104' r='4' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}'/%3E%3Cpath d='M206 62A56 56 0 0 1 222 96' stroke='%23FFFFFF' stroke-opacity='.08' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Crect x='8' y='32' width='144' height='144' rx='8' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}'/%3E%3Crect x='8' y='32' width='144' height='144' rx='8' fill='url(%23g)' stroke='%23{{AMBIENTDARK_HEX_ACCENT}}' stroke-opacity='.45' stroke-width='2.5'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.45'%3E%3Crect x='24' y='146' width='70' height='5' rx='2.5'/%3E%3Crect x='24' y='157' width='44' height='5' rx='2.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* … a flat screen playing a music note for music videos */
+.card[data-type="CollectionFolder"][data-collectiontype="musicvideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="musicvideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 3.226cqw;
+  right: 3.226cqw;
+  width: 48cqw;
+  height: 39.652cqw;
+  transform: rotate(7deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 190'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='8' y='14' width='214' height='136' rx='14' fill='url(%23g)'/%3E%3Crect x='20' y='26' width='190' height='112' rx='8' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.82'/%3E%3Cpath d='M30 100C36 64 60 42 100 38' stroke='%23FFFFFF' stroke-opacity='.07' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_ACCENT}}' fill-opacity='.9'%3E%3Cellipse cx='92' cy='104' rx='13' ry='10' transform='rotate(-20 92 104)'/%3E%3Cellipse cx='142' cy='94' rx='13' ry='10' transform='rotate(-20 142 94)'/%3E%3Cpath d='M100 50H106V104H100ZM150 40H156V94H150ZM100 50L156 40V53L100 63Z'/%3E%3C/g%3E%3Crect x='34' y='124' width='162' height='4' rx='2' fill='%23{{AMBIENTDARK_HEX_ACCENT}}' fill-opacity='.25'/%3E%3Crect x='34' y='124' width='64' height='4' rx='2' fill='%23{{AMBIENTDARK_HEX_ACCENT}}' fill-opacity='.75'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' fill-opacity='.35'%3E%3Crect x='105' y='150' width='20' height='18' rx='2'/%3E%3Crect x='72' y='166' width='86' height='9' rx='4.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* … a stack of instant photos for home videos and photos */
+.card[data-type="CollectionFolder"][data-collectiontype="homevideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="homevideos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="CollectionFolder"][data-collectiontype="photos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="photos"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 3.226cqw;
+  right: 3.226cqw;
+  width: 46cqw;
+  height: 43.909cqw;
+  transform: rotate(-4deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 210'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='rotate(-12 110 105)' opacity='.6'%3E%3Crect x='40' y='28' width='130' height='152' rx='6' fill='url(%23g)'/%3E%3Crect x='50' y='38' width='110' height='104' rx='2' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.8'/%3E%3C/g%3E%3Cg transform='rotate(8 110 105)'%3E%3Crect x='46' y='34' width='130' height='152' rx='6' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}'/%3E%3Crect x='46' y='34' width='130' height='152' rx='6' fill='url(%23g)'/%3E%3Crect x='56' y='44' width='110' height='104' rx='2' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.82'/%3E%3Cpath d='M56 148L92 100L112 124L132 106L166 148Z' fill='%23{{AMBIENTDARK_HEX_ACCENT}}' fill-opacity='.5'/%3E%3Ccircle cx='140' cy='70' r='11' fill='%23{{AMBIENTDARK_HEX_ACCENT}}' fill-opacity='.75'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* … a stack of books for books */
+.card[data-type="CollectionFolder"][data-collectiontype="books"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="books"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 6cqw;
+  right: 3.226cqw;
+  width: 48cqw;
+  height: 35.478cqw;
+  transform: rotate(-5deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 170'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='rotate(-2 112 140)'%3E%3Crect x='14' y='118' width='196' height='44' rx='5' fill='url(%23g)'/%3E%3Crect x='188' y='125' width='16' height='30' rx='2' fill='%23FFFFFF' fill-opacity='.14'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.45'%3E%3Crect x='32' y='118' width='5' height='44'/%3E%3Crect x='44' y='118' width='5' height='44'/%3E%3C/g%3E%3C/g%3E%3Cg transform='rotate(3 115 92)'%3E%3Crect x='34' y='70' width='166' height='44' rx='5' fill='url(%23g)'/%3E%3Crect x='178' y='77' width='16' height='30' rx='2' fill='%23FFFFFF' fill-opacity='.14'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.45'%3E%3Crect x='52' y='70' width='5' height='44'/%3E%3Crect x='64' y='70' width='5' height='44'/%3E%3C/g%3E%3C/g%3E%3Cg transform='rotate(-5 108 44)'%3E%3Crect x='22' y='22' width='176' height='44' rx='5' fill='url(%23g)'/%3E%3Crect x='176' y='29' width='16' height='30' rx='2' fill='%23FFFFFF' fill-opacity='.14'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.45'%3E%3Crect x='40' y='22' width='5' height='44'/%3E%3Crect x='52' y='22' width='5' height='44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* … a box set for collections */
+.card[data-type="CollectionFolder"][data-collectiontype="boxsets"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="boxsets"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 3.226cqw;
+  right: 3.226cqw;
+  width: 48cqw;
+  height: 42.667cqw;
+  transform: rotate(6deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 225 200'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='30' y='26' width='30' height='124' rx='4' fill='url(%23g)'/%3E%3Crect x='64' y='12' width='30' height='138' rx='4' fill='url(%23g)'/%3E%3Crect x='98' y='30' width='30' height='120' rx='4' fill='url(%23g)'/%3E%3Crect x='132' y='18' width='30' height='132' rx='4' fill='url(%23g)'/%3E%3Crect x='168' y='40' width='30' height='110' rx='4' fill='url(%23g)' transform='rotate(14 168 150)'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.45'%3E%3Crect x='37' y='42' width='16' height='6' rx='3'/%3E%3Crect x='71' y='28' width='16' height='6' rx='3'/%3E%3Crect x='105' y='46' width='16' height='6' rx='3'/%3E%3Crect x='139' y='34' width='16' height='6' rx='3'/%3E%3Crect x='175' y='56' width='16' height='6' rx='3' transform='rotate(14 168 150)'/%3E%3C/g%3E%3Crect x='16' y='108' width='196' height='84' rx='10' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}'/%3E%3Crect x='16' y='108' width='196' height='84' rx='10' fill='url(%23g)' stroke='%23{{AMBIENTDARK_HEX_ACCENT}}' stroke-opacity='.45' stroke-width='2.5'/%3E%3Crect x='66' y='136' width='96' height='10' rx='5' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* … a list for playlists */
+.card[data-type="CollectionFolder"][data-collectiontype="playlists"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="playlists"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 8cqw;
+  right: 3.226cqw;
+  width: 48cqw;
+  height: 29.635cqw;
+  transform: rotate(-6deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 142'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='10' y='10' width='210' height='30' rx='10' fill='url(%23g)'/%3E%3Crect x='10' y='56' width='210' height='30' rx='10' fill='url(%23g)'/%3E%3Crect x='10' y='102' width='130' height='30' rx='10' fill='url(%23g)'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.6'%3E%3Ccircle cx='30' cy='25' r='6'/%3E%3Ccircle cx='30' cy='71' r='6'/%3E%3Ccircle cx='30' cy='117' r='6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* … a satellite dish for live TV */
+.card[data-type="CollectionFolder"][data-collectiontype="livetv"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="livetv"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 3.226cqw;
+  right: 3.226cqw;
+  width: 44cqw;
+  height: 42.514cqw;
+  transform: rotate(4deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 148 143'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(66 61) rotate(-40)'%3E%3Cpath d='M-74 0A74 74 0 0 0 74 0Z' fill='url(%23g)'/%3E%3Cellipse cx='0' cy='0' rx='74' ry='20' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.55' stroke='%23{{AMBIENTDARK_HEX_ACCENT}}' stroke-opacity='.6' stroke-width='3'/%3E%3Cpath d='M0 -2V-50' stroke='%23{{AMBIENTDARK_HEX_ACCENT}}' stroke-opacity='.8' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='0' cy='-58' r='9' fill='%23{{AMBIENTDARK_HEX_ACCENT}}' fill-opacity='.95'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* … a file folder for the folder view */
+.card[data-type="CollectionFolder"][data-collectiontype="folders"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before,
+.card[data-type="UserView"][data-collectiontype="folders"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 3.226cqw;
+  right: 3.226cqw;
+  width: 48cqw;
+  height: 38.609cqw;
+  transform: rotate(-7deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 185'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 40A10 10 0 0 1 22 30H78L94 46H198A10 10 0 0 1 208 56V164A10 10 0 0 1 198 174H22A10 10 0 0 1 12 164Z' fill='url(%23g)' opacity='.6'/%3E%3Crect x='36' y='40' width='150' height='70' rx='4' fill='%23FFFFFF' fill-opacity='.14'/%3E%3Cpath d='M10 76A10 10 0 0 1 20 66H210A10 10 0 0 1 220 76V166A10 10 0 0 1 210 176H20A10 10 0 0 1 10 166Z' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}'/%3E%3Cpath d='M10 76A10 10 0 0 1 20 66H210A10 10 0 0 1 220 76V166A10 10 0 0 1 210 176H20A10 10 0 0 1 10 166Z' fill='url(%23g)'/%3E%3Crect x='30' y='144' width='60' height='8' rx='4' fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.45'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* … a film reel for libraries of mixed content (Jellyfin gives them no type) */
+.card[data-type="CollectionFolder"]:not([data-collectiontype]){{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::before {
+  content: "";
+  position: absolute; z-index: 1; pointer-events: none;
+  top: 3.226cqw;
+  right: 3.226cqw;
+  width: 46cqw;
+  height: 42.791cqw;
+  transform: rotate(-10deg);
+  opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 215 200'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23{{AMBIENTDARK_HEX_ACCENT}}' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23{{AMBIENTDARK_HEX_ACCENT_DARK}}' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M138 158L208 140L214 164L144 182Z' fill='url(%23g)'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.7'%3E%3Ccircle cx='158' cy='166' r='3'/%3E%3Ccircle cx='174' cy='162' r='3'/%3E%3Ccircle cx='190' cy='158' r='3'/%3E%3Ccircle cx='206' cy='154' r='3'/%3E%3C/g%3E%3Ccircle cx='100' cy='96' r='82' fill='url(%23g)'/%3E%3Cg fill='%23{{AMBIENTDARK_HEX_TILE_BASE}}' fill-opacity='.82'%3E%3Ccircle cx='100' cy='50' r='18'/%3E%3Ccircle cx='143.7' cy='81.8' r='18'/%3E%3Ccircle cx='127' cy='133.2' r='18'/%3E%3Ccircle cx='73' cy='133.2' r='18'/%3E%3Ccircle cx='56.3' cy='81.8' r='18'/%3E%3Ccircle cx='100' cy='96' r='11'/%3E%3C/g%3E%3Ccircle cx='100' cy='96' r='4.5' fill='%23{{AMBIENTDARK_HEX_ACCENT}}' fill-opacity='.9'/%3E%3Cpath d='M34 70C44 46 62 30 88 22' stroke='%23FFFFFF' stroke-opacity='.08' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 /* the library name in capitals, over the artwork: one line, or two balanced
    lines for long names. A word too long for a line, or a name too long for
    two, gets smaller: the client script (ambient-dark.js) measures each name
@@ -106,6 +258,7 @@
    The vertical padding keeps accents (É) clear of the two-line clip without
    moving the text. */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::after,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardImageContainer::after,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardImageContainer::after {
   content: attr(aria-label);
   position: relative; z-index: 3; pointer-events: none;
@@ -130,15 +283,19 @@
 
 /* the cover already shows the name: no second one under the tile (screen readers keep the aria-label) */
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardBox > .cardText,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardBox > .cardText,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardBox > .cardText,
 .card[data-type="CollectionFolder"]{{AMBIENTDARK_NO_OWN_COVER}} .cardFooter > .cardText,
+.card[data-type="Channel"]:has(.defaultCardBackground) .cardFooter > .cardText,
 .card[data-type="UserView"]{{AMBIENTDARK_NO_OWN_COVER}} .cardFooter > .cardText { display: none !important; }
 /* end of the cover */
 
 /* Jellyfin's own name label under tiles with their own picture: small and grey */
 .card[data-type="CollectionFolder"] .cardBox > .cardText,
+.card[data-type="Channel"] .cardBox > .cardText,
 .card[data-type="UserView"] .cardBox > .cardText,
 .card[data-type="CollectionFolder"] .cardFooter > .cardText,
+.card[data-type="Channel"] .cardFooter > .cardText,
 .card[data-type="UserView"] .cardFooter > .cardText {
   color: #B5B5BD !important; font-size: 13px !important; font-weight: 400 !important;
   font-style: normal !important; text-transform: none !important;
@@ -146,8 +303,10 @@
 
 /* hover and focus: brighter frame, soft glow + small lift, as on the Glow tiles and the other cards */
 .card[data-type="CollectionFolder"]:hover .cardScalable,
+.card[data-type="Channel"]:hover .cardScalable,
 .card[data-type="UserView"]:hover .cardScalable,
 .card[data-type="CollectionFolder"]:focus-within .cardScalable,
+.card[data-type="Channel"]:focus-within .cardScalable,
 .card[data-type="UserView"]:focus-within .cardScalable {
   border-color: var(--t-accent-light) !important;
   transform: translateY(-4px) !important;
@@ -156,8 +315,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card[data-type="CollectionFolder"]:hover .cardScalable,
+  .card[data-type="Channel"]:hover .cardScalable,
   .card[data-type="UserView"]:hover .cardScalable,
   .card[data-type="CollectionFolder"]:focus-within .cardScalable,
+  .card[data-type="Channel"]:focus-within .cardScalable,
   .card[data-type="UserView"]:focus-within .cardScalable { transform: none !important; }
 }
 /* end of cinema cards */

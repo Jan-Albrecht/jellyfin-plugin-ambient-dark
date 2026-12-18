@@ -31,6 +31,10 @@ public sealed partial class LibraryTileDesignTests
     private const string ButtonIcon = ".homeLibraryButtonContainer .homeLibraryButton .homeLibraryIcon";
     private const string ButtonText = ".homeLibraryButtonContainer .homeLibraryButton .homeLibraryText";
     private const string ReducedMotion = "@media (prefers-reduced-motion: reduce)";
+    private const string LibraryViewCard = ".card[data-type=\"UserView\"]";
+    private const string ChannelCard = ".card[data-type=\"Channel\"]";
+    private const string ChannelWithoutPicture = ".card[data-type=\"Channel\"]:has(.defaultCardBackground)";
+    private const string OwnCoverPlaceholder = "{{AMBIENTDARK_NO_OWN_COVER}}";
 
     // Every theme colour sits on the accent's exact hue; the design's shades sit a few degrees off it.
     private const int MaxChannelDifference = 12;
@@ -102,6 +106,28 @@ public sealed partial class LibraryTileDesignTests
             "{{AMBIENTDARK_NO_OWN_COVER}} .cardFooter > .cardText { display: none !important; }",
             EmbeddedResources.ReadText(section),
             StringComparison.Ordinal);
+
+    // A channel a plugin adds (a radio, say) is a tile like a library: every library rule also names channels, the
+    // cover rules those without a picture (Jellyfin's defaultCardBackground, as the server lists only libraries'
+    // pictures), and only the art for a library type leaves them out: Cinema and Light Streak give them art of their own.
+    [Theory]
+    [MemberData(nameof(CoverSections))]
+    public void Channels_GetTheLibraryRulesExceptTheArt(string section)
+    {
+        var css = EmbeddedResources.ReadText(section);
+        var librarySelectors = css.Split('\n')
+            .Select(line => SelectorOf(line.Trim()))
+            .Where(selector => selector.StartsWith(LibraryViewCard, StringComparison.Ordinal))
+            .ToList();
+
+        Assert.NotEmpty(librarySelectors);
+        foreach (var selector in librarySelectors.Where(s => !s.Contains("[data-collectiontype=", StringComparison.Ordinal)))
+        {
+            Assert.Contains(ChannelSelectorFor(selector) + ",", css, StringComparison.Ordinal);
+        }
+        Assert.DoesNotContain(ChannelCard + "[data-collectiontype=", css, StringComparison.Ordinal);
+        Assert.DoesNotContain(ChannelCard + OwnCoverPlaceholder, css, StringComparison.Ordinal);
+    }
 
     // Section 3 darkens the hover overlay towards the bottom, where the cover's name sits.
     [Theory]
@@ -306,4 +332,13 @@ public sealed partial class LibraryTileDesignTests
     // Data URIs in these sections contain no ";", so a declaration ends at the first one.
     [GeneratedRegex(@"background-image:(?<layers>[^;]*);")]
     private static partial Regex BackgroundImage();
+
+    /// <summary>The selector a line of a selector list starts with: up to its comma or its declarations.</summary>
+    private static string SelectorOf(string line) => line.Split(" {")[0].TrimEnd(',');
+
+    /// <summary>A library selector's twin for channels; the cover rules ask for Jellyfin's no-picture mark.</summary>
+    private static string ChannelSelectorFor(string librarySelector) =>
+        librarySelector.StartsWith(LibraryViewCard + OwnCoverPlaceholder, StringComparison.Ordinal)
+            ? ChannelWithoutPicture + librarySelector[(LibraryViewCard + OwnCoverPlaceholder).Length..]
+            : ChannelCard + librarySelector[LibraryViewCard.Length..];
 }
