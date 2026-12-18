@@ -46,6 +46,9 @@ web interface.
   pictures; their own uploads can be allowed.
 - **Web extras.** An A–Z bar that highlights the letter you are at and can jump instead of filter, and
   "no pagination" for every user.
+- **English and German.** The settings page, the avatar dialog and the labels Ambient Dark adds to detail
+  pages follow the display language each user picks in Jellyfin (Settings → Display). Other languages get
+  English.
 - **Works offline.** The fonts are built into the plugin; nothing is loaded from Google Fonts or any other
   site.
 

@@ -56,6 +56,7 @@ src/Jellyfin.Plugin.AmbientDark/
   Resources/fonts/          built-in fonts (woff2) and their licences
   Resources/img/            the Ambient Dark icon
   Resources/js/ambient-dark.js    client script: avatar picker, A–Z bar, no pagination, tile names, detail panel
+  Resources/strings/        texts of the client script and the settings page, one JSON file per language
   Services/                 theme assembly, colours, fonts, caching
   Plugin.cs                 plugin entry point; uninstall clean-up
   PluginServiceRegistrator.cs
@@ -269,6 +270,46 @@ repository is listed, and while Jellyfin can't write the plugin's `meta.json`: J
 for every listed plugin, and if it can't, its whole plugin catalogue fails. `RepositoryCheck` tests both for
 the status box.
 
+### Texts and languages
+
+The texts the client script and the settings page show are in `Resources/strings/<language>.json`: one flat
+object per language, with dotted keys (`panel.*`, `avatar.*`, `settings.*`, `repository.*`, `errors.*`) and
+`{0}`, `{1}` … as placeholders. `GET /AmbientDark/strings` sends all files in one answer, `{ "en": {…},
+"de": {…} }`, which `StringTables` builds once from the embedded files.
+
+Both pages take the language from `<html lang>`, where Jellyfin puts the display language the user picked
+(Settings → Display). `pickLanguage` tries the whole code (`pt-br`), then its first part (`de` for `de-AT`),
+then English; `translate` takes the English text for a key the language lacks. `ambient-dark.js` and
+`configPage.js` each have a copy of both, and `tests/js/shared-rules.test.mjs` fails while the copies differ.
+Jellyfin's own translations can't be used: only web client plugins that Jellyfin's `config.json` lists can reach
+its `globalize` module. Where Jellyfin already shows a translated text, such as "Ends at" or the name of the next
+track button, the script takes it from the page.
+
+The client script marks what it writes with `data-ambientdark-text` and `data-ambientdark-aria-label` and
+rewrites those elements when `<html lang>` changes, so a new display language shows without a reload. On the
+settings page each element names its key in `data-ambientdark-text` (text), `data-ambientdark-html` (markup,
+only `<code>`), `data-ambientdark-title` or `data-ambientdark-select-label` (the label of an `emby-select`); the
+page writes them on every visit.
+
+The server's own messages stay English. With a refused upload (`ErrorDto.code`) and with the manifest problems
+it finds itself (`RepositoryProblem.Code`) it also sends a code, which the settings page words from `errors.*`
+and `repository.problem.*`. Any other message, such as a .NET exception, shows as it comes.
+
+#### Adding a language
+
+1. Copy `Resources/strings/en.json` to a file named after Jellyfin's language code in lower case: its first part
+   (`fr.json`, `nl.json`), or the whole code where a region needs its own texts (`pt-br.json`).
+2. Translate every text and keep the keys, the placeholders and the `<code>` tags. Where a text names one of
+   Jellyfin's pages, buttons or settings, use the words of Jellyfin's own translation (in German, for example,
+   "Übersicht → Plugins → Repositorien"). `settings.avatars.groups` names the group for images without one: use
+   the word of `avatar.otherGroup`.
+3. Run the JS tests. `tests/js/strings.test.mjs` names any key the new file lacks or has too many, a changed
+   placeholder, and markup outside the texts the settings page writes as markup.
+4. Name the language in the README's feature list.
+
+A new text goes into `en.json` and every other strings file; the same tests name a key that a source uses but
+`en.json` lacks, and a text that nothing uses.
+
 ### Endpoints
 
 | Route | Access | What |
@@ -277,6 +318,7 @@ the status box.
 | `GET /AmbientDark/ambient-dark.js` | anyone | the client script |
 | `GET /AmbientDark/fonts/{file}` | anyone | built-in fonts |
 | `GET /AmbientDark/client-config` | anyone | settings for the client script |
+| `GET /AmbientDark/strings` | anyone | texts of the client script and the settings page, by language |
 | `GET /AmbientDark/status` | admins | injection mode, script state, version |
 | `GET /AmbientDark/tile-preview.css?design=…&accent=…` | admins | tile sections for the settings page's preview |
 | `GET /AmbientDark/avatars`, `GET /AmbientDark/avatars/{id}` | signed-in users | gallery list and pictures |
@@ -285,7 +327,7 @@ the status box.
 | `GET /AmbientDark/repository/manifest.json` | anyone | the plugin's own repository |
 | `GET /AmbientDark/repository` | admins | repository state for the status box |
 
-The theme, script, fonts and client settings are anonymous because the sign-in page needs them.
+The theme, script, fonts, client settings and texts are anonymous because the sign-in page needs them.
 
 ## Plugin picture and starter avatars
 

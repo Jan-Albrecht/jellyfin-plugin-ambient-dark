@@ -22,8 +22,9 @@ const captures = (text, pattern) => [...text.matchAll(pattern)].map((match) => m
 const placeholdersOf = (text) => captures(text, PLACEHOLDER).sort();
 const otherLanguages = () => Object.keys(STRINGS).filter((language) => language !== FALLBACK_LANGUAGE);
 
-test('there is a strings file for German besides the English one', () => {
-    assert.deepEqual(Object.keys(STRINGS).sort(), ['de', 'en']);
+test('there are strings files for English and German', () => {
+    assert.ok(Object.hasOwn(STRINGS, FALLBACK_LANGUAGE));
+    assert.ok(Object.hasOwn(STRINGS, 'de'));
 });
 
 test('every language has exactly the texts of English, each with the same placeholders', () => {
