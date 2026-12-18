@@ -10,6 +10,8 @@ import {
     authHeaders,
     isSameFile,
     groupAvatars,
+    pickLanguage,
+    translate,
     countLines,
     tileNameScale,
     tileNameFit,
@@ -92,19 +94,52 @@ test('every name fitting measures its own font in capitals or as written', () =>
     assert.equal(streak.capitals, false);
 });
 
-test('groupAvatars splits the sorted list into titled groups, ungrouped under "Other"', () => {
+test('groupAvatars splits the sorted list into titled groups, ungrouped under the title for the others', () => {
     const avatars = [{ id: '1', group: 'Basic' }, { id: '2', group: 'Basic' }, { id: '3', group: 'Cars' }, { id: '4', group: null }];
 
-    const groups = groupAvatars(avatars).map((group) => [group.title, group.avatars.map((avatar) => avatar.id)]);
+    const groups = groupAvatars(avatars, 'Andere').map((group) => [group.title, group.avatars.map((avatar) => avatar.id)]);
 
-    assert.deepEqual(groups, [['Basic', ['1', '2']], ['Cars', ['3']], ['Other', ['4']]]);
+    assert.deepEqual(groups, [['Basic', ['1', '2']], ['Cars', ['3']], ['Andere', ['4']]]);
 });
 
 test('groupAvatars gives one untitled run without groups and nothing for an empty gallery', () => {
     const avatars = [{ id: '1' }, { id: '2', group: null }];
 
-    assert.deepEqual(groupAvatars(avatars), [{ title: null, avatars }]);
-    assert.deepEqual(groupAvatars([]), []);
+    assert.deepEqual(groupAvatars(avatars, 'Other'), [{ title: null, avatars }]);
+    assert.deepEqual(groupAvatars([], 'Other'), []);
+});
+
+test('pickLanguage takes the page\'s language, else its base language, else English', () => {
+    const available = ['de', 'en', 'pt-br'];
+
+    assert.equal(pickLanguage('de', available), 'de');
+    assert.equal(pickLanguage('de-AT', available), 'de');
+    assert.equal(pickLanguage('DE_ch', available), 'de');
+    assert.equal(pickLanguage('pt-BR', available), 'pt-br');
+    assert.equal(pickLanguage('pt', available), 'en', 'a base language the files lack');
+    assert.equal(pickLanguage('fr', available), 'en');
+    assert.equal(pickLanguage('', available), 'en');
+    assert.equal(pickLanguage(undefined, available), 'en');
+});
+
+const TEXTS = {
+    en: { greeting: 'Hello', onlyEnglish: 'Only English', named: '{0} has {1} pictures, {0}' },
+    de: { greeting: 'Hallo', named: '{0} hat {1} Bilder' },
+};
+
+test('translate picks the text in the page\'s language and fills in the placeholders', () => {
+    assert.equal(translate(TEXTS, 'de-DE', 'greeting'), 'Hallo');
+    assert.equal(translate(TEXTS, 'en-us', 'greeting'), 'Hello');
+    assert.equal(translate(TEXTS, 'de', 'named', ['Ana', 3]), 'Ana hat 3 Bilder');
+    assert.equal(translate(TEXTS, 'en', 'named', ['Ana', 3]), 'Ana has 3 pictures, Ana', 'a placeholder used twice');
+});
+
+test('translate falls back to English, then to the key, and keeps placeholders without a value', () => {
+    assert.equal(translate(TEXTS, 'de', 'onlyEnglish'), 'Only English');
+    assert.equal(translate(TEXTS, 'fr', 'greeting'), 'Hello');
+    assert.equal(translate(TEXTS, 'de', 'missing.key'), 'missing.key');
+    assert.equal(translate({}, 'de', 'missing.key'), 'missing.key', 'no texts at all');
+    assert.equal(translate(TEXTS, 'de', 'named', ['Ana']), 'Ana hat {1} Bilder');
 });
 
 class MemoryStorage {

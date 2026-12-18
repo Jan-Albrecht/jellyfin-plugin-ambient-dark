@@ -25,176 +25,180 @@
             #ambientDarkConfigPage .ambientdark-admin-avatar span { font-size: .85em; text-align: center; overflow-wrap: anywhere; }
             #ambientDarkConfigPage .ambientdark-admin-avatar-delete { border: 0; background: none; color: #ff8a80; cursor: pointer; font: inherit; font-size: .85em; }
         </style>
+        <!-- The texts are in Resources/strings/<language>.json: configPage.js writes the text of the key each element
+             names (data-ambientdark-text, -html, -title, -select-label) in the language Jellyfin shows the page in. -->
         <div data-role="content">
             <div class="content-primary">
                 <form id="ambientDarkConfigForm">
                     <div class="verticalSection">
                         <h2 class="sectionTitle">Ambient Dark</h2>
-                        <p>Ambient Dark theme without flash, avatar gallery and web extras. Reload the browser (Ctrl/Cmd + Shift + R) after saving to see changes.</p>
+                        <p data-ambientdark-text="settings.intro"></p>
                     </div>
 
                     <div class="verticalSection">
-                        <h3 class="sectionTitle">Status</h3>
+                        <h3 class="sectionTitle" data-ambientdark-text="settings.status"></h3>
                         <dl class="ambientdark-status">
-                            <dt>Flash fix</dt><dd id="ambientDarkStatusFlashFix">…</dd>
-                            <dt>Client script</dt><dd id="ambientDarkStatusScript">…</dd>
-                            <dt>Plugin version</dt><dd id="ambientDarkStatusVersion">…</dd>
-                            <dt>Theme file</dt><dd><a id="ambientDarkThemeLink" target="_blank" rel="noopener">AmbientDark/theme.css</a></dd>
-                            <dt>Repository</dt><dd id="ambientDarkStatusRepository">…</dd>
+                            <dt data-ambientdark-text="settings.status.flashFix"></dt><dd id="ambientDarkStatusFlashFix">…</dd>
+                            <dt data-ambientdark-text="settings.status.script"></dt><dd id="ambientDarkStatusScript">…</dd>
+                            <dt data-ambientdark-text="settings.status.version"></dt><dd id="ambientDarkStatusVersion">…</dd>
+                            <dt data-ambientdark-text="settings.status.themeFile"></dt><dd><a id="ambientDarkThemeLink" target="_blank" rel="noopener">AmbientDark/theme.css</a></dd>
+                            <dt data-ambientdark-text="settings.status.repository"></dt><dd id="ambientDarkStatusRepository">…</dd>
                         </dl>
                         <p id="ambientDarkStatusReason" class="fieldDescription"></p>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="InjectIntoIndexHtml">
-                                <span>Load the theme from index.html (no flash)</span>
+                                <span data-ambientdark-text="settings.injectIntoIndexHtml"></span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">Off: the theme is loaded via Branding → Custom CSS instead; the default theme shows briefly and the extras below don't run.</div>
+                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.injectIntoIndexHtml.description"></div>
                         </div>
                     </div>
 
                     <div class="verticalSection">
-                        <h3 class="sectionTitle">Branding</h3>
+                        <h3 class="sectionTitle" data-ambientdark-text="settings.branding"></h3>
                         <div class="checkboxContainer">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableLogo">
-                                <span>Show the Ambient Dark logo and name in the top bar</span>
+                                <span data-ambientdark-text="settings.enableLogo"></span>
                             </label>
                         </div>
                         <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="ambientDarkBrandFirst">Name, first part (white)</label>
+                            <label class="inputLabel inputLabelUnfocused" for="ambientDarkBrandFirst" data-ambientdark-text="settings.brandFirst"></label>
                             <input is="emby-input" type="text" id="ambientDarkBrandFirst" data-config="BrandFirst" maxlength="30">
                         </div>
                         <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="ambientDarkBrandSecond">Name, second part (accent colour)</label>
+                            <label class="inputLabel inputLabelUnfocused" for="ambientDarkBrandSecond" data-ambientdark-text="settings.brandSecond"></label>
                             <input is="emby-input" type="text" id="ambientDarkBrandSecond" data-config="BrandSecond" maxlength="30">
                         </div>
                         <div class="inputContainer">
-                            <label class="inputLabel" for="ambientDarkAccent">Accent colour</label>
+                            <label class="inputLabel" for="ambientDarkAccent" data-ambientdark-text="settings.accent"></label>
                             <div class="ambientdark-accent-row">
                                 <input type="color" id="ambientDarkAccent" data-config="AccentColor">
-                                <button is="emby-button" type="button" id="ambientDarkAccentReset" class="raised emby-button">Reset to default</button>
+                                <button is="emby-button" type="button" id="ambientDarkAccentReset" class="raised emby-button">
+                                    <span data-ambientdark-text="settings.accent.reset"></span>
+                                </button>
                             </div>
-                            <div class="fieldDescription">Recolours the whole theme: the accent, its lighter and darker shades, the tiles and the logo. Text on the accent turns white when the colour is dark. "Reset to default" sets the default #8080FF again; save to apply it.</div>
+                            <div class="fieldDescription" data-ambientdark-text="settings.accent.description"></div>
                         </div>
                     </div>
 
                     <div class="verticalSection">
-                        <h3 class="sectionTitle">Look</h3>
+                        <h3 class="sectionTitle" data-ambientdark-text="settings.look"></h3>
                         <div class="checkboxContainer">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableLoginLayout">
-                                <span>Sign-in page: user picker above the card</span>
+                                <span data-ambientdark-text="settings.loginLayout"></span>
                             </label>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableLibraryTiles">
-                                <span>Library tiles ("My Media"): Ambient Dark cards</span>
+                                <span data-ambientdark-text="settings.libraryTiles"></span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">A library with its own picture (Dashboard → Libraries → ⋮ → Edit images) keeps it and only gets the frame. Reload the page after changing a picture.</div>
+                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.libraryTiles.description"></div>
                         </div>
                         <div class="checkboxContainer">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableSmallTiles">
-                                <span>"My Media (small)": slim Ambient Dark tiles</span>
+                                <span data-ambientdark-text="settings.smallTiles"></span>
                             </label>
                         </div>
-                        <!-- emby-select adds the label (from "label"), its classes and the arrow itself; it skips all of
-                             that if the select already has the class emby-select. -->
+                        <!-- emby-select adds the label (from "label", which configPage.js writes), its classes and the arrow
+                             itself; it skips all of that if the select already has the class emby-select. -->
                         <div class="selectContainer">
-                            <select is="emby-select" id="ambientDarkTileDesign" data-config="LibraryTileDesign" label="Tile design">
-                                <option value="Glow">Glow (Default)</option>
+                            <select is="emby-select" id="ambientDarkTileDesign" data-config="LibraryTileDesign" data-ambientdark-select-label="settings.tileDesign">
+                                <option value="Glow" data-ambientdark-text="settings.tileDesign.glow"></option>
                                 <option value="Cinema">Cinema</option>
                                 <option value="LightStreak">Light Streak</option>
                             </select>
-                            <div class="fieldDescription">Sets how your libraries look on the home page, both as big "My Media" tiles and as slim "My Media (small)" buttons. Pick a design to see it in the preview below, in your current accent colour; your users see nothing until you save. After saving, reload the page with Ctrl+Shift+R. A library with its own picture keeps that picture in every design.</div>
+                            <div class="fieldDescription" data-ambientdark-text="settings.tileDesign.description"></div>
                         </div>
-                        <iframe id="ambientDarkTilePreview" class="ambientdark-tile-preview" title="Preview of the tile design" sandbox="allow-same-origin"></iframe>
+                        <iframe id="ambientDarkTilePreview" class="ambientdark-tile-preview" data-ambientdark-title="settings.tileDesign.preview" sandbox="allow-same-origin"></iframe>
                         <p id="ambientDarkTilePreviewMessage" class="fieldDescription"></p>
                         <div class="checkboxContainer">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableAmbientGlow">
-                                <span>Ambient background glow in the accent colour</span>
+                                <span data-ambientdark-text="settings.ambientGlow"></span>
                             </label>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="HideExtraDetailButtons">
-                                <span>Detail pages: hide Download, Instant Mix, Shuffle and Cancel recording</span>
+                                <span data-ambientdark-text="settings.hideExtraDetailButtons"></span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">They stay available in the ⋮ menu.</div>
+                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.hideExtraDetailButtons.description"></div>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="HideTrailerButton">
-                                <span>Detail pages: hide the Trailer button</span>
+                                <span data-ambientdark-text="settings.hideTrailerButton"></span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">The ⋮ menu has no trailer entry; local trailers stay in the "Trailers" section.</div>
+                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.hideTrailerButton.description"></div>
                         </div>
                     </div>
 
                     <div class="verticalSection">
-                        <h3 class="sectionTitle">Avatar gallery</h3>
+                        <h3 class="sectionTitle" data-ambientdark-text="settings.avatars"></h3>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableAvatarGallery">
-                                <span>Users can pick a gallery image as their profile picture</span>
+                                <span data-ambientdark-text="settings.avatarGallery"></span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">Adds "Choose avatar" to the profile page. The picture then shows in all apps.</div>
+                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.avatarGallery.description"></div>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="AllowOwnUploads">
-                                <span>Users may also upload their own picture (Jellyfin's "Add Image")</span>
+                                <span data-ambientdark-text="settings.ownUploads"></span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">Off: users can only pick gallery images. "Add Image" is hidden and the server refuses other pictures from non-admins. "Delete Image" stays.</div>
+                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.ownUploads.description"></div>
                         </div>
                         <label class="ambientdark-dropzone" id="ambientDarkDropzone">
                             <input type="file" id="ambientDarkAvatarFiles" accept="image/png,image/jpeg,image/webp" multiple>
-                            <span>Drop PNG, JPEG or WebP images here, or click to choose. Max 1 MB each; square 512×512 works best.</span>
+                            <span data-ambientdark-text="settings.avatars.dropzone"></span>
                         </label>
-                        <div class="fieldDescription">Groups come from the file name: everything before the first "-" is the group, the rest is the caption. <code>cars-red_porsche.png</code> → group "Cars", caption "red porsche". Images without a "-" show under "Other".</div>
+                        <div class="fieldDescription" data-ambientdark-html="settings.avatars.groups"></div>
                         <p id="ambientDarkAvatarMessage" class="fieldDescription"></p>
                         <div id="ambientDarkAvatarGrid"></div>
-                        <div class="fieldDescription">Groups are sorted A–Z. Drag images to change their order within a group. Gallery changes are saved immediately.</div>
+                        <div class="fieldDescription" data-ambientdark-text="settings.avatars.order"></div>
                     </div>
 
                     <div class="verticalSection">
-                        <h3 class="sectionTitle">Extras</h3>
-                        <p class="fieldDescription">These only affect the web interface and Jellyfin Desktop, not native TV apps.</p>
+                        <h3 class="sectionTitle" data-ambientdark-text="settings.extras"></h3>
+                        <p class="fieldDescription" data-ambientdark-text="settings.extras.description"></p>
                         <div class="checkboxContainer">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="EnableAlphaHighlight">
-                                <span>A–Z bar: highlight the letter of the title at the top while scrolling</span>
+                                <span data-ambientdark-text="settings.alphaHighlight"></span>
                             </label>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="AlphaClickJumps">
-                                <span>A–Z bar: clicking a letter jumps to it instead of filtering</span>
+                                <span data-ambientdark-text="settings.alphaClickJumps"></span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">Works best together with "No pagination".</div>
+                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.alphaClickJumps.description"></div>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input is="emby-checkbox" type="checkbox" data-config="ForceNoPagination">
-                                <span>No pagination: show all items on one page for every user</span>
+                                <span data-ambientdark-text="settings.noPagination"></span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">Set in each browser at sign-in; the setting lives in the browser, not on the server.</div>
+                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.noPagination.description"></div>
                         </div>
                     </div>
 
                     <div class="verticalSection">
-                        <h3 class="sectionTitle">Extra CSS</h3>
+                        <h3 class="sectionTitle" data-ambientdark-text="settings.extraCss"></h3>
                         <div class="inputContainer">
                             <textarea is="emby-textarea" class="emby-textarea" id="ambientDarkExtraCss" data-config="ExtraCss" rows="8" spellcheck="false"></textarea>
-                            <div class="fieldDescription">Added after the theme, so it overrides it.</div>
+                            <div class="fieldDescription" data-ambientdark-text="settings.extraCss.description"></div>
                         </div>
                     </div>
 
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
-                            <span>Save</span>
+                            <span data-ambientdark-text="settings.save"></span>
                         </button>
                     </div>
                 </form>

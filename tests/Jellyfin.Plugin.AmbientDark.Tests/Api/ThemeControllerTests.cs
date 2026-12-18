@@ -90,6 +90,37 @@ public sealed class ThemeControllerTests
         Assert.NotEmpty(result.FileContents);
     }
 
+    [Fact]
+    public void GetStrings_ReturnsEveryLanguageAsJsonWithRevalidationHeaders()
+    {
+        var result = Assert.IsType<ContentResult>(_controller.GetStrings());
+
+        Assert.Equal("application/json; charset=utf-8", result.ContentType);
+        Assert.Equal(StringTables.Json, result.Content);
+        Assert.Equal("no-cache", _controller.Response.Headers.CacheControl.ToString());
+        Assert.Equal(StringTables.ETag, _controller.Response.Headers.ETag.ToString());
+    }
+
+    [Fact]
+    public void GetStrings_MatchingETag_Returns304()
+    {
+        _controller.Request.Headers.IfNoneMatch = StringTables.ETag;
+
+        var result = Assert.IsType<StatusCodeResult>(_controller.GetStrings());
+
+        Assert.Equal(StatusCodes.Status304NotModified, result.StatusCode);
+    }
+
+    // The client script loads its texts with its settings, also on the sign-in page.
+    [Fact]
+    public void GetStrings_IsAnonymous()
+    {
+        var anonymous = typeof(ThemeController).GetMethod(nameof(ThemeController.GetStrings))!
+            .GetCustomAttributes(typeof(AllowAnonymousAttribute), inherit: false);
+
+        Assert.Single(anonymous);
+    }
+
 
     [Fact]
     public void GetFont_KnownFile_ReturnsWoff2WithRevalidationHeaders()

@@ -131,9 +131,27 @@ public sealed class AvatarsControllerTests : IDisposable
         var wrongType = await _controller.UploadAvatar(CreateFormFile("GIF89a"u8.ToArray(), "a.gif"), CancellationToken.None);
         var empty = await _controller.UploadAvatar(null, CancellationToken.None);
 
-        Assert.IsType<BadRequestObjectResult>(wrongType.Result);
-        Assert.IsType<BadRequestObjectResult>(empty.Result);
+        Assert.Equal(AvatarValidationException.UnsupportedFormat, RefusalOf(wrongType).Code);
+        Assert.Equal("Only PNG, JPEG and WebP images are allowed.", RefusalOf(wrongType).Message);
+        Assert.Equal(AvatarValidationException.NoImage, RefusalOf(empty).Code);
+        Assert.Equal("No image received.", RefusalOf(empty).Message);
     }
+
+    // The settings page words the refusal in the admin's language by its code.
+    [Fact]
+    public async Task UploadAvatar_TooLarge_Returns400WithItsCode()
+    {
+        var data = new byte[AvatarStore.MaxFileBytes + 1];
+        ImageSnifferTests.PngBytes.CopyTo(data, 0);
+
+        var result = await _controller.UploadAvatar(CreateFormFile(data, "big.png"), CancellationToken.None);
+
+        Assert.Equal(AvatarValidationException.TooLarge, RefusalOf(result).Code);
+        Assert.Empty(_store.List());
+    }
+
+    private static ErrorDto RefusalOf(ActionResult<AvatarDto> result) =>
+        Assert.IsType<ErrorDto>(Assert.IsType<BadRequestObjectResult>(result.Result).Value);
 
     [Fact]
     public async Task DeleteAvatar_KnownAndUnknown()

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     describeMode,
     describeRepository,
+    describeError,
     readInputValue,
     writeInputValue,
     moveItem,
@@ -10,18 +11,23 @@ import {
     isSameGroup,
     tilePreviewUrl,
     tilePreviewDocument,
+    translate,
+    applyTexts,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
 import { JSDOM } from 'jsdom';
+import { STRINGS } from './helpers.mjs';
 
 const THEME_FOLDER = 'https://jellyfin.example/AmbientDark/';
 const parse = (html) => new JSDOM(html).window.document;
+/** The page's texts in English, as the page gets them from /AmbientDark/strings. */
+const english = (key, args) => translate(STRINGS, 'en', key, args);
 
 test('tilePreviewUrl asks for the design and the accent, # encoded', () => {
     assert.equal(tilePreviewUrl('Cinema', '#8080ff'), 'AmbientDark/tile-preview.css?design=Cinema&accent=%238080ff');
 });
 
 test('tilePreviewDocument lays out a movie and a show library as big tiles and as small buttons', () => {
-    const page = parse(tilePreviewDocument('.cardScalable { color: red; }', THEME_FOLDER));
+    const page = parse(tilePreviewDocument('.cardScalable { color: red; }', THEME_FOLDER, english, 'en'));
 
     assert.equal(page.querySelector('base').getAttribute('href'), THEME_FOLDER);
     assert.equal(page.querySelector('style').textContent, '.cardScalable { color: red; }');
@@ -36,7 +42,7 @@ test('tilePreviewDocument lays out a movie and a show library as big tiles and a
 
 test('tilePreviewDocument keeps the styles and the base address from ending their elements', () => {
     const folder = 'https://x.example/"><b>&/';
-    const page = parse(tilePreviewDocument('a::after { content: "</style><script>"; }', folder));
+    const page = parse(tilePreviewDocument('a::after { content: "</style><script>"; }', folder, english, 'en'));
 
     assert.equal(page.querySelector('base').getAttribute('href'), folder);
     // "\/" is "/" to CSS, so the rule means the same.
@@ -65,14 +71,14 @@ test('writeInputValue selects the first option for a value the list does not off
     assert.equal(select.value, 'Glow');
 });
 
-test('groupAvatars titles the groups and puts ungrouped images under "Other"', () => {
+test('groupAvatars titles the groups and puts ungrouped images under the title for the others', () => {
     const avatars = [{ id: '1', group: 'Basic' }, { id: '2', group: 'Cars' }, { id: '3', group: 'Cars' }, { id: '4' }];
 
-    const groups = groupAvatars(avatars).map((group) => [group.title, group.avatars.map((avatar) => avatar.id)]);
+    const groups = groupAvatars(avatars, 'Other').map((group) => [group.title, group.avatars.map((avatar) => avatar.id)]);
 
     assert.deepEqual(groups, [['Basic', ['1']], ['Cars', ['2', '3']], ['Other', ['4']]]);
-    assert.deepEqual(groupAvatars([{ id: '1' }]), [{ title: null, avatars: [{ id: '1' }] }]);
-    assert.deepEqual(groupAvatars([]), []);
+    assert.deepEqual(groupAvatars([{ id: '1' }], 'Other'), [{ title: null, avatars: [{ id: '1' }] }]);
+    assert.deepEqual(groupAvatars([], 'Other'), []);
 });
 
 test('isSameGroup compares groups and treats a missing group like null', () => {
@@ -84,17 +90,18 @@ test('isSameGroup compares groups and treats a missing group like null', () => {
 });
 
 test('describeMode explains every injection mode', () => {
-    assert.match(describeMode('ServeTime'), /^Active/);
-    assert.match(describeMode('IndexFile'), /^Active/);
-    assert.match(describeMode('Branding'), /^Not active/);
-    assert.match(describeMode('None'), /restart/);
-    assert.equal(describeMode('Unexpected'), describeMode('None'));
+    assert.match(describeMode('ServeTime', english), /^Active/);
+    assert.match(describeMode('IndexFile', english), /^Active/);
+    assert.match(describeMode('Branding', english), /^Not active/);
+    assert.match(describeMode('None', english), /restart/);
+    assert.equal(describeMode('Unexpected', english), describeMode('None', english));
+    assert.equal(describeMode('constructor', english), describeMode('None', english), 'no property of Object');
 });
 
 test('describeRepository explains each state of the own repository', () => {
     const url = 'http://localhost:8096/AmbientDark/repository/manifest.json';
     const browserUrl = 'http://192.0.2.10:8096/AmbientDark/repository/manifest.json';
-    const describe = (repository) => describeRepository({ manifestUrl: url, ...repository }, browserUrl);
+    const describe = (repository) => describeRepository({ manifestUrl: url, ...repository }, browserUrl, english);
 
     assert.match(describe({ listed: true }), /^Listed .* can load it/);
     assert.doesNotMatch(describe({ listed: true }), /localhost/);
@@ -115,7 +122,7 @@ test('describeRepository describes the public repository instead of the own entr
     const publicUrl = 'https://raw.githubusercontent.com/someone/jellyfin-plugin-ambient-dark/main/manifest.json';
     const describe = (repository) => describeRepository(
         { listed: false, manifestUrl: 'http://localhost:8096/AmbientDark/repository/manifest.json', publicRepositoryUrl: publicUrl, ...repository },
-        'http://192.0.2.10:8096/AmbientDark/repository/manifest.json');
+        'http://192.0.2.10:8096/AmbientDark/repository/manifest.json', english);
 
     const working = describe({ listed: true });
     assert.equal(working.startsWith(`Listed by ${publicUrl} and Jellyfin can use it`), true);
@@ -127,6 +134,70 @@ test('describeRepository describes the public repository instead of the own entr
 
     const notWritable = describe({ metaJsonError: 'Access denied', pluginFolder: '/plugins/AmbientDark' });
     assert.match(notWritable, /^Listed by .*, but Jellyfin can't write meta\.json .*\/plugins\/AmbientDark \(Access denied\).*so its plugin catalogue fails\./);
+});
+
+test('applyTexts writes each element\'s text, markup, title or select label from its key', () => {
+    const page = parse('<div id="view"><p data-ambientdark-text="a"></p><div data-ambientdark-html="b"></div>'
+        + '<iframe data-ambientdark-title="c"></iframe><div><label class="selectLabel" for="list"></label>'
+        + '<select id="list" data-ambientdark-select-label="d"></select></div><p>untouched</p></div>');
+    const texts = { a: 'Plain <b>', b: 'With <code>code</code>', c: 'Title', d: 'Label' };
+
+    applyTexts(page.querySelector('#view'), (key) => texts[key]);
+
+    assert.equal(page.querySelector('p').textContent, 'Plain <b>');
+    assert.equal(page.querySelector('p b'), null, 'a text is no markup');
+    assert.equal(page.querySelector('div code').textContent, 'code');
+    assert.equal(page.querySelector('iframe').title, 'Title');
+    assert.equal(page.querySelector('select').getAttribute('label'), 'Label', 'for an emby-select not upgraded yet');
+    assert.equal(page.querySelector('label.selectLabel').textContent, 'Label', 'for one emby-select upgraded already');
+    assert.equal(page.querySelectorAll('p')[1].textContent, 'untouched');
+});
+
+test('tilePreviewDocument names the libraries in the page\'s language, escaped', () => {
+    const names = { 'settings.tileDesign.movies': 'Filme & "Kino"', 'settings.tileDesign.shows': 'Serien' };
+    const page = parse(tilePreviewDocument('', THEME_FOLDER, (key) => names[key], 'de'));
+
+    assert.equal(page.documentElement.lang, 'de');
+    const labels = [...page.querySelectorAll('.cardImageContainer')].map((tile) => tile.getAttribute('aria-label'));
+    assert.deepEqual(labels, ['Filme & "Kino"', 'Serien']);
+    assert.equal(page.querySelector('.homeLibraryText').textContent, 'Filme & "Kino"');
+});
+
+test('describeRepository words each state with the page\'s texts and fills in the addresses', () => {
+    const german = (key, args) => translate({ ...STRINGS, de: { 'repository.notListed': 'Nicht eingetragen: {0} unter {1}.', 'repository.page': 'Repositorien' } }, 'de', key, args);
+
+    const text = describeRepository({ listed: false, manifestUrl: 'http://x/manifest.json' }, 'http://y/manifest.json', german);
+
+    assert.equal(text, 'Nicht eingetragen: http://x/manifest.json unter Repositorien.');
+});
+
+test('describeError words a reason the server names with a code in the page\'s language', () => {
+    const german = (key) => ({ 'errors.tooLarge': 'Zu groß.', 'settings.requestFailed': 'Anfrage fehlgeschlagen.' })[key];
+
+    assert.equal(describeError({ code: 'tooLarge', message: 'The image is larger than 2 MB.' }, german), 'Zu groß.');
+    assert.equal(describeError({ code: 'somethingNew', message: 'Said by the server.' }, german), 'Said by the server.', 'an unknown code');
+    assert.equal(describeError({ code: 'constructor', message: 'Said by the server.' }, german), 'Said by the server.', 'no property of Object');
+    assert.equal(describeError(new Error('error 500'), german), 'error 500');
+    assert.equal(describeError(undefined, german), 'Anfrage fehlgeschlagen.');
+});
+
+test('describeRepository words a manifest problem the server names with a code, with its details', () => {
+    const describe = (repository) => describeRepository(
+        { listed: true, manifestUrl: 'http://localhost:8096/AmbientDark/repository/manifest.json', ...repository },
+        'http://192.0.2.10:8096/AmbientDark/repository/manifest.json', english);
+
+    const slow = describe({ manifestError: 'said in English by the server', manifestErrorCode: 'noAnswer', manifestErrorArgs: ['7.5'] });
+    assert.match(slow, /: no answer within 7\.5 seconds\./);
+    assert.doesNotMatch(slow, /said in English/);
+
+    const withoutArgs = describe({ manifestError: 'x', manifestErrorCode: 'notInManifest' });
+    assert.ok(withoutArgs.includes(STRINGS.en['repository.problem.notInManifest']));
+
+    const unknown = describe({ manifestError: 'Connection refused', manifestErrorCode: 'somethingNew' });
+    assert.match(unknown, /: Connection refused\./, 'an unknown code keeps the server\'s words');
+
+    const publicBroken = describe({ listed: false, publicRepositoryUrl: 'https://example.org/manifest.json', manifestError: 'x', manifestErrorCode: 'noVersion' });
+    assert.ok(publicBroken.includes(STRINGS.en['repository.problem.noVersion']));
 });
 
 test('readInputValue converts by input type', () => {

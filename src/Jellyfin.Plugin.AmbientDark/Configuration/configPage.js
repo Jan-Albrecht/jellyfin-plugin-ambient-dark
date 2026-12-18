@@ -1,28 +1,36 @@
 /* Ambient Dark admin page. Loaded by Jellyfin via data-controller="__plugin/AmbientDarkConfigJs". */
 
 const pluginId = '565ef841-7f04-45ca-959b-3e0efd29738d';
+const STRINGS_PATH = 'AmbientDark/strings';
 const AVATARS_PATH = 'AmbientDark/avatars';
 const STATUS_PATH = 'AmbientDark/status';
 const REPOSITORY_PATH = 'AmbientDark/repository';
 const MANIFEST_PATH = 'AmbientDark/repository/manifest.json';
-const REPOSITORIES_PAGE = 'Dashboard → Plugins → Repositories';
 const THEME_PATH = 'AmbientDark/theme.css';
 const TILE_PREVIEW_PATH = 'AmbientDark/tile-preview.css';
 /** Where the theme's font URLs (fonts/…) resolve, as they do from theme.css. */
 const THEME_FOLDER = 'AmbientDark/';
-const OTHER_GROUP = 'Other';
 /** The accent new installs start with: PluginConfiguration.DefaultAccentColor, which a C# test compares. */
 export const DEFAULT_ACCENT = '#8080FF';
+/** The language the texts fall back to; it has every key. */
+const FALLBACK_LANGUAGE = 'en';
+/** A placeholder in a text: {0}, {1} … */
+const PLACEHOLDER = /\{(\d+)\}/g;
+/** Answers in JSON (application/json, application/problem+json), such as the server's ErrorDto. */
+const JSON_CONTENT = 'json';
 
-/** The libraries the tile preview shows, with Jellyfin's icons for them (Material Icons "movie" and "tv"). */
+/**
+ * The libraries the tile preview shows, with the keys of their names and Jellyfin's icons for them (Material Icons
+ * "movie" and "tv").
+ */
 const PREVIEW_LIBRARIES = [
     {
-        name: 'Movies',
+        key: 'settings.tileDesign.movies',
         collectionType: 'movies',
         icon: 'M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z',
     },
     {
-        name: 'Shows',
+        key: 'settings.tileDesign.shows',
         collectionType: 'tvshows',
         icon: 'M21 3H3c-1.1 0-2 .89-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.11-.9-2-2-2zm0 14H3V5h18v12z',
     },
@@ -40,17 +48,112 @@ const PREVIEW_LAYOUT = 'html{color-scheme:dark}'
     + '.homeLibraryButton{color:inherit;text-decoration:none}'
     + '.homeLibraryIcon svg{width:1em;height:1em;fill:currentColor}';
 
-const MODE_TEXT = {
-    ServeTime: 'Active – the theme is added to index.html while it is served (no flash).',
-    IndexFile: 'Active – index.html in the web folder was rewritten (no flash).',
-    Branding: 'Not active – the theme is loaded via Branding → Custom CSS, so the default theme shows briefly.',
-    None: 'Not applied yet – restart Jellyfin.',
+/** The texts of the injection modes (StatusDto.InjectionMode); a mode the page doesn't know reads as None. */
+const MODE_KEYS = {
+    ServeTime: 'settings.mode.serveTime',
+    IndexFile: 'settings.mode.indexFile',
+    Branding: 'settings.mode.branding',
+    None: 'settings.mode.none',
 };
+
+/**
+ * The texts of the reasons the server refuses an upload with (ErrorDto.code, the codes of AvatarValidationException;
+ * tests/js/shared-rules.test.mjs compares both lists).
+ */
+export const ERROR_KEYS = {
+    noImage: 'errors.noImage',
+    unsupportedFormat: 'errors.unsupportedFormat',
+    tooLarge: 'errors.tooLarge',
+};
+
+/** The texts of the manifest problems the server names with a code (RepositoryProblem's codes), compared likewise. */
+export const PROBLEM_KEYS = {
+    noAnswer: 'repository.problem.noAnswer',
+    notInManifest: 'repository.problem.notInManifest',
+    noVersion: 'repository.problem.noVersion',
+};
+
+/**
+ * Where the page's elements take their texts from: each names the key of its text in one of these attributes, for
+ * its content, its markup (a few descriptions hold <code>; the texts come with the plugin, never from users), its
+ * title or, on an emby-select, its label.
+ */
+const TEXT_TARGETS = [
+    ['data-ambientdark-text', (element, text) => {
+        element.textContent = text;
+    }],
+    ['data-ambientdark-html', (element, text) => {
+        element.innerHTML = text;
+    }],
+    ['data-ambientdark-title', (element, text) => {
+        element.title = text;
+    }],
+    ['data-ambientdark-select-label', showSelectLabel],
+];
 
 /* ---------- pure helpers (unit-tested) ---------- */
 
-export function describeMode(mode) {
-    return MODE_TEXT[mode] ?? MODE_TEXT.None;
+/**
+ * The language of `available` (codes such as "en" and "de") for a page in `lang`, the language Jellyfin writes into
+ * <html lang> (the user's display language, such as "de" or "en-us"): the same code, else its base language, else
+ * English. A copy of pickLanguage in ambient-dark.js: change both (tests/js/shared-rules.test.mjs fails while they
+ * differ).
+ */
+export function pickLanguage(lang, available) {
+    const wanted = String(lang ?? '').toLowerCase().replaceAll('_', '-');
+    const [base] = wanted.split('-');
+    return [wanted, base].find((code) => available.includes(code)) ?? FALLBACK_LANGUAGE;
+}
+
+/**
+ * The text of `key` in the language picked for `lang`, with {0}, {1} … replaced by `args`: from `strings`
+ * (/AmbientDark/strings: { en: { key: text }, de: … }), else in English, else the key itself. A copy of translate in
+ * ambient-dark.js: change both (tests/js/shared-rules.test.mjs fails while they differ).
+ */
+export function translate(strings, lang, key, args = []) {
+    const texts = strings[pickLanguage(lang, Object.keys(strings))] ?? {};
+    const text = texts[key] ?? strings[FALLBACK_LANGUAGE]?.[key] ?? key;
+    return text.replace(PLACEHOLDER, (placeholder, index) => (Number(index) < args.length ? String(args[index]) : placeholder));
+}
+
+/** Writes the page's texts: every element that names a key in one of TEXT_TARGETS gets `text(key)`. */
+export function applyTexts(view, text) {
+    for (const [attribute, write] of TEXT_TARGETS) {
+        view.querySelectorAll(`[${attribute}]`).forEach((element) => write(element, text(element.getAttribute(attribute))));
+    }
+}
+
+/**
+ * emby-select copies its "label" attribute into a label in front of it once, when Jellyfin upgrades the element,
+ * which can be before the texts are written: both get the text.
+ */
+function showSelectLabel(select, text) {
+    select.setAttribute('label', text);
+    const label = select.parentElement?.querySelector(`label.selectLabel[for="${select.id}"]`);
+    if (label) {
+        label.textContent = text;
+    }
+}
+
+/** The value `map` holds as its own under `key`: a name from the server can't reach Object's properties. */
+function ownValue(map, key) {
+    return Object.hasOwn(map, key) ? map[key] : undefined;
+}
+
+export function describeMode(mode, text) {
+    return text(ownValue(MODE_KEYS, mode) ?? MODE_KEYS.None);
+}
+
+/** What went wrong: in the admin's language for a reason the server names with a code, else as the error says it. */
+export function describeError(error, text) {
+    const key = ownValue(ERROR_KEYS, error?.code);
+    return key ? text(key) : (error?.message ?? text('settings.requestFailed'));
+}
+
+/** Why the manifest can't be used: in the admin's language for a problem the server names with a code, else as .NET says it. */
+function manifestProblem(repository, text) {
+    const key = ownValue(PROBLEM_KEYS, repository.manifestErrorCode);
+    return key ? text(key, repository.manifestErrorArgs ?? []) : repository.manifestError;
 }
 
 /**
@@ -58,41 +161,34 @@ export function describeMode(mode) {
  * the public Ambient Dark repository if it is listed, else the plugin's own entry, which points at the manifest the
  * plugin serves itself. `browserManifestUrl` is that manifest at the address this browser uses for the server.
  */
-export function describeRepository(repository, browserManifestUrl) {
+export function describeRepository(repository, browserManifestUrl, text) {
     if (repository.metaJsonError) {
-        return describeMetaJsonError(repository);
+        return describeMetaJsonError(repository, text);
     }
     if (repository.publicRepositoryUrl) {
-        return describePublicRepository(repository);
+        return describePublicRepository(repository, text);
     }
+    const page = text('repository.page');
     if (!repository.listed) {
-        return `Not listed. To remove the warning on the plugin page, add ${repository.manifestUrl} under ${REPOSITORIES_PAGE}.`;
+        return text('repository.notListed', [repository.manifestUrl, page]);
     }
     if (repository.manifestError) {
-        return `Listed, but Jellyfin can't load ${repository.manifestUrl}: ${repository.manifestError}. `
-            + `Add ${browserManifestUrl} under ${REPOSITORIES_PAGE} instead and delete the old entry.`;
+        return text('repository.listedUnusable', [repository.manifestUrl, manifestProblem(repository, text), browserManifestUrl, page]);
     }
-    return `Listed under ${REPOSITORIES_PAGE} and Jellyfin can load it, so the plugin page shows no repository warning.`;
+    return text('repository.listed', [page]);
 }
 
-function describeMetaJsonError(repository) {
-    const problem = `Jellyfin can't write meta.json in the plugin folder ${repository.pluginFolder} (${repository.metaJsonError}). `
-        + 'Jellyfin rewrites that file while a repository lists Ambient Dark';
-    const fix = 'Give the user Jellyfin runs as write access to the folder and everything in it, then restart Jellyfin.';
-    if (repository.publicRepositoryUrl) {
-        return `Listed by ${repository.publicRepositoryUrl}, but ${problem}, so its plugin catalogue fails. ${fix}`;
-    }
-    return `Not listed: ${problem}, and its plugin catalogue would fail. ${fix}`;
+function describeMetaJsonError(repository, text) {
+    return repository.publicRepositoryUrl
+        ? text('repository.metaJsonPublic', [repository.publicRepositoryUrl, repository.pluginFolder, repository.metaJsonError])
+        : text('repository.metaJsonOwn', [repository.pluginFolder, repository.metaJsonError]);
 }
 
-function describePublicRepository(repository) {
+function describePublicRepository(repository, text) {
     const url = repository.publicRepositoryUrl;
-    if (repository.manifestError) {
-        return `Listed by ${url}, but Jellyfin can't use it for Ambient Dark: ${repository.manifestError}. `
-            + 'Without a working repository the plugin page shows a repository warning. To use Ambient Dark\'s own entry '
-            + `instead, remove ${url} under ${REPOSITORIES_PAGE} and restart Jellyfin.`;
-    }
-    return `Listed by ${url} and Jellyfin can use it, so the plugin page shows no repository warning and updates come from there.`;
+    return repository.manifestError
+        ? text('repository.publicUnusable', [url, manifestProblem(repository, text), text('repository.page')])
+        : text('repository.public', [url]);
 }
 
 export function readInputValue(input) {
@@ -128,15 +224,15 @@ export function moveItem(items, fromIndex, toIndex) {
 
 /**
  * Splits the gallery list into its groups (Avatars/AvatarGroups.cs). The server already sorts it by group, so a
- * group is a run of neighbours. Images without a group are titled "Other"; if no image has a group,
+ * group is a run of neighbours. Images without a group are titled `otherTitle` ("Other"); if no image has a group,
  * there is one run without a title. A copy of groupAvatars in ambient-dark.js: change both
  * (tests/js/shared-rules.test.mjs fails while they differ).
  */
-export function groupAvatars(avatars) {
+export function groupAvatars(avatars, otherTitle) {
     const hasGroups = avatars.some((avatar) => avatar.group);
     const runs = [];
     for (const avatar of avatars) {
-        const title = hasGroups ? (avatar.group || OTHER_GROUP) : null;
+        const title = hasGroups ? (avatar.group || otherTitle) : null;
         const last = runs[runs.length - 1];
         if (last && last.title === title) {
             last.avatars.push(avatar);
@@ -159,15 +255,17 @@ export function tilePreviewUrl(design, accent) {
 
 /**
  * The preview page: Jellyfin's markup for a movie and a show library, as big tiles and as "My Media (small)"
- * buttons, styled by `css` (the theme's tile sections). `themeFolderUrl` is the folder theme.css is served from.
+ * buttons, styled by `css` (the theme's tile sections). `themeFolderUrl` is the folder theme.css is served from;
+ * the libraries are named by `text(key)`, in `language`.
  */
-export function tilePreviewDocument(css, themeFolderUrl) {
+export function tilePreviewDocument(css, themeFolderUrl, text, language) {
     // Only the end of the style element could leave it; "\/" is the same character in CSS.
     const styles = css.replace(/<\/style/gi, '<\\/style');
-    return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+    const libraries = PREVIEW_LIBRARIES.map((library) => ({ ...library, name: escapeAttribute(text(library.key)) }));
+    return `<!DOCTYPE html><html lang="${escapeAttribute(language)}"><head><meta charset="utf-8">`
         + `<base href="${escapeAttribute(themeFolderUrl)}"><style>${styles}</style><style>${PREVIEW_LAYOUT}</style></head><body>`
-        + `<div class="previewCards">${PREVIEW_LIBRARIES.map(previewCard).join('')}</div>`
-        + `<div class="homeLibraryButtonContainer">${PREVIEW_LIBRARIES.map(previewButton).join('')}</div>`
+        + `<div class="previewCards">${libraries.map(previewCard).join('')}</div>`
+        + `<div class="homeLibraryButtonContainer">${libraries.map(previewButton).join('')}</div>`
         + '</body></html>';
 }
 
@@ -194,18 +292,36 @@ async function request(path, init = {}) {
     const headers = { Authorization: `MediaBrowser Token="${ApiClient.accessToken()}"`, ...(init.headers ?? {}) };
     const response = await fetch(ApiClient.getUrl(path), { ...init, headers });
     if (!response.ok) {
-        throw new Error((await response.text()) || `HTTP ${response.status}`);
+        throw await requestError(response);
     }
     return response;
+}
+
+/** The error of a refused request: the answer's text, or for an answer in JSON (ErrorDto) its message and code. */
+async function requestError(response) {
+    const answer = await response.text();
+    const error = new Error(answer || `HTTP ${response.status}`);
+    if (answer && response.headers.get('Content-Type')?.includes(JSON_CONTENT)) {
+        const body = JSON.parse(answer);
+        error.code = body?.code;
+        error.message = body?.message ?? error.message;
+    }
+    return error;
 }
 
 const setText = (view, selector, text) => {
     view.querySelector(selector).textContent = text;
 };
 
-function showError(error) {
+function showError(error, state) {
     Dashboard.hideLoadingMsg();
-    Dashboard.alert('Ambient Dark: ' + (error?.message ?? 'request failed'));
+    Dashboard.alert('Ambient Dark: ' + describeError(error, state.text));
+}
+
+/** The texts come once per page; they are written on every visit, as the language can change in between. */
+async function loadTexts(view, state) {
+    state.strings ??= await (await request(STRINGS_PATH)).json();
+    applyTexts(view, state.text);
 }
 
 async function loadConfig(view) {
@@ -222,15 +338,15 @@ async function saveConfig(view) {
     Dashboard.processPluginConfigurationUpdateResult(result);
 }
 
-async function loadStatus(view) {
+async function loadStatus(view, state) {
     const status = await (await request(STATUS_PATH)).json();
-    setText(view, '#ambientDarkStatusFlashFix', describeMode(status.injectionMode));
-    setText(view, '#ambientDarkStatusScript', status.scriptActive ? 'Loaded' : 'Not loaded (needs the flash fix)');
+    setText(view, '#ambientDarkStatusFlashFix', describeMode(status.injectionMode, state.text));
+    setText(view, '#ambientDarkStatusScript', state.text(status.scriptActive ? 'settings.status.scriptLoaded' : 'settings.status.scriptNotLoaded'));
     setText(view, '#ambientDarkStatusVersion', status.version);
     setText(view, '#ambientDarkStatusReason', status.lastError ?? '');
     view.querySelector('#ambientDarkThemeLink').href = ApiClient.getUrl(THEME_PATH);
     const repository = await (await request(REPOSITORY_PATH)).json();
-    setText(view, '#ambientDarkStatusRepository', describeRepository(repository, ApiClient.getUrl(MANIFEST_PATH)));
+    setText(view, '#ambientDarkStatusRepository', describeRepository(repository, ApiClient.getUrl(MANIFEST_PATH), state.text));
 }
 
 /* ---------- avatar gallery ---------- */
@@ -242,10 +358,10 @@ async function loadAvatars(view, state) {
 
 function renderAvatars(view, state) {
     let index = 0;
-    const sections = groupAvatars(state.avatars).map((group) =>
+    const sections = groupAvatars(state.avatars, state.text('avatar.otherGroup')).map((group) =>
         createGroupSection(group.title, group.avatars.map((avatar) => createTile(view, state, avatar, index++))));
     view.querySelector('#ambientDarkAvatarGrid').replaceChildren(...sections);
-    setText(view, '#ambientDarkAvatarMessage', state.avatars.length === 0 ? 'No images yet.' : '');
+    setText(view, '#ambientDarkAvatarMessage', state.avatars.length === 0 ? state.text('settings.avatars.empty') : '');
 }
 
 function createGroupSection(title, tiles) {
@@ -277,7 +393,7 @@ function createTile(view, state, avatar, index) {
     label.textContent = avatar.caption || avatar.label;
     remove.type = 'button';
     remove.className = 'ambientdark-admin-avatar-delete';
-    remove.textContent = 'Delete';
+    remove.textContent = state.text('settings.avatars.delete');
     remove.addEventListener('click', () => deleteAvatar(view, state, avatar));
     tile.append(image, label, remove);
     showImage(state, avatar, image);
@@ -317,7 +433,7 @@ async function reorder(view, state, fromIndex, toIndex) {
         return;
     }
     if (!isSameGroup(state.avatars[fromIndex], state.avatars[toIndex])) {
-        setText(view, '#ambientDarkAvatarMessage', 'Images can only be moved within their group. The group comes from the file name (e.g. cars-…).');
+        setText(view, '#ambientDarkAvatarMessage', state.text('settings.avatars.sameGroupOnly'));
         return;
     }
     state.avatars = moveItem(state.avatars, fromIndex, toIndex);
@@ -329,7 +445,7 @@ async function reorder(view, state, fromIndex, toIndex) {
             body: JSON.stringify({ ids: state.avatars.map((avatar) => avatar.id) }),
         });
     } catch (error) {
-        setText(view, '#ambientDarkAvatarMessage', 'Order not saved: ' + error.message);
+        setText(view, '#ambientDarkAvatarMessage', state.text('settings.avatars.orderNotSaved', [describeError(error, state.text)]));
     }
 }
 
@@ -341,7 +457,7 @@ async function uploadFiles(view, state, files) {
         try {
             await request(AVATARS_PATH, { method: 'POST', body: form });
         } catch (error) {
-            errors.push(`${file.name}: ${error.message}`);
+            errors.push(`${file.name}: ${describeError(error, state.text)}`);
         }
     }
     await loadAvatars(view, state);
@@ -351,7 +467,7 @@ async function uploadFiles(view, state, files) {
 }
 
 async function deleteAvatar(view, state, avatar) {
-    if (!window.confirm(`Delete "${avatar.label}" from the gallery?`)) {
+    if (!window.confirm(state.text('settings.avatars.confirmDelete', [avatar.label]))) {
         return;
     }
     try {
@@ -360,7 +476,7 @@ async function deleteAvatar(view, state, avatar) {
         state.imageUrls.delete(avatar.id);
         await loadAvatars(view, state);
     } catch (error) {
-        setText(view, '#ambientDarkAvatarMessage', 'Not deleted: ' + error.message);
+        setText(view, '#ambientDarkAvatarMessage', state.text('settings.avatars.notDeleted', [describeError(error, state.text)]));
     }
 }
 
@@ -394,12 +510,13 @@ async function updateTilePreview(view, state) {
     try {
         const css = await (await request(tilePreviewUrl(design, accent))).text();
         if (ticket === state.previewTicket) {
-            view.querySelector('#ambientDarkTilePreview').srcdoc = tilePreviewDocument(css, ApiClient.getUrl(THEME_FOLDER));
+            const page = tilePreviewDocument(css, ApiClient.getUrl(THEME_FOLDER), state.text, state.language());
+            view.querySelector('#ambientDarkTilePreview').srcdoc = page;
             setText(view, '#ambientDarkTilePreviewMessage', '');
         }
     } catch (error) {
         if (ticket === state.previewTicket) {
-            setText(view, '#ambientDarkTilePreviewMessage', 'Preview not available: ' + error.message);
+            setText(view, '#ambientDarkTilePreviewMessage', state.text('settings.tileDesign.previewUnavailable', [describeError(error, state.text)]));
         }
     }
 }
@@ -428,6 +545,18 @@ function addTilePreview(view, state) {
 
 /* ---------- page wiring ---------- */
 
+/**
+ * The page's state. Its texts are in the language Jellyfin shows the page in: Jellyfin writes the user's display
+ * language into <html lang>.
+ */
+function createState(view) {
+    const state = { avatars: [], dragIndex: -1, imageUrls: new Map(), previewTicket: 0, strings: null };
+    const lang = () => view.ownerDocument.documentElement.lang;
+    state.text = (key, args) => translate(state.strings ?? {}, lang(), key, args);
+    state.language = () => pickLanguage(lang(), Object.keys(state.strings ?? {}));
+    return state;
+}
+
 /** Puts the default accent back into the colour field; like every other field, Save applies it. */
 function addAccentReset(view, state) {
     view.querySelector('#ambientDarkAccentReset').addEventListener('click', () => {
@@ -439,30 +568,30 @@ function addAccentReset(view, state) {
 async function onShow(view, state) {
     Dashboard.showLoadingMsg();
     try {
-        await loadConfig(view);
-        await Promise.all([loadStatus(view), loadAvatars(view, state), updateTilePreview(view, state)]);
+        await Promise.all([loadTexts(view, state), loadConfig(view)]);
+        await Promise.all([loadStatus(view, state), loadAvatars(view, state), updateTilePreview(view, state)]);
         Dashboard.hideLoadingMsg();
     } catch (error) {
-        showError(error);
+        showError(error, state);
     }
 }
 
-async function onSave(view) {
+async function onSave(view, state) {
     Dashboard.showLoadingMsg();
     try {
         await saveConfig(view);
-        await loadStatus(view);
+        await loadStatus(view, state);
     } catch (error) {
-        showError(error);
+        showError(error, state);
     }
 }
 
 export default function (view) {
-    const state = { avatars: [], dragIndex: -1, imageUrls: new Map(), previewTicket: 0 };
+    const state = createState(view);
     view.addEventListener('viewshow', () => onShow(view, state));
     view.querySelector('#ambientDarkConfigForm').addEventListener('submit', (event) => {
         event.preventDefault();
-        onSave(view);
+        onSave(view, state);
     });
     addAccentReset(view, state);
     addTilePreview(view, state);

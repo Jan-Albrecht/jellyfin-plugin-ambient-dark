@@ -8,6 +8,7 @@
  */
 
 const CONFIG_PATH = 'AmbientDark/client-config';
+const STRINGS_PATH = 'AmbientDark/strings';
 const AVATARS_PATH = 'AmbientDark/avatars';
 const API_CLIENT_POLL_MS = 500;
 const API_CLIENT_MAX_POLLS = 120;
@@ -31,7 +32,19 @@ const AVATAR_CLEARED_CLASS = 'ambientdark-avatar-cleared';
 const IMAGE_TYPE_PREFIX = 'image/';
 const IMAGE_HOOKS_MARKER = '__ambientDarkImageHooks';
 const HANDOVER_TIMEOUT_MS = 3000;
-const OTHER_GROUP = 'Other';
+/** The text of the profile page's button and of the dialog it opens. */
+const AVATAR_DIALOG_KEY = 'avatar.choose';
+
+/* Texts (/AmbientDark/strings, from Resources/strings/<language>.json) */
+/** The language the texts fall back to; it has every key. */
+const FALLBACK_LANGUAGE = 'en';
+/** A placeholder in a text: {0}, {1} … */
+const PLACEHOLDER = /\{(\d+)\}/g;
+/** On an element whose text or aria-label is the text of a key, so a change of language writes it again. */
+const TEXT_KEY_ATTRIBUTE = 'data-ambientdark-text';
+const ARIA_LABEL_KEY_ATTRIBUTE = 'data-ambientdark-aria-label';
+/** Per document: the texts in every language, as startFeatures got them. */
+const textTables = new WeakMap();
 
 /* Library tile names (08-library-tiles-*.css) */
 /** Library tiles, and the channels plugins add (a radio, for example), which My Media shows like libraries. */
@@ -88,7 +101,7 @@ const PANEL_CLASS = 'ambientdark-detail-panel';
 const PANEL_TABS_CLASS = 'ambientdark-detail-tabs';
 const PANEL_TAB_CLASS = 'ambientdark-detail-tab';
 const PANEL_BODY_CLASS = 'ambientdark-detail-body';
-const PANEL_LABEL = 'Details';
+const PANEL_LABEL_KEY = 'panel.label';
 const NEXT_UP = '.nextUpSection';
 const TRACK_SELECTIONS = '.trackSelections';
 const DETAILS_GROUP = '.itemDetailsGroup';
@@ -97,19 +110,20 @@ const EXTERNAL_LINKS = '.itemExternalLinks';
 /** Jellyfin's parts the panel holds, in this order; the CSS shows each tab its share of them. */
 export const PANEL_PARTS = [NEXT_UP, TRACK_SELECTIONS, DETAILS_GROUP, ITEM_TAGS, EXTERNAL_LINKS];
 /**
- * The panel's tabs; the ids are the data-tab values the CSS knows. Next up shows on series pages only, Playback on
- * movie and episode pages only.
+ * The panel's tabs, with the keys of their names; the ids are the data-tab values the CSS knows. Next up shows on
+ * series pages only, Playback on movie and episode pages only.
  */
 export const PANEL_TABS = [
-    { id: 'next-up', label: 'Next up' },
-    { id: 'playback', label: 'Playback' },
-    { id: 'credits', label: 'Credits' },
-    { id: 'info', label: 'Info' },
+    { id: 'next-up', key: 'panel.tab.nextUp' },
+    { id: 'playback', key: 'panel.tab.playback' },
+    { id: 'credits', key: 'panel.tab.credits' },
+    { id: 'info', key: 'panel.tab.info' },
 ];
 /** Carries the tags' label to the CSS, which shows it above the tag chips. */
 export const PANEL_LABEL_ATTRIBUTE = 'data-ambientdark-label';
 const JELLYFIN_HIDDEN_CLASS = 'hide';
-const DEFAULT_TAGS_LABEL = 'Tags';
+/** The tags' label where Jellyfin writes none. */
+const TAGS_LABEL_KEY = 'panel.tags';
 /** While the tabs are measured, the body must not shrink to the panel's height cap, which would hide a tab's height. */
 const MEASURE_WITHOUT_SHRINK = '0';
 /** The tab bar shows from this many tabs with content; a single tab would only name what the panel already shows. */
@@ -204,16 +218,38 @@ const YEAR_PREFIX = /^(\d{4})-/;
 /* ---------- pure helpers (unit-tested) ---------- */
 
 /**
+ * The language of `available` (codes such as "en" and "de") for a page in `lang`, the language Jellyfin writes into
+ * <html lang> (the user's display language, such as "de" or "en-us"): the same code, else its base language, else
+ * English. A copy of pickLanguage in configPage.js: change both (tests/js/shared-rules.test.mjs fails while they differ).
+ */
+export function pickLanguage(lang, available) {
+    const wanted = String(lang ?? '').toLowerCase().replaceAll('_', '-');
+    const [base] = wanted.split('-');
+    return [wanted, base].find((code) => available.includes(code)) ?? FALLBACK_LANGUAGE;
+}
+
+/**
+ * The text of `key` in the language picked for `lang`, with {0}, {1} … replaced by `args`: from `strings`
+ * (/AmbientDark/strings: { en: { key: text }, de: … }), else in English, else the key itself. A copy of translate in
+ * configPage.js: change both (tests/js/shared-rules.test.mjs fails while they differ).
+ */
+export function translate(strings, lang, key, args = []) {
+    const texts = strings[pickLanguage(lang, Object.keys(strings))] ?? {};
+    const text = texts[key] ?? strings[FALLBACK_LANGUAGE]?.[key] ?? key;
+    return text.replace(PLACEHOLDER, (placeholder, index) => (Number(index) < args.length ? String(args[index]) : placeholder));
+}
+
+/**
  * Splits the gallery list into its groups (Avatars/AvatarGroups.cs). The server already sorts it by group, so a
- * group is a run of neighbours. Images without a group are titled "Other"; if no image has a group,
+ * group is a run of neighbours. Images without a group are titled `otherTitle` ("Other"); if no image has a group,
  * there is one run without a title. A copy of groupAvatars in configPage.js: change both
  * (tests/js/shared-rules.test.mjs fails while they differ).
  */
-export function groupAvatars(avatars) {
+export function groupAvatars(avatars, otherTitle) {
     const hasGroups = avatars.some((avatar) => avatar.group);
     const runs = [];
     for (const avatar of avatars) {
-        const title = hasGroups ? (avatar.group || OTHER_GROUP) : null;
+        const title = hasGroups ? (avatar.group || otherTitle) : null;
         const last = runs[runs.length - 1];
         if (last && last.title === title) {
             last.avatars.push(avatar);
@@ -375,10 +411,13 @@ export function isCutOff(fullHeight, shownHeight) {
     return Math.abs(fullHeight - shownHeight) > CLAMP_TOLERANCE_PX;
 }
 
-/** The label of the tags: Jellyfin's translated text in front of the tag links ("Tags: "), without the colon. */
-export function tagsLabel(text) {
+/**
+ * The label of the tags: Jellyfin's translated text in front of the tag links ("Tags: "), without the colon;
+ * `fallback` where Jellyfin writes none.
+ */
+export function tagsLabel(text, fallback) {
     const label = String(text ?? '').trim().replace(/[:：]$/u, '').trim();
-    return label || DEFAULT_TAGS_LABEL;
+    return label || fallback;
 }
 
 /** A runtime as Jellyfin writes it on its pages ("44m", "2h 6m"; datetime.getDisplayDuration in 12.1). */
@@ -450,14 +489,25 @@ function waitForApiClient(win) {
 export async function start(win) {
     try {
         const apiClient = await waitForApiClient(win);
-        const response = await win.fetch(apiClient.getUrl(CONFIG_PATH));
-        startFeatures(win, apiClient, await response.json());
+        const [config, strings] = await Promise.all([CONFIG_PATH, STRINGS_PATH].map((path) => fetchJson(win, apiClient, path)));
+        startFeatures(win, apiClient, config, strings);
     } catch (error) {
         win.console.debug('Ambient Dark: client features not started', error);
     }
 }
 
-export function startFeatures(win, apiClient, config) {
+async function fetchJson(win, apiClient, path) {
+    const response = await win.fetch(apiClient.getUrl(path));
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status} for ${path}`);
+    }
+    return response.json();
+}
+
+/** Starts what `config` (/AmbientDark/client-config) switches on, with its texts from `strings` (/AmbientDark/strings). */
+export function startFeatures(win, apiClient, config, strings) {
+    textTables.set(win.document, strings ?? {});
+    watchLanguage(win);
     if (config.forceNoPagination) {
         startNoPagination(win, apiClient);
     }
@@ -475,6 +525,40 @@ export function startFeatures(win, apiClient, config) {
         startTileNameFit(win, fit);
     }
     startPageLayouts(win, apiClient);
+}
+
+/* ---------- texts ---------- */
+
+/** The text of `key` in the document's language: Jellyfin writes the user's display language into <html lang>. */
+function textOf(doc, key, args) {
+    return translate(textTables.get(doc) ?? {}, doc.documentElement.lang, key, args);
+}
+
+/** Gives an element the text of `key` and marks it, so a change of language writes it again. */
+function writeText(element, key) {
+    element.setAttribute(TEXT_KEY_ATTRIBUTE, key);
+    element.textContent = textOf(element.ownerDocument, key);
+}
+
+/** Gives an element the text of `key` as its aria-label and marks it, likewise. */
+function writeAriaLabel(element, key) {
+    element.setAttribute(ARIA_LABEL_KEY_ATTRIBUTE, key);
+    element.setAttribute('aria-label', textOf(element.ownerDocument, key));
+}
+
+/**
+ * Writes the marked texts again when <html lang> changes: Jellyfin sets it from the user's settings once they have
+ * loaded and whenever the display language is changed, and keeps pages built before for going back.
+ */
+function watchLanguage(win) {
+    const doc = win.document;
+    const rewrite = () => {
+        doc.querySelectorAll(`[${TEXT_KEY_ATTRIBUTE}]`)
+            .forEach((element) => writeText(element, element.getAttribute(TEXT_KEY_ATTRIBUTE)));
+        doc.querySelectorAll(`[${ARIA_LABEL_KEY_ATTRIBUTE}]`)
+            .forEach((element) => writeAriaLabel(element, element.getAttribute(ARIA_LABEL_KEY_ATTRIBUTE)));
+    };
+    new win.MutationObserver(rewrite).observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] });
 }
 
 function observeDom(win, callback) {
@@ -740,7 +824,7 @@ function buildPanel(doc, page) {
     }
     panelCount += 1;
     const panel = createElement(doc, 'aside', PANEL_CLASS);
-    panel.setAttribute('aria-label', PANEL_LABEL);
+    writeAriaLabel(panel, PANEL_LABEL_KEY);
     const tabs = createElement(doc, 'div', PANEL_TABS_CLASS);
     tabs.setAttribute('role', 'tablist');
     const body = createElement(doc, 'div', PANEL_BODY_CLASS);
@@ -755,7 +839,8 @@ function buildPanel(doc, page) {
 }
 
 function createTab(doc, tab, bodyId) {
-    const button = createElement(doc, 'button', PANEL_TAB_CLASS, tab.label);
+    const button = createElement(doc, 'button', PANEL_TAB_CLASS);
+    writeText(button, tab.key);
     button.type = 'button';
     button.id = `${bodyId}-${tab.id}`;
     button.dataset.tab = tab.id;
@@ -780,7 +865,7 @@ function updatePanel(panel, page) {
     }
     panel.querySelector(`.${PANEL_TABS_CLASS}`).hidden = available.length < MIN_TABS_FOR_BAR;
     const tags = page.querySelector(ITEM_TAGS);
-    tags?.setAttribute(PANEL_LABEL_ATTRIBUTE, tagsLabel(leadingText(tags)));
+    tags?.setAttribute(PANEL_LABEL_ATTRIBUTE, tagsLabel(leadingText(tags), textOf(panel.ownerDocument, TAGS_LABEL_KEY)));
     const tab = chooseTab(panel.dataset.chosen, available);
     panel.hidden = tab === null;
     fitPanelHeight(panel, available);
@@ -1184,7 +1269,8 @@ function addAvatarButton(win, apiClient) {
     if (!isOwnProfile(win.location.href, apiClient.getCurrentUserId())) {
         return;
     }
-    const button = createElement(doc, 'button', `raised emby-button ${AVATAR_BUTTON_CLASS}`, 'Choose avatar');
+    const button = createElement(doc, 'button', `raised emby-button ${AVATAR_BUTTON_CLASS}`);
+    writeText(button, AVATAR_DIALOG_KEY);
     button.type = 'button';
     button.addEventListener('click', () => openAvatarDialog(win, apiClient));
     anchor.insertAdjacentElement('afterend', button);
@@ -1213,12 +1299,12 @@ async function openAvatarDialog(win, apiClient) {
     try {
         const response = await authorizedFetch(win, apiClient, AVATARS_PATH);
         const avatars = await response.json();
-        dialog.setMessage(avatars.length === 0 ? 'No avatars yet. Ask your admin to add some.' : '');
-        for (const group of groupAvatars(avatars)) {
+        dialog.setMessage(avatars.length === 0 ? 'avatar.none' : null);
+        for (const group of groupAvatars(avatars, textOf(win.document, 'avatar.otherGroup'))) {
             dialog.body.appendChild(createAvatarGroup(win, apiClient, group, dialog));
         }
     } catch (error) {
-        dialog.setMessage('Could not load the avatars.', true);
+        dialog.setMessage('avatar.loadFailed', true);
         win.console.debug('Ambient Dark: avatar list failed', error);
     }
 }
@@ -1228,15 +1314,18 @@ function createDialog(win) {
     const root = createElement(doc, 'div', 'ambientdark-avatar-backdrop');
     const panel = createElement(doc, 'div', 'ambientdark-avatar-dialog');
     const header = createElement(doc, 'div', 'ambientdark-avatar-header');
+    const title = createElement(doc, 'h2', 'ambientdark-avatar-title');
     const closeButton = createElement(doc, 'button', 'ambientdark-avatar-close', '×');
     const body = doc.createElement('div');
-    const message = createElement(doc, 'p', 'ambientdark-avatar-message', 'Loading…');
+    const message = createElement(doc, 'p', 'ambientdark-avatar-message');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
-    panel.setAttribute('aria-label', 'Choose avatar');
+    writeAriaLabel(panel, AVATAR_DIALOG_KEY);
+    writeText(title, AVATAR_DIALOG_KEY);
     closeButton.type = 'button';
-    closeButton.setAttribute('aria-label', 'Close');
-    header.append(createElement(doc, 'h2', 'ambientdark-avatar-title', 'Choose avatar'), closeButton);
+    writeAriaLabel(closeButton, 'avatar.close');
+    showMessage(message, 'avatar.loading', false);
+    header.append(title, closeButton);
     panel.append(header, body, message);
     root.append(panel);
 
@@ -1250,12 +1339,20 @@ function createDialog(win) {
     closeButton.addEventListener('click', close);
     doc.addEventListener('keydown', onKey);
 
-    const setMessage = (text, isError = false) => {
-        message.textContent = text;
-        message.classList.toggle('ambientdark-error', isError);
-    };
+    const setMessage = (key, isError = false) => showMessage(message, key, isError);
     const setBusy = (busy) => body.querySelectorAll('button').forEach((button) => { button.disabled = busy; });
     return { root, body, setMessage, setBusy, close };
+}
+
+/** Shows the text of `key` in the dialog's message line, as an error or not; without a key the line is empty. */
+function showMessage(message, key, isError) {
+    if (key) {
+        writeText(message, key);
+    } else {
+        message.removeAttribute(TEXT_KEY_ATTRIBUTE);
+        message.textContent = '';
+    }
+    message.classList.toggle('ambientdark-error', isError);
 }
 
 /** One group: its title (if the gallery has groups) and a grid of its pictures. */
@@ -1311,7 +1408,7 @@ async function applyAvatar(win, apiClient, avatar, dialog) {
         dialog.close();
     } catch (error) {
         dialog.setBusy(false);
-        dialog.setMessage('Could not set the avatar.', true);
+        dialog.setMessage('avatar.applyFailed', true);
         win.console.debug('Ambient Dark: applying the avatar failed', error);
     }
 }

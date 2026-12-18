@@ -33,12 +33,15 @@ public sealed class RepositoryController(IPluginManager pluginManager, Repositor
         var listedUrl = check.Repository.ListedUrl;
         var publicUrl = check.Repository.PublicRepositoryUrl;
         var urlInEffect = publicUrl ?? listedUrl;
+        var problem = urlInEffect is null ? null : await check.ManifestProblemAsync(urlInEffect, cancellationToken).ConfigureAwait(false);
         return new RepositoryStatusDto
         {
             Listed = listedUrl is not null,
             ManifestUrl = listedUrl ?? check.Repository.ManifestUrl,
             PublicRepositoryUrl = publicUrl,
-            ManifestError = urlInEffect is null ? null : await check.ManifestProblemAsync(urlInEffect, cancellationToken).ConfigureAwait(false),
+            ManifestError = problem?.Message,
+            ManifestErrorCode = problem?.Code,
+            ManifestErrorArgs = problem?.Args ?? [],
             MetaJsonError = check.MetaJsonProblem(),
             PluginFolder = check.PluginFolder,
         };

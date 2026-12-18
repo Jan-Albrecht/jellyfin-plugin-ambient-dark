@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { start, startFeatures } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
-import { createWindow, createApiClient, createFetch, fakeJellyfinProfilePage, flush, SERVER } from './helpers.mjs';
+import { createWindow, createApiClient, createFetch, fakeJellyfinProfilePage, flush, SERVER, STRINGS } from './helpers.mjs';
 
 const LETTERS = '<div class="alphaPicker-fixed-right"><button class="MuiToggleButton-root">#</button>'
     + '<button class="MuiToggleButton-root">A</button><button class="MuiToggleButton-root">B</button></div>';
@@ -81,6 +81,33 @@ test('start loads the client config and starts the enabled features', async () =
     assert.equal(win.localStorage.getItem('u7-libraryPageSize'), '0');
 });
 
+test('start loads the texts together with the client config and starts the features with them', async () => {
+    const win = createWindow(PROFILE, OWN_PROFILE_URL);
+    const { fetch, calls } = createFetch({ 'GET AmbientDark/client-config': { enableAvatarGallery: true }, 'GET AmbientDark/strings': STRINGS });
+    win.fetch = fetch;
+    win.ApiClient = createApiClient('u1');
+
+    await start(win);
+
+    assert.deepEqual(calls.map((call) => call.key), ['GET AmbientDark/client-config', 'GET AmbientDark/strings']);
+    assert.equal(win.document.querySelector('.ambientdark-avatar-button').textContent, STRINGS.en['avatar.choose']);
+});
+
+test('start gives up quietly when the texts cannot be loaded', async () => {
+    const win = createWindow('');
+    win.fetch = createFetch({ 'GET AmbientDark/client-config': { forceNoPagination: true }, 'GET AmbientDark/strings': 500 }).fetch;
+    win.ApiClient = createApiClient('u7');
+    let logged = false;
+    win.console.debug = () => {
+        logged = true;
+    };
+
+    await start(win);
+
+    assert.equal(logged, true);
+    assert.equal(win.localStorage.getItem('u7-libraryPageSize'), null, 'no feature starts without its texts');
+});
+
 test('start gives up quietly when ApiClient never appears', async () => {
     const win = createWindow('');
     let logged = false;
@@ -142,8 +169,8 @@ test('avatar button appears on the own profile page only', () => {
     const own = createWindow(PROFILE, `${SERVER}web/#/userprofile?userId=u1`);
     const other = createWindow(PROFILE, `${SERVER}web/#/userprofile?userId=someone-else`);
 
-    startFeatures(own, createApiClient('u1'), { enableAvatarGallery: true });
-    startFeatures(other, createApiClient('u1'), { enableAvatarGallery: true });
+    startFeatures(own, createApiClient('u1'), { enableAvatarGallery: true }, STRINGS);
+    startFeatures(other, createApiClient('u1'), { enableAvatarGallery: true }, STRINGS);
 
     assert.equal(own.document.querySelectorAll('.ambientdark-avatar-button').length, 1);
     assert.equal(other.document.querySelector('.ambientdark-avatar-button'), null);
@@ -153,7 +180,7 @@ test('avatar dialog lists the gallery images', async () => {
     const win = createWindow(PROFILE);
     const { fetch, calls } = createFetch(GALLERY_ROUTES);
     win.fetch = fetch;
-    startFeatures(win, createApiClient(), { enableAvatarGallery: true });
+    startFeatures(win, createApiClient(), { enableAvatarGallery: true }, STRINGS);
 
     win.document.querySelector('.ambientdark-avatar-button').click();
     await flush();
@@ -167,7 +194,7 @@ test('avatar dialog lists the gallery images', async () => {
 test('choosing an avatar goes through the profile page but is saved by Ambient Dark, without a reload', async () => {
     const { win, calls, apiClient } = startProfilePage();
     const page = fakeJellyfinProfilePage(win);
-    startFeatures(win, apiClient, { enableAvatarGallery: true });
+    startFeatures(win, apiClient, { enableAvatarGallery: true }, STRINGS);
 
     await chooseFirstAvatar(win);
 
@@ -184,7 +211,7 @@ test('choosing an avatar goes through the profile page but is saved by Ambient D
 test('a failed save during the hand-over shows an error in the dialog', async () => {
     const { win, apiClient } = startProfilePage({ ...GALLERY_ROUTES, [APPLY]: 403 });
     const page = fakeJellyfinProfilePage(win);
-    startFeatures(win, apiClient, { enableAvatarGallery: true });
+    startFeatures(win, apiClient, { enableAvatarGallery: true }, STRINGS);
 
     await chooseFirstAvatar(win);
 
@@ -196,7 +223,7 @@ test('a failed save during the hand-over shows an error in the dialog', async ()
 test('deleting the picture resets the top-bar avatar without a reload', async () => {
     const { win, apiClient } = startProfilePage();
     fakeJellyfinProfilePage(win);
-    startFeatures(win, apiClient, { enableAvatarGallery: true });
+    startFeatures(win, apiClient, { enableAvatarGallery: true }, STRINGS);
     await chooseFirstAvatar(win);
 
     win.document.querySelector('#btnDeleteImage').click();
@@ -211,7 +238,7 @@ test('deleting the picture resets the top-bar avatar without a reload', async ()
 
 test('Jellyfin\'s own upload still works and updates the top-bar avatar', async () => {
     const { win, apiClient } = startProfilePage();
-    startFeatures(win, apiClient, { enableAvatarGallery: true });
+    startFeatures(win, apiClient, { enableAvatarGallery: true }, STRINGS);
 
     await win.ApiClient.deleteUserImage('u1', 'Primary');
     await win.ApiClient.uploadUserImage('u1', 'Primary', new win.File(['x'], 'me.png', { type: 'image/png' }));
@@ -224,7 +251,7 @@ test('Jellyfin\'s own upload still works and updates the top-bar avatar', async 
 
 test('changing another user\'s picture leaves the top bar alone', async () => {
     const { win, apiClient } = startProfilePage();
-    startFeatures(win, apiClient, { enableAvatarGallery: true });
+    startFeatures(win, apiClient, { enableAvatarGallery: true }, STRINGS);
 
     await win.ApiClient.uploadUserImage('u2', 'Primary', new win.File(['x'], 'kid.png', { type: 'image/png' }));
     await win.ApiClient.deleteUserImage('u2', 'Primary');
@@ -235,7 +262,7 @@ test('changing another user\'s picture leaves the top bar alone', async () => {
 
 test('the ApiClient is wrapped only once', async () => {
     const { win, apiClient } = startProfilePage();
-    startFeatures(win, apiClient, { enableAvatarGallery: true });
+    startFeatures(win, apiClient, { enableAvatarGallery: true }, STRINGS);
     const wrapped = win.ApiClient.uploadUserImage;
 
     win.document.body.appendChild(win.document.createElement('div'));
@@ -248,7 +275,7 @@ test('the ApiClient is wrapped only once', async () => {
 test('when the profile page never takes the file, Ambient Dark saves it directly', async () => {
     const { win, calls, apiClient } = startProfilePage();
     Object.defineProperty(win.document.querySelector('#uploadImage'), 'files', { value: null, writable: true });
-    startFeatures(win, apiClient, { enableAvatarGallery: true });
+    startFeatures(win, apiClient, { enableAvatarGallery: true }, STRINGS);
 
     await chooseFirstAvatar(win);
 
@@ -261,7 +288,7 @@ test('without Jellyfin\'s picture calls on ApiClient, Ambient Dark saves the ava
     const { win, calls, apiClient } = startProfilePage();
     win.ApiClient = { getCurrentUserId: () => 'u1' };
     const page = fakeJellyfinProfilePage(win);
-    startFeatures(win, apiClient, { enableAvatarGallery: true });
+    startFeatures(win, apiClient, { enableAvatarGallery: true }, STRINGS);
 
     await chooseFirstAvatar(win);
 
@@ -272,7 +299,7 @@ test('without Jellyfin\'s picture calls on ApiClient, Ambient Dark saves the ava
 test('a browser without DataTransfer falls back to the server', async () => {
     const { win, calls, apiClient } = startProfilePage();
     win.DataTransfer = undefined;
-    startFeatures(win, apiClient, { enableAvatarGallery: true });
+    startFeatures(win, apiClient, { enableAvatarGallery: true }, STRINGS);
 
     await chooseFirstAvatar(win);
 
@@ -284,7 +311,7 @@ test('without a userId in the URL the server sets the avatar', async () => {
     const { fetch, calls } = createFetch(GALLERY_ROUTES);
     win.fetch = fetch;
     win.ApiClient = createApiClient();
-    startFeatures(win, win.ApiClient, { enableAvatarGallery: true });
+    startFeatures(win, win.ApiClient, { enableAvatarGallery: true }, STRINGS);
 
     await chooseFirstAvatar(win);
 
@@ -294,7 +321,7 @@ test('without a userId in the URL the server sets the avatar', async () => {
 test('avatar dialog shows errors and closes with Escape or the backdrop', async () => {
     const win = createWindow(PROFILE);
     win.fetch = createFetch({ 'GET AmbientDark/avatars': new Error('offline') }).fetch;
-    startFeatures(win, createApiClient(), { enableAvatarGallery: true });
+    startFeatures(win, createApiClient(), { enableAvatarGallery: true }, STRINGS);
 
     win.document.querySelector('.ambientdark-avatar-button').click();
     await flush();
@@ -316,7 +343,7 @@ test('avatar dialog shows the groups with headings and captions', async () => {
     ];
     const win = createWindow(PROFILE);
     win.fetch = createFetch({ 'GET AmbientDark/avatars': grouped, 'GET AmbientDark/avatars/a1': {}, 'GET AmbientDark/avatars/a2': {}, 'GET AmbientDark/avatars/a3': {} }).fetch;
-    startFeatures(win, createApiClient(), { enableAvatarGallery: true });
+    startFeatures(win, createApiClient(), { enableAvatarGallery: true }, STRINGS);
 
     win.document.querySelector('.ambientdark-avatar-button').click();
     await flush();
@@ -331,7 +358,7 @@ test('avatar dialog shows the groups with headings and captions', async () => {
 test('avatar dialog without groups shows one grid and no headings', async () => {
     const win = createWindow(PROFILE);
     win.fetch = createFetch(GALLERY_ROUTES).fetch;
-    startFeatures(win, createApiClient(), { enableAvatarGallery: true });
+    startFeatures(win, createApiClient(), { enableAvatarGallery: true }, STRINGS);
 
     win.document.querySelector('.ambientdark-avatar-button').click();
     await flush();
@@ -344,7 +371,7 @@ test('avatar dialog without groups shows one grid and no headings', async () => 
 test('avatar dialog handles an empty gallery and a failed apply', async () => {
     const win = createWindow(PROFILE);
     win.fetch = createFetch({ 'GET AmbientDark/avatars': [] }).fetch;
-    startFeatures(win, createApiClient(), { enableAvatarGallery: true });
+    startFeatures(win, createApiClient(), { enableAvatarGallery: true }, STRINGS);
     win.document.querySelector('.ambientdark-avatar-button').click();
     await flush();
     assert.match(win.document.querySelector('.ambientdark-avatar-message').textContent, /No avatars yet/);
@@ -359,9 +386,60 @@ test('avatar dialog handles an empty gallery and a failed apply', async () => {
     assert.equal(win.document.querySelector('.ambientdark-avatar-item').disabled, false);
 });
 
+/** Texts with a small German table, so these tests don't depend on the wording of de.json. */
+const WITH_GERMAN = {
+    ...STRINGS,
+    de: { 'avatar.choose': 'Avatar wählen', 'avatar.close': 'Schließen', 'avatar.otherGroup': 'Andere', 'avatar.none': 'Noch keine Avatare.' },
+};
+
+test('the avatar button and dialog speak the language Jellyfin shows the page in', async () => {
+    const win = createWindow(PROFILE);
+    win.document.documentElement.lang = 'de-DE';
+    const grouped = [{ id: 'a1', label: 'basic-Robot', group: 'Basic', caption: 'Robot', url: 'AmbientDark/avatars/a1' }, { ...AVATARS[0], id: 'a2', group: null }];
+    win.fetch = createFetch({ 'GET AmbientDark/avatars': grouped, 'GET AmbientDark/avatars/a1': {}, 'GET AmbientDark/avatars/a2': {} }).fetch;
+    startFeatures(win, createApiClient(), { enableAvatarGallery: true }, WITH_GERMAN);
+
+    const button = win.document.querySelector('.ambientdark-avatar-button');
+    assert.equal(button.textContent, 'Avatar wählen');
+    button.click();
+    const message = win.document.querySelector('.ambientdark-avatar-message');
+    assert.equal(message.textContent, STRINGS.en['avatar.loading'], 'a text de lacks comes in English');
+    await flush();
+
+    assert.equal(win.document.querySelector('.ambientdark-avatar-title').textContent, 'Avatar wählen');
+    assert.equal(win.document.querySelector('.ambientdark-avatar-dialog').getAttribute('aria-label'), 'Avatar wählen');
+    assert.equal(win.document.querySelector('.ambientdark-avatar-close').getAttribute('aria-label'), 'Schließen');
+    assert.deepEqual([...win.document.querySelectorAll('.ambientdark-avatar-group-title')].map((title) => title.textContent), ['Basic', 'Andere']);
+    assert.equal(message.textContent, '');
+});
+
+test('the avatar texts change when Jellyfin changes the page\'s language', async () => {
+    const win = createWindow(PROFILE);
+    win.fetch = createFetch({ 'GET AmbientDark/avatars': [] }).fetch;
+    startFeatures(win, createApiClient(), { enableAvatarGallery: true }, WITH_GERMAN);
+    win.document.querySelector('.ambientdark-avatar-button').click();
+    await flush();
+    assert.equal(win.document.querySelector('.ambientdark-avatar-message').textContent, STRINGS.en['avatar.none']);
+
+    win.document.documentElement.lang = 'de';
+    await flush();
+
+    assert.equal(win.document.querySelector('.ambientdark-avatar-button').textContent, 'Avatar wählen');
+    assert.equal(win.document.querySelector('.ambientdark-avatar-close').getAttribute('aria-label'), 'Schließen');
+    assert.equal(win.document.querySelector('.ambientdark-avatar-message').textContent, 'Noch keine Avatare.');
+});
+
+test('without texts the avatar button shows its key rather than nothing', () => {
+    const win = createWindow(PROFILE);
+
+    startFeatures(win, createApiClient(), { enableAvatarGallery: true }, null);
+
+    assert.equal(win.document.querySelector('.ambientdark-avatar-button').textContent, 'avatar.choose');
+});
+
 test('avatar button is added when the profile page renders later', async () => {
     const win = createWindow('<main></main>');
-    startFeatures(win, createApiClient(), { enableAvatarGallery: true });
+    startFeatures(win, createApiClient(), { enableAvatarGallery: true }, STRINGS);
 
     win.document.querySelector('main').innerHTML = PROFILE;
     await flush();

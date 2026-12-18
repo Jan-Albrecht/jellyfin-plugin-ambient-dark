@@ -4,9 +4,12 @@ import { readFileSync } from 'node:fs';
 import {
     groupAvatars as groupInWebClient, TILE_NAME_FITS, PANEL_TABS, PANEL_PARTS, PANEL_LABEL_ATTRIBUTE, PANEL_LAYOUTS,
     OSD_GROUPS, OSD_COMPACT_CLASS, OSD_STACKED_CLASS, OSD_LABEL_CLASS, OSD_HEIGHT_PROPERTY, PLAYER_PAUSED_ATTRIBUTE,
-    PLAYER_PAUSED_INFO_ATTRIBUTE,
+    PLAYER_PAUSED_INFO_ATTRIBUTE, pickLanguage as pickInWebClient, translate as translateInWebClient,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
-import { groupAvatars as groupOnAdminPage } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
+import {
+    groupAvatars as groupOnAdminPage, pickLanguage as pickOnAdminPage, translate as translateOnAdminPage, ERROR_KEYS,
+    PROBLEM_KEYS,
+} from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
 
 const source = (path) => readFileSync(new URL(`../../src/Jellyfin.Plugin.AmbientDark/${path}`, import.meta.url), 'utf8');
 
@@ -56,7 +59,7 @@ for (const [design, fit] of TILE_NAME_FITS) {
 }
 
 test('the settings page offers every tile design the server knows, in its order', () => {
-    const options = [...source('Configuration/configPage.html').matchAll(/<option value="(\w+)">/g)].map((m) => m[1]);
+    const options = [...source('Configuration/configPage.html').matchAll(/<option value="(\w+)"/g)].map((m) => m[1]);
 
     assert.deepEqual(options, serverDesigns('All'));
 });
@@ -147,10 +150,38 @@ const GALLERIES = [
 
 test('groupAvatars groups every gallery the same way in the web client and on the admin page', () => {
     for (const gallery of GALLERIES) {
-        assert.deepEqual(groupInWebClient(gallery), groupOnAdminPage(gallery));
+        assert.deepEqual(groupInWebClient(gallery, 'Other'), groupOnAdminPage(gallery, 'Other'));
     }
 });
 
 test('groupAvatars has the same code in the web client and on the admin page', () => {
     assert.equal(groupInWebClient.toString(), groupOnAdminPage.toString());
+});
+
+// Each script also keeps its own copy of the helpers that pick the language and the text.
+
+const LANGUAGES = ['de', 'de-AT', 'DE_ch', 'en-us', 'pt-BR', 'fr', '', undefined];
+const TEXTS = { en: { a: 'A {0}', b: 'B' }, de: { a: 'Ä {0} {1}' }, 'pt-br': { b: 'Bê' } };
+
+test('pickLanguage and translate pick the same texts in the web client and on the admin page', () => {
+    for (const lang of LANGUAGES) {
+        assert.equal(pickInWebClient(lang, Object.keys(TEXTS)), pickOnAdminPage(lang, Object.keys(TEXTS)), String(lang));
+        for (const key of ['a', 'b', 'missing']) {
+            assert.equal(translateInWebClient(TEXTS, lang, key, ['x']), translateOnAdminPage(TEXTS, lang, key, ['x']), `${lang} ${key}`);
+        }
+    }
+});
+
+test('pickLanguage and translate have the same code in the web client and on the admin page', () => {
+    assert.equal(pickInWebClient.toString(), pickOnAdminPage.toString());
+    assert.equal(translateInWebClient.toString(), translateOnAdminPage.toString());
+});
+
+/** The codes a C# file names in its `public const string X = "code";` lines. */
+const serverCodes = (path) => [...source(path).matchAll(/public const string \w+ = "(\w+)";/g)].map((m) => m[1]);
+
+// The server names a refused upload or an unusable manifest with a code; the settings page words each code.
+test('the settings page has a text for every code the server names a refused upload or a manifest problem with', () => {
+    assert.deepEqual(Object.keys(ERROR_KEYS).sort(), serverCodes('Avatars/AvatarEntry.cs').sort());
+    assert.deepEqual(Object.keys(PROBLEM_KEYS).sort(), serverCodes('Repository/RepositoryProblem.cs').sort());
 });

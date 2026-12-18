@@ -9,8 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Jellyfin.Plugin.AmbientDark.Api;
 
 /// <summary>
-/// Theme, fonts, client script and status. Everything except the status is anonymous because it must
-/// work on the sign-in page.
+/// Theme, fonts, client script, its texts and status. Everything except the status and the tile preview is
+/// anonymous because it must work on the sign-in page.
 /// </summary>
 [ApiController]
 [Route("AmbientDark")]
@@ -21,6 +21,7 @@ public sealed class ThemeController(
 {
     private const string CssContentType = "text/css; charset=utf-8";
     private const string ScriptContentType = "text/javascript; charset=utf-8";
+    private const string JsonContentType = "application/json; charset=utf-8";
     private const string ScriptResource = "js.ambient-dark.js";
     private const string UnknownVersion = "unknown";
 
@@ -51,6 +52,15 @@ public sealed class ThemeController(
     [AllowAnonymous]
     public IActionResult GetScript() =>
         Revalidated(ScriptETag.Value, () => File(EmbeddedResources.ReadBytes(ScriptResource), ScriptContentType));
+
+    /// <summary>
+    /// The texts of the client script and the settings page in every language (<see cref="StringTables"/>). The client
+    /// script loads them with its settings, before anyone may have signed in.
+    /// </summary>
+    [HttpGet("strings")]
+    [AllowAnonymous]
+    public IActionResult GetStrings() =>
+        Revalidated(StringTables.ETag, () => Content(StringTables.Json, JsonContentType));
 
     [HttpGet("fonts/{fileName}")]
     [AllowAnonymous]
