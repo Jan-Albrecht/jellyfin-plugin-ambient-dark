@@ -128,15 +128,15 @@ export function moveItem(items, fromIndex, toIndex) {
 
 /**
  * Splits the gallery list into its groups (Avatars/AvatarGroups.cs). The server already sorts it by group, so a
- * group is a run of neighbours. Images without a group are titled "Other"; if no image has a group,
+ * group is a run of neighbours. Images without a group are titled `otherTitle` ("Other"); if no image has a group,
  * there is one run without a title. A copy of groupAvatars in ambient-dark.js: change both
  * (tests/js/shared-rules.test.mjs fails while they differ).
  */
-export function groupAvatars(avatars) {
+export function groupAvatars(avatars, otherTitle) {
     const hasGroups = avatars.some((avatar) => avatar.group);
     const runs = [];
     for (const avatar of avatars) {
-        const title = hasGroups ? (avatar.group || OTHER_GROUP) : null;
+        const title = hasGroups ? (avatar.group || otherTitle) : null;
         const last = runs[runs.length - 1];
         if (last && last.title === title) {
             last.avatars.push(avatar);
@@ -242,7 +242,7 @@ async function loadAvatars(view, state) {
 
 function renderAvatars(view, state) {
     let index = 0;
-    const sections = groupAvatars(state.avatars).map((group) =>
+    const sections = groupAvatars(state.avatars, OTHER_GROUP).map((group) =>
         createGroupSection(group.title, group.avatars.map((avatar) => createTile(view, state, avatar, index++))));
     view.querySelector('#ambientDarkAvatarGrid').replaceChildren(...sections);
     setText(view, '#ambientDarkAvatarMessage', state.avatars.length === 0 ? 'No images yet.' : '');

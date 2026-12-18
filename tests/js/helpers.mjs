@@ -1,6 +1,15 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 export const SERVER = 'https://jellyfin.example/';
+
+const STRINGS_FOLDER = new URL('../../src/Jellyfin.Plugin.AmbientDark/Resources/strings/', import.meta.url);
+const JSON_EXTENSION = '.json';
+
+/** The texts as /AmbientDark/strings sends them: each strings file under its language ({ en: { key: text }, de: … }). */
+export const STRINGS = Object.fromEntries(readdirSync(STRINGS_FOLDER)
+    .filter((file) => file.endsWith(JSON_EXTENSION))
+    .map((file) => [file.slice(0, -JSON_EXTENSION.length), JSON.parse(readFileSync(new URL(file, STRINGS_FOLDER), 'utf8'))]));
 
 /** jsdom has no layout: offsetParent and scrollIntoView are stubbed, timers run at once. */
 export function createWindow(bodyHtml, url = `${SERVER}web/#/home`) {

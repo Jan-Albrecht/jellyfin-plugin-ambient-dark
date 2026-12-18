@@ -3,20 +3,23 @@ import assert from 'node:assert/strict';
 import {
     startFeatures, detailPageKind, tabsWithContent, chooseTab, isCutOff, tagsLabel, PANEL_LABEL_ATTRIBUTE, PAGE_KIND_ATTRIBUTE,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
-import { createWindow, createApiClient, flush } from './helpers.mjs';
+import { createWindow, createApiClient, flush, STRINGS } from './helpers.mjs';
 import { detailPage, detailsGroup } from './detail-page-fixtures.mjs';
 
 function pageElement(html) {
     return createWindow(html).document.querySelector('.itemDetailPage');
 }
 
-/** The web client in the desktop layout showing `html`, with the client script's features started after `prepare`. */
-function startDetailPage(html, layout = 'layout-desktop', prepare = () => {}) {
+/**
+ * The web client in the desktop layout showing `html`, with the client script's features started after `prepare`,
+ * with the texts in `strings`.
+ */
+function startDetailPage(html, layout = 'layout-desktop', prepare = () => {}, strings = STRINGS) {
     const win = createWindow(html);
     win.document.documentElement.classList.add(layout);
     win.ApiClient = createApiClient();
     prepare(win);
-    startFeatures(win, win.ApiClient, {});
+    startFeatures(win, win.ApiClient, {}, strings);
     return win;
 }
 
@@ -135,12 +138,12 @@ test('chooseTab keeps the chosen tab while it has content, else takes the first 
     assert.equal(chooseTab('info', []), null);
 });
 
-test('tagsLabel takes Jellyfin\'s translated label without the colon', () => {
-    assert.equal(tagsLabel('Tags: '), 'Tags');
-    assert.equal(tagsLabel(' Schlagwörter:'), 'Schlagwörter');
-    assert.equal(tagsLabel('标签：'), '标签');
-    assert.equal(tagsLabel(''), 'Tags');
-    assert.equal(tagsLabel(undefined), 'Tags');
+test('tagsLabel takes Jellyfin\'s translated label without the colon, else the fallback', () => {
+    assert.equal(tagsLabel('Tags: ', 'Markierungen'), 'Tags');
+    assert.equal(tagsLabel(' Schlagwörter:', 'Tags'), 'Schlagwörter');
+    assert.equal(tagsLabel('标签：', 'Tags'), '标签');
+    assert.equal(tagsLabel('', 'Markierungen'), 'Markierungen');
+    assert.equal(tagsLabel(undefined, 'Tags'), 'Tags');
 });
 
 /* ---------- the panel on the page ---------- */
@@ -442,6 +445,45 @@ test('the tags carry Jellyfin\'s label for the CSS', async () => {
     await flush();
 
     assert.equal(win.document.querySelector('.itemTags').getAttribute(PANEL_LABEL_ATTRIBUTE), 'Tags');
+});
+
+/** Texts with a small German table, so these tests don't depend on the wording of de.json. */
+const WITH_GERMAN = {
+    ...STRINGS,
+    de: { 'panel.label': 'Einzelheiten', 'panel.tab.nextUp': 'Als Nächstes', 'panel.tab.credits': 'Mitwirkende', 'panel.tags': 'Markierungen' },
+};
+const tabNames = (win) => Array.from(panelOf(win).querySelectorAll('[role="tab"]'), (tab) => tab.textContent);
+
+test('the panel names its tabs in the language Jellyfin shows the page in, English where that lacks one', async () => {
+    const win = startDetailPage(detailPage(), 'layout-desktop', (page) => {
+        page.document.documentElement.lang = 'de';
+    }, WITH_GERMAN);
+    await flush();
+
+    assert.deepEqual(tabNames(win), ['Als Nächstes', STRINGS.en['panel.tab.playback'], 'Mitwirkende', STRINGS.en['panel.tab.info']]);
+    assert.equal(panelOf(win).getAttribute('aria-label'), 'Einzelheiten');
+});
+
+test('the panel renames its tabs when Jellyfin changes the page\'s language', async () => {
+    const win = startDetailPage(detailPage(), 'layout-desktop', () => {}, WITH_GERMAN);
+    await flush();
+    assert.deepEqual(tabNames(win), ['panel.tab.nextUp', 'panel.tab.playback', 'panel.tab.credits', 'panel.tab.info'].map((key) => STRINGS.en[key]));
+
+    win.document.documentElement.lang = 'de-CH';
+    await flush();
+
+    assert.equal(tabNames(win)[0], 'Als Nächstes');
+    assert.equal(panelOf(win).getAttribute('aria-label'), 'Einzelheiten');
+});
+
+test('tags without Jellyfin\'s label get the fallback in the page\'s language', async () => {
+    const win = startDetailPage(detailPage(), 'layout-desktop', (page) => {
+        page.document.documentElement.lang = 'de';
+        page.document.querySelector('.itemTags').firstChild.remove();
+    }, WITH_GERMAN);
+    await flush();
+
+    assert.equal(win.document.querySelector('.itemTags').getAttribute(PANEL_LABEL_ATTRIBUTE), 'Markierungen');
 });
 
 test('the panel waits until the page shows it is a movie', async () => {

@@ -147,7 +147,7 @@ const GALLERIES = [
 
 test('groupAvatars groups every gallery the same way in the web client and on the admin page', () => {
     for (const gallery of GALLERIES) {
-        assert.deepEqual(groupInWebClient(gallery), groupOnAdminPage(gallery));
+        assert.deepEqual(groupInWebClient(gallery, 'Other'), groupOnAdminPage(gallery, 'Other'));
     }
 });
 

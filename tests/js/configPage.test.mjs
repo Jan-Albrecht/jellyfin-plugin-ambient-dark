@@ -65,14 +65,14 @@ test('writeInputValue selects the first option for a value the list does not off
     assert.equal(select.value, 'Glow');
 });
 
-test('groupAvatars titles the groups and puts ungrouped images under "Other"', () => {
+test('groupAvatars titles the groups and puts ungrouped images under the title for the others', () => {
     const avatars = [{ id: '1', group: 'Basic' }, { id: '2', group: 'Cars' }, { id: '3', group: 'Cars' }, { id: '4' }];
 
-    const groups = groupAvatars(avatars).map((group) => [group.title, group.avatars.map((avatar) => avatar.id)]);
+    const groups = groupAvatars(avatars, 'Other').map((group) => [group.title, group.avatars.map((avatar) => avatar.id)]);
 
     assert.deepEqual(groups, [['Basic', ['1']], ['Cars', ['2', '3']], ['Other', ['4']]]);
-    assert.deepEqual(groupAvatars([{ id: '1' }]), [{ title: null, avatars: [{ id: '1' }] }]);
-    assert.deepEqual(groupAvatars([]), []);
+    assert.deepEqual(groupAvatars([{ id: '1' }], 'Other'), [{ title: null, avatars: [{ id: '1' }] }]);
+    assert.deepEqual(groupAvatars([], 'Other'), []);
 });
 
 test('isSameGroup compares groups and treats a missing group like null', () => {
