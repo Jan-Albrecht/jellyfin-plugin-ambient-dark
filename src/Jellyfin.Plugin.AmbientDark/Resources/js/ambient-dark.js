@@ -2,7 +2,7 @@
  * Ambient Dark client script: avatar gallery button, A–Z position highlight,
  * A–Z click jumps, "no pagination", fitting the library tile names, the
  * panel on movie, show, season and episode pages, and the video player's
- * control groups and paused info.
+ * control groups, paused info and up next picture.
  * Loaded as a module from index.html.
  * Never throws on unknown markup: Jellyfin web updates change class names.
  */
@@ -196,8 +196,32 @@ export const OSD_STACKED_CLASS = 'ambientdark-osd-stacked';
 const NEXT_TRACK_BUTTON = '.btnNextTrack';
 export const OSD_LABEL_CLASS = 'ambientdark-osd-label';
 const OSD_CONTROLS = '.osdControls';
-/** The controls' height from the bottom edge; the paused info sits above it. */
+/** The controls' height from the bottom edge, on <html>: the paused info and the skip button sit above it. */
 export const OSD_HEIGHT_PROPERTY = '--ambientdark-osd-height';
+/** Jellyfin's class on the controls while they fade out and stay hidden. */
+const OSD_BOTTOM_HIDDEN_CLASS = 'videoOsdBottom-hidden';
+/**
+ * On <html> while the player shows its controls, for 12-player.css: the skip button, which Jellyfin puts in the page's
+ * body, outside the player page, then sits above them.
+ */
+export const PLAYER_CONTROLS_ATTRIBUTE = 'data-ambientdark-controls';
+/**
+ * Jellyfin's up next card at the end of an episode (upnextdialog, in the player page: `hide` while closed, faded out
+ * with its hidden class while it closes), and the title it names the next item with.
+ */
+const UP_NEXT_CARD = '.upNextContainer';
+const UP_NEXT_HIDDEN_CLASS = 'upNextDialog-hidden';
+const UP_NEXT_TITLE = '.upNextDialog-title';
+/** On <html> while the up next card shows, with its height: the skip button goes above it. */
+export const PLAYER_UP_NEXT_ATTRIBUTE = 'data-ambientdark-up-next';
+export const UP_NEXT_HEIGHT_PROPERTY = '--ambientdark-up-next-height';
+/** The next episode's picture, which the client script puts into the up next card. */
+export const UP_NEXT_PICTURE_CLASS = 'ambientdark-up-next-picture';
+/** The picture's width as loaded: twice its 160px in the card, so it stays sharp on high-density screens. */
+const UP_NEXT_PICTURE_WIDTH = 320;
+const UP_NEXT_PICTURE_QUALITY = 90;
+/** The episodes asked for: the playing one and the one after it. */
+const UP_NEXT_EPISODES = 2;
 /** Jellyfin's favourite button carries the playing item's id (emby-ratingbutton's setItem) for every item that can be rated. */
 const PLAYING_ITEM_BUTTON = '.btnUserRating';
 const ENDS_AT_TEXT = '.endsAtText';
@@ -454,6 +478,37 @@ export function playerInfo(item) {
 }
 
 /**
+ * The path of the picture for Jellyfin's up next card, or null: the episode after `playingId` among `episodes` (the
+ * playing one and the one after it, in the show's order), if the card's `title` names it. The card names the item
+ * Jellyfin will play next, which a playlist or shuffle can make another one. The episode's own picture, else its
+ * show's thumb, else its show's backdrop.
+ */
+export function upNextPicturePath(episodes, playingId, title) {
+    const index = episodes.findIndex((episode) => normalizeId(episode.Id) === normalizeId(playingId));
+    const next = index >= 0 ? episodes[index + 1] : undefined;
+    const picture = next?.Name && title.includes(next.Name) ? pictureOf(next) : null;
+    if (!picture) {
+        return null;
+    }
+    const query = new URLSearchParams({
+        fillWidth: String(UP_NEXT_PICTURE_WIDTH), quality: String(UP_NEXT_PICTURE_QUALITY), tag: picture.tag,
+    });
+    return `Items/${encodeURIComponent(picture.id)}/Images/${picture.type}?${query}`;
+}
+
+/** An episode's landscape picture as Jellyfin's API names it: whose it is, which type, and its tag. */
+function pictureOf(episode) {
+    if (episode.ImageTags?.Primary) {
+        return { id: episode.Id, type: 'Primary', tag: episode.ImageTags.Primary };
+    }
+    if (episode.ParentThumbItemId && episode.ParentThumbImageTag) {
+        return { id: episode.ParentThumbItemId, type: 'Thumb', tag: episode.ParentThumbImageTag };
+    }
+    const backdrop = episode.ParentBackdropImageTags?.[0];
+    return episode.ParentBackdropItemId && backdrop ? { id: episode.ParentBackdropItemId, type: 'Backdrop', tag: backdrop } : null;
+}
+
+/**
  * The control bar's layout for the room it has (all in px): the design's one row with the transport in the middle and
  * the next track label; that row without the label; or two rows, the transport above the rest, with the label if it
  * fits there. `end` is the end group's width without the label, `label` the width the label adds.
@@ -693,7 +748,7 @@ let panelCount = 0;
  *   tabs, which that section places next to the poster and the info, or under them on smaller screens. Each page shows
  *   the tabs it has content for;
  * - in the video player, groups the controls and adds the playing item's info, which 12-player.css shows while the
- *   video is paused.
+ *   video is paused, and the next episode's picture to Jellyfin's up next card.
  * Jellyfin looks the parts it fills up by class anywhere in the page, so it keeps filling them after the move.
  */
 function startPageLayouts(win, apiClient) {
@@ -924,14 +979,44 @@ function leadingText(element) {
 /**
  * Writes onto <html> whether the player shows paused (PLAYER_PAUSED_ATTRIBUTE) and whether it shows the playing item's
  * info then (PLAYER_PAUSED_INFO_ATTRIBUTE): 12-player.css dims the picture, shows the info and empties the top bar,
- * which lies outside the player page. Asking the page with :has() instead made every style update in the player
- * several times slower. `player` is the player page on screen; without one nothing is paused.
+ * which lies outside the player page. It also writes whether the controls show (PLAYER_CONTROLS_ATTRIBUTE) and the up
+ * next card does (markUpNext), which the skip button in the page's body follows. Asking the page with :has() instead
+ * made every style update in the player several times slower. `player` is the player page on screen; without one
+ * nothing is paused or shown.
  */
 function markPlayerState(doc, player) {
+    const root = doc.documentElement;
     const paused = player !== null && player.querySelector(PAUSED_ICON) !== null;
     const info = paused ? player.querySelector(`.${PLAYER_INFO_CLASS}`) : null;
-    doc.documentElement.toggleAttribute(PLAYER_PAUSED_ATTRIBUTE, paused);
-    doc.documentElement.toggleAttribute(PLAYER_PAUSED_INFO_ATTRIBUTE, info !== null && !info.hidden);
+    root.toggleAttribute(PLAYER_PAUSED_ATTRIBUTE, paused);
+    root.toggleAttribute(PLAYER_PAUSED_INFO_ATTRIBUTE, info !== null && !info.hidden);
+    root.toggleAttribute(PLAYER_CONTROLS_ATTRIBUTE, isShownBy(player?.querySelector(OSD_BOTTOM), OSD_BOTTOM_HIDDEN_CLASS));
+    markUpNext(root, player?.querySelector(UP_NEXT_CARD));
+}
+
+/** Whether Jellyfin shows `element`: there, without its `hide` class and without `hiddenClass`, its fade-out class. */
+function isShownBy(element, hiddenClass) {
+    return Boolean(element) && !element.classList.contains(JELLYFIN_HIDDEN_CLASS) && !element.classList.contains(hiddenClass);
+}
+
+/**
+ * Writes onto <html> whether the up next card shows (PLAYER_UP_NEXT_ATTRIBUTE) and, while it does, its height
+ * (UP_NEXT_HEIGHT_PROPERTY): the skip button goes above it. Jellyfin shows the card only while the controls are hidden.
+ */
+function markUpNext(root, card) {
+    const shown = isShownBy(card, UP_NEXT_HIDDEN_CLASS);
+    root.toggleAttribute(PLAYER_UP_NEXT_ATTRIBUTE, shown);
+    const height = shown ? Math.round(card.getBoundingClientRect().height) : 0;
+    if (height > 0) {
+        setStyleProperty(root, UP_NEXT_HEIGHT_PROPERTY, `${height}px`);
+    }
+}
+
+/** Sets a CSS property on `element`'s style, leaving an unchanged one alone. */
+function setStyleProperty(element, name, value) {
+    if (element.style.getPropertyValue(name) !== value) {
+        element.style.setProperty(name, value);
+    }
 }
 
 /**
@@ -943,13 +1028,15 @@ function updatePlayerPage(win, apiClient, page) {
     watchSliders(win, page);
     layoutControls(win, page);
     const info = page.querySelector(`.${PLAYER_INFO_CLASS}`) ?? createPlayerInfo(win.document, page);
-    placePlayerInfo(page, info);
+    writeControlsHeight(page);
     showEndsAt(info, page);
+    updateUpNext(win, apiClient, page, info);
     const itemId = page.querySelector(PLAYING_ITEM_BUTTON)?.dataset.id ?? '';
     if (info.dataset.itemId === itemId) {
         return;
     }
     info.dataset.itemId = itemId;
+    delete info.dataset.seriesId;
     info.hidden = true;
     if (itemId) {
         loadPlayingItem(win, apiClient, page, itemId);
@@ -1136,10 +1223,11 @@ function cssPixels(value) {
 }
 
 /**
- * Keeps the info above the controls, however many rows they take: writes the controls' height from the bottom edge
- * while they show. Jellyfin hides them after a few idle seconds; the info then stays where it was.
+ * Keeps the paused info and the skip button above the controls, however many rows they take: writes the controls'
+ * height from the bottom edge onto <html> while they show (the skip button is outside the player page). Jellyfin hides
+ * them after a few idle seconds; the info then stays where it was.
  */
-function placePlayerInfo(page, info) {
+function writeControlsHeight(page) {
     const bottom = page.querySelector(OSD_BOTTOM);
     const controls = bottom?.querySelector(OSD_CONTROLS);
     if (!controls || bottom.classList.contains(JELLYFIN_HIDDEN_CLASS)) {
@@ -1150,9 +1238,7 @@ function placePlayerInfo(page, info) {
         return;
     }
     const height = `${Math.round(edge.bottom - controls.getBoundingClientRect().top)}px`;
-    if (info.style.getPropertyValue(OSD_HEIGHT_PROPERTY) !== height) {
-        info.style.setProperty(OSD_HEIGHT_PROPERTY, height);
-    }
+    setStyleProperty(page.ownerDocument.documentElement, OSD_HEIGHT_PROPERTY, height);
 }
 
 /** The info shown while paused, hidden until the playing item has loaded; it goes in front of the controls. */
@@ -1194,6 +1280,7 @@ async function loadPlayingItem(win, apiClient, page, itemId) {
         const info = page.querySelector(`.${PLAYER_INFO_CLASS}`);
         // Another item may have started while this one loaded.
         if (info?.dataset.itemId === itemId) {
+            info.dataset.seriesId = item.SeriesId ?? '';
             fillPlayerInfo(info, playerInfo(item));
         }
     } catch (error) {
@@ -1217,6 +1304,71 @@ function fillPlayerInfo(info, { title, episode, chips, overview }) {
 function showText(element, text) {
     element.textContent = text;
     element.hidden = text === '';
+}
+
+/** Per up next card: the title its picture is for, and the picture's address ('' for none). */
+const upNextPictures = new WeakMap();
+
+/**
+ * Puts the next episode's picture into Jellyfin's up next card, which names the next item but shows no picture.
+ * Jellyfin writes the card anew for each next item, so the picture goes back in whenever it is missing; it is looked up
+ * once per title. The playing item must have loaded first: only an episode (with its show's id) has a next episode.
+ */
+function updateUpNext(win, apiClient, page, info) {
+    const card = page.querySelector(UP_NEXT_CARD);
+    const title = card?.querySelector(UP_NEXT_TITLE)?.textContent.trim() ?? '';
+    const seriesId = info.dataset.seriesId;
+    if (title === '' || seriesId === undefined) {
+        return;
+    }
+    const known = upNextPictures.get(card);
+    if (known?.title === title) {
+        addUpNextPicture(card, known);
+        return;
+    }
+    const entry = { title, src: '' };
+    upNextPictures.set(card, entry);
+    if (seriesId !== '') {
+        loadUpNextPicture(win, apiClient, info, card, entry);
+    }
+}
+
+async function loadUpNextPicture(win, apiClient, info, card, entry) {
+    const playingId = info.dataset.itemId;
+    const query = new URLSearchParams({
+        userId: apiClient.getCurrentUserId(), startItemId: playingId, limit: String(UP_NEXT_EPISODES),
+    });
+    try {
+        const response = await authorizedFetch(win, apiClient, `Shows/${encodeURIComponent(info.dataset.seriesId)}/Episodes?${query}`);
+        const { Items: episodes = [] } = await response.json();
+        const path = upNextPicturePath(episodes, playingId, entry.title);
+        entry.src = path ? apiClient.getUrl(path) : '';
+        // The card may name another item by now.
+        if (upNextPictures.get(card) === entry) {
+            addUpNextPicture(card, entry);
+        }
+    } catch (error) {
+        win.console.debug('Ambient Dark: up next picture not loaded', error);
+    }
+}
+
+/**
+ * The picture as the card's first part, decorative (the card names the item). One that fails to load is taken out
+ * and stays out for that title.
+ */
+function addUpNextPicture(card, entry) {
+    if (entry.src === '' || card.querySelector(`.${UP_NEXT_PICTURE_CLASS}`)) {
+        return;
+    }
+    const picture = createElement(card.ownerDocument, 'img', UP_NEXT_PICTURE_CLASS);
+    picture.alt = '';
+    picture.decoding = 'async';
+    picture.addEventListener('error', () => {
+        entry.src = '';
+        picture.remove();
+    });
+    picture.src = entry.src;
+    card.prepend(picture);
 }
 
 /* ---------- avatar gallery ---------- */

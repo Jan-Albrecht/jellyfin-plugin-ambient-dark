@@ -245,12 +245,39 @@ instead of `:has()` rules that the browser checked again on every change in the 
 from `Items/{id}` once per item. Jellyfin's favourite button carries the
 playing item's id (`data-id`), so an item that can't be rated (live TV) gets no info. The end time chip copies
 Jellyfin's `.endsAtText`. While the controls show, the script writes their height from the bottom edge into
-`--ambientdark-osd-height` on the info, and the CSS puts the info that far up plus a gap. Its top stays below the
+`--ambientdark-osd-height` on `<html>`, and the CSS puts the info that far up plus a gap. Its top stays below the
 top bar's buttons: the info is a size container (`container: ambientdark-player-info / size`) filling the room in
 between, its content at the bottom, and container queries drop overview lines, the title's second line and then an
 episode's line where that room is short. Their heights come from the info's font sizes; change them together. An
 episode's title is its show's name (`SeriesName`), with its number and name in the line under it; without the show's
 name it keeps its own name. Without the script the controls keep Jellyfin's row and there is no info.
+
+The player's extras are Jellyfin's own parts, restyled in `12-player.css`:
+- **The skip button** (`.skip-button-container`, which Jellyfin's skip segment code puts into the page's body,
+  outside the player page). It follows marks on `<html>`:
+  - `data-ambientdark-controls` while the controls show (`.videoOsdBottom` without `hide` or
+    `videoOsdBottom-hidden`). The button then sits above `--ambientdark-osd-height`.
+  - `data-ambientdark-up-next` while the up next card shows, with the card's height in
+    `--ambientdark-up-next-height`. The button then sits above the card.
+
+  Jellyfin shows the card only while the controls are hidden, and when an outro segment runs to the end of the
+  file and the next item's info is switched on, it shows the card in place of the skip button. Both at once is rare.
+  The card also goes above the controls under `data-ambientdark-controls`, so it never covers them, should a
+  Jellyfin version show both.
+- **The up next card** (`.upNextContainer` in the player page). Jellyfin writes it anew for each next item and
+  names that item in `.upNextDialog-title`, without a picture. The script puts the next episode's picture in:
+  - It asks for `Shows/{seriesId}/Episodes` from the playing episode on, two of them.
+  - It takes the one after the playing episode, if the card's title names it (a playlist or shuffle can play
+    another item next): its own picture, else its show's thumb or backdrop (`upNextPicturePath`).
+  - It adds the picture as `<img class="ambientdark-up-next-picture" alt="">` in front of the card's texts. When
+    Jellyfin writes the card anew for the same title, the picture goes back in without another request. A
+    picture that fails to load stays out.
+
+  Movies and other items without a show get no picture, and neither does a card shown before the playing item has
+  loaded (it needs the item's `SeriesId`). The CSS lets Jellyfin's column of texts into the card's grid
+  (`display: contents`), so the picture sits beside them and the buttons go below.
+- **The seek preview** (`.sliderBubble` in the seek bar) is CSS only. Jellyfin fills it with a trickplay or
+  chapter picture, the chapter's name and the time, or with only the time.
 
 ### The avatar gallery
 

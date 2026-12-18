@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import {
     groupAvatars as groupInWebClient, TILE_NAME_FITS, PANEL_TABS, PANEL_PARTS, PANEL_LABEL_ATTRIBUTE, PANEL_LAYOUTS,
     OSD_GROUPS, OSD_COMPACT_CLASS, OSD_STACKED_CLASS, OSD_LABEL_CLASS, OSD_HEIGHT_PROPERTY, PLAYER_PAUSED_ATTRIBUTE,
-    PLAYER_PAUSED_INFO_ATTRIBUTE, pickLanguage as pickInWebClient, translate as translateInWebClient,
+    PLAYER_PAUSED_INFO_ATTRIBUTE, PLAYER_CONTROLS_ATTRIBUTE, PLAYER_UP_NEXT_ATTRIBUTE, UP_NEXT_HEIGHT_PROPERTY,
+    UP_NEXT_PICTURE_CLASS, pickLanguage as pickInWebClient, translate as translateInWebClient,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
 import {
     groupAvatars as groupOnAdminPage, pickLanguage as pickOnAdminPage, translate as translateOnAdminPage, ERROR_KEYS,
@@ -106,6 +107,17 @@ test('the player CSS reads the paused state from the marks the client script wri
         assert.ok(css.includes(`[${attribute}]`), attribute);
     }
     assert.equal(css.includes('play_arrow'), false);
+});
+
+test('the player CSS places the skip button by the marks the client script writes, and knows the up next picture', () => {
+    const css = source(PLAYER).replace(/\/\*[\s\S]*?\*\//g, '');
+
+    for (const attribute of [PLAYER_CONTROLS_ATTRIBUTE, PLAYER_UP_NEXT_ATTRIBUTE]) {
+        assert.ok(css.includes(`[${attribute}] .skip-button-container`), attribute);
+    }
+    assert.ok(css.includes(`[${PLAYER_CONTROLS_ATTRIBUTE}] #videoOsdPage .upNextContainer`), 'the up next card above the controls');
+    assert.ok(css.includes(`var(${UP_NEXT_HEIGHT_PROPERTY},`), UP_NEXT_HEIGHT_PROPERTY);
+    assert.ok(css.includes(`.${UP_NEXT_PICTURE_CLASS}`), UP_NEXT_PICTURE_CLASS);
 });
 
 /** The selectors of a selector list, split at the commas outside brackets. */
