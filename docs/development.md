@@ -226,11 +226,15 @@ manager keep it focused, and takes the class off again when the pointer is let g
 `pointercancel` on the window). A slider that has the class already (Jellyfin's TV layout sets it) is left alone.
 
 Jellyfin's Playback Info panel (`.playerStats`, in the page's body) fills itself on the player's time updates only,
-and a paused video sends none, so the panel opened while paused was an empty box with its close button until the
-video played again. Each time the panel opens while the video is paused, the script sends one `timeupdate` event
-from Jellyfin's video element (`video.htmlvideoplayer`), and Jellyfin fills the panel. The time hasn't changed, so
-the rest of the player stays as it is; the progress report Jellyfin may send for it carries the same paused position
-(its API client sends at most one such report per 10 seconds).
+and a paused player sends none, so the panel opened while paused was an empty box with its close button until the
+video played again. The panel starts listening to the player's time updates the moment it opens, through Jellyfin's
+event helper (`window.Events`, the object the web client's own code uses). Jellyfin doesn't share the player
+otherwise, so the script wraps the helper's `on`: when a `timeupdate` listener is added while a panel is open, the
+script sends one `timeupdate` on that same object once the caller is done, and Jellyfin fills the panel. The wrapper
+passes every call on unchanged. This doesn't depend on the player page, the layout or the paused state, so it works
+in Jellyfin Desktop too, whose player draws the picture outside the page and has no video element. The time hasn't
+changed, so the rest of the player stays as it is; the progress report Jellyfin may send for it carries the same
+position (its API client sends at most one such report per 10 seconds).
 
 While paused, `12-player.css` dims the picture and shows `<section class="ambientdark-player-info">`, which the
 script puts in front of `.videoOsdBottom`, outside it, so it stays when Jellyfin hides the controls after 3 idle

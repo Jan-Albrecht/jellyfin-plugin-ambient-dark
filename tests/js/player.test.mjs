@@ -68,10 +68,13 @@ function playerPage({ itemId = 'e1', paused = true, endsAt = '&nbsp;&nbsp;&nbsp;
 
 const DEFAULT_ROUTES = { [ITEM_ROUTE('e1')]: EPISODE };
 
-/** The web client showing the player in `layout`, with the client script's features started. */
-function startPlayer(html = playerPage(), { routes = DEFAULT_ROUTES, layout = 'layout-desktop' } = {}) {
+/** The web client showing the player in `layout`, with Jellyfin's event helper and the client script's features started. */
+function startPlayer(html = playerPage(), { routes = DEFAULT_ROUTES, layout = 'layout-desktop', events = fakeJellyfinEvents() } = {}) {
     const win = createWindow(html);
     win.document.documentElement.classList.add(layout);
+    if (events) {
+        win.Events = events;
+    }
     const { fetch, calls } = createFetch(routes);
     win.fetch = fetch;
     startFeatures(win, createApiClient(), {});
@@ -412,62 +415,144 @@ test('a seek bar without Jellyfin\'s fill is left alone', async () => {
     assert.doesNotThrow(() => slider.dispatchEvent(new win.Event('input')));
 });
 
-/** Jellyfin's video element and its Playback Info panel as Jellyfin adds them to the page's body (closed); counts time updates. */
-function addVideoAndPlaybackInfo(win, { paused = true } = {}) {
-    const doc = win.document;
-    const video = doc.createElement('video');
-    video.className = 'htmlvideoplayer moveUpSubtitles';
-    Object.defineProperty(video, 'paused', { value: paused, configurable: true });
-    const updates = { count: 0 };
-    video.addEventListener('timeupdate', () => { updates.count += 1; });
-    const panel = doc.createElement('div');
-    panel.className = 'playerStats hide';
-    panel.innerHTML = '<div class="playerStats-content"><button class="playerStats-closeButton"></button><div class="playerStats-stats"></div></div>';
-    doc.body.append(video, panel);
-    return { video, panel, updates };
+/**
+ * Jellyfin's event helper as the web client puts it on window.Events (module 44797 of jellyfin-web 12.4): the listeners
+ * live on the object itself, in `_callbacks` by event name.
+ */
+function fakeJellyfinEvents() {
+    const listeners = (target, type) => {
+        target._callbacks ??= {};
+        target._callbacks[type] ??= [];
+        return target._callbacks[type];
+    };
+    return {
+        on: (target, type, listener) => {
+            listeners(target, type).push(listener);
+        },
+        off: (target, type, listener) => {
+            const list = listeners(target, type);
+            list.splice(list.indexOf(listener), 1);
+        },
+        trigger: (target, type, args = []) => {
+            listeners(target, type).slice().forEach((listener) => listener.apply(target, [{ type }, ...args]));
+        },
+    };
 }
 
-test('Playback Info opened while paused gets one time update from the video, so Jellyfin fills it, and again each time it opens', async () => {
+/**
+ * Jellyfin's player and its Playback Info panel (playerstats.js): the panel is in the page's body, listens to the
+ * player's time updates from the moment it opens and draws its rows on each one (`stats.renders`). There is no video
+ * element, as in Jellyfin Desktop, whose player draws the picture outside the page.
+ */
+function addPlaybackInfo(win) {
+    const player = { name: 'Video player' };
+    const stats = { renders: 0 };
+    const panel = win.document.createElement('div');
+    panel.className = 'playerStats hide';
+    panel.innerHTML = '<div class="playerStats-content"><button class="playerStats-closeButton"></button><div class="playerStats-stats"></div></div>';
+    win.document.body.append(panel);
+    const render = () => {
+        stats.renders += 1;
+    };
+    return {
+        player,
+        panel,
+        stats,
+        open: () => {
+            panel.classList.remove('hide');
+            win.Events.on(player, 'timeupdate', render);
+        },
+        close: () => {
+            panel.classList.add('hide');
+            win.Events.off(player, 'timeupdate', render);
+        },
+    };
+}
+
+test('Playback Info gets one time update on the player it listens to as it opens, so Jellyfin fills it, and again each time it opens', async () => {
     const { win } = startPlayer();
     await flush();
-    const { panel, updates } = addVideoAndPlaybackInfo(win);
+    const info = addPlaybackInfo(win);
+    const osd = { updates: 0 };
+    win.Events.on(info.player, 'timeupdate', () => {
+        osd.updates += 1;
+    });
+    win.Events.on({ name: 'something else' }, 'pause', () => {});
     await flush();
-    assert.equal(updates.count, 0, 'not while it is closed');
+    assert.equal(osd.updates, 0, 'nothing while no panel is open');
 
-    panel.classList.remove('hide');
+    info.open();
     await flush();
-    assert.equal(updates.count, 1);
+    assert.equal(info.stats.renders, 1);
     win.document.querySelector('.osdTitle').textContent = 'changed';
     await flush();
-    assert.equal(updates.count, 1, 'once per opening, however often the page updates');
+    assert.equal(info.stats.renders, 1, 'once per opening, however often the page changes');
 
-    panel.classList.add('hide');
+    info.close();
     await flush();
-    panel.classList.remove('hide');
+    info.open();
     await flush();
-    assert.equal(updates.count, 2, 'opened again');
+    assert.equal(info.stats.renders, 2, 'opened again');
 });
 
-test('Playback Info opened while the video plays gets no extra time update: the video sends its own', async () => {
-    const { win } = startPlayer();
+test('Playback Info is filled while the video plays too, in every layout and without a video element in the page', async () => {
+    const { win } = startPlayer(playerPage({ paused: false }), { layout: 'layout-tv' });
     await flush();
-    const { panel, updates } = addVideoAndPlaybackInfo(win, { paused: false });
+    const info = addPlaybackInfo(win);
 
-    panel.classList.remove('hide');
+    info.open();
     await flush();
 
-    assert.equal(updates.count, 0);
+    assert.equal(info.stats.renders, 1);
+    assert.equal(win.document.querySelector('video'), null);
 });
 
-test('Playback Info without Jellyfin\'s video element is left alone', async () => {
-    const { win } = startPlayer();
+test('Playback Info is left alone without Jellyfin\'s event helper', async () => {
+    const { win } = startPlayer(playerPage(), { events: null });
     await flush();
-    const { video, panel } = addVideoAndPlaybackInfo(win);
-    video.remove();
-
-    panel.classList.remove('hide');
+    const panel = win.document.createElement('div');
+    panel.className = 'playerStats';
+    win.document.body.append(panel);
 
     await assert.doesNotReject(flush());
+    assert.equal(win.Events, undefined);
+});
+
+test('the wrapped on leaves the listening to Jellyfin: the same arguments, this and result', async () => {
+    const calls = [];
+    const events = {
+        on(...args) {
+            calls.push({ self: this, args });
+            return 'listening';
+        },
+        trigger: () => {},
+    };
+    const { win } = startPlayer(playerPage(), { events });
+    const player = {};
+    const listener = () => {};
+
+    const result = win.Events.on(player, 'timeupdate', listener, 'more');
+
+    assert.equal(result, 'listening');
+    assert.deepEqual(calls[0].args, [player, 'timeupdate', listener, 'more']);
+    assert.equal(calls[0].self, events);
+});
+
+test('a time update listener that fails while the panel fills is logged and stops nothing', async () => {
+    const { win } = startPlayer();
+    await flush();
+    const logged = [];
+    win.console.debug = (...args) => logged.push(args);
+    const info = addPlaybackInfo(win);
+    win.Events.on(info.player, 'timeupdate', () => {
+        throw new Error('listener failed');
+    });
+
+    assert.doesNotThrow(() => info.open());
+    await flush();
+
+    assert.equal(logged.length, 1);
+    assert.match(String(logged[0][0]), /Playback Info not filled/);
 });
 
 test('the paused info sits above the controls, however tall they are, and stays while Jellyfin hides them', async () => {
