@@ -137,12 +137,15 @@ names: CSS can't measure text, so the script measures each name in the design's 
 would not fit at full size. It reads its settings, the tile design among them, from `/AmbientDark/client-config`.
 It loads whenever the flash fix is active, because the detail panel and the player need it and have no switch.
 
-On the detail page of a movie, a show, a season or an episode in the desktop and mobile layouts
+On the detail page of a movie, a show, a season, an episode, an album, a playlist or an artist in the desktop and
+mobile layouts
 (`PANEL_LAYOUTS`; the TV layout keeps Jellyfin's page), the script gathers Jellyfin's next episode
 (`.nextUpSection`), track pickers (`.trackSelections`), credits (`.itemDetailsGroup`), tags and external links
 into an `<aside class="ambientdark-detail-panel">` with up to four tabs: Next up, Playback, Credits and Info. A
 tab shows only when its parts have content, so a movie and an episode get Playback, Credits and Info, a show
-Next up, Credits and Info, and a season Credits and Info. With a single tab the script hides the tab bar.
+Next up, Credits and Info, a season and an album Credits and Info, and an artist Info (a playlist usually none, and no
+panel). With a single tab the script hides the tab
+bar.
 Jellyfin fills Next up later than the rest; it becomes the shown tab then, unless the user has picked one.
 `12-detail-layout.css` lays the page out as a grid (poster, info, panel, then the seasons or episodes), phones
 first: one column below 600px, the poster in its own column and the panel under poster and info from 600px, the
@@ -155,19 +158,33 @@ block per kind in a fixed order, the genres last, which the Info tab takes.
 Jellyfin marks no item type in the page, so the script tells the kinds apart by what Jellyfin draws before its
 later requests return (`DETAIL_PAGE_KINDS` in `ambient-dark.js`):
 
-- a movie: an end time and no series or artist name above the title;
+- a movie: an end time, no series or artist name above the title, and no playlist items (a playlist of videos
+  shows an end time too);
 - a show: the shown title of the children list ("Seasons"; Jellyfin shows it only for a show) and no name above
   the title;
 - a season: the children list with the extra bottom padding Jellyfin gives seasons and albums, and the series
   link above the title;
-- an episode: the link to its season in the title line ("Season 1 - 1. Pilot").
+- an episode: the link to its season in the title line ("Season 1 - 1. Pilot");
+- an album: the children list with that extra padding, and the album artists above the title (Jellyfin's
+  `.musicParentName`, which a song's page has too, but without the children list);
+- a playlist: the extra bottom padding Jellyfin's playlist viewer gives the list's content (`#childrenContent`;
+  a season and an album have it on the whole section), and no name above the title;
+- an artist: the rows Jellyfin's `scripts/itemsByName` writes into `#childrenContent` (one `.verticalSection` per
+  item type, `data-type` naming it; the books row is written on every such page and hidden when empty), a shown
+  Instant Mix button, and no row of artists. Those rows are on a person's, a genre's, a studio's and a music
+  genre's page too; of these only a music genre's offers Instant Mix, and it gets a row of artists when the genre
+  has any, which an artist's page never has. A music genre's page without that row would be taken for an
+  artist's. Jellyfin 12 writes no songs row on an artist's page, so it has no track table.
 
-An episode without a season number has no such link and keeps Jellyfin's page. The script writes the kind into
+An episode without a season number has no such link and keeps Jellyfin's page, and so does an album without
+album artists. The script writes the kind into
 the page's `data-ambientdark-kind` (`PAGE_KIND_ATTRIBUTE`) each time the page changes, and removes it while the
 page shows none. `tools/detail-pages/build-css.mjs` builds `Resources/css/12-detail-layout.css` from
 `tools/detail-pages/templates/12-detail-layout.css`: it replaces `DETAIL_PAGE` (every kind), `POSTER_PAGE`
-(every kind with a portrait poster, so all but the episode) and `MOVIE_PAGE`, `SERIES_PAGE`, `SEASON_PAGE` and
-`EPISODE_PAGE` with selectors of that attribute. They are all equally specific, so of two rules for the same
+(every kind with a poster or cover, so all but the episode), `TRACK_PAGE` (album and playlist, whose items are a
+track table) and `MOVIE_PAGE`, `SERIES_PAGE`, `SEASON_PAGE`, `EPISODE_PAGE`, `ALBUM_PAGE`, `PLAYLIST_PAGE` and
+`ARTIST_PAGE` with
+selectors of that attribute. They are all equally specific, so of two rules for the same
 element the later one wins. Telling the kinds apart in the CSS itself took `:has()` and `:not(:has())` in every
 rule, and that made every style update of the document several times slower while a detail page was open or kept
 for going back: 2 to 4 ms instead of 0.4 to 1 ms in Edge. Change the template, never the generated file, then run
@@ -186,6 +203,31 @@ the panel is often the tallest part of the grid there. While something in the pa
 leaves the height alone: measuring shows each tab in turn, which would close an open track picker, and Jellyfin's
 picker changes a class (`selectLabelFocused`) on every focus, which wakes the script. The next change after the
 focus leaves measures again.
+
+On an album's page the script puts the first album artist's picture (`.ambientdark-artist-picture`, from
+`Items/{id}/Images/Primary`, the id read from Jellyfin's link to the artist) in front of the artist's name, again
+whenever Jellyfin writes the name line anew. An artist without a picture makes the request fail; the picture is
+then taken out and not asked for again while the page lives. Jellyfin writes a no-break space in the number column
+for a track without a number in its tags; the script writes the row's place in the list there instead (whenever
+Jellyfin writes the list anew), and leaves the numbers Jellyfin wrote alone. The column header ("#" and a clock) is
+the item list's `::before` and `::after`, with no words to translate. Jellyfin gives every card
+`contain: layout style paint`, which cuts off anything painted outside the card; the detail poster's card gets
+`contain: layout style`, so its shadow and an artist photo's glow show in full. The track table is CSS on
+Jellyfin's list view: the
+button group gets `display: contents` so the favourite button, the length and the menu can be ordered around each
+other, and the name's `::before` stretches over the whole row under the number and the buttons, so a click on the
+number plays from that track like a click on the name. Jellyfin writes no number on a playlist's rows, so the CSS
+counts them (`counter-increment` on each row) and draws the number, the play icon and the moving bars in the
+name's `::after`; Jellyfin's drag handle, where the user may change the playlist, sits over the number's column.
+Jellyfin writes a playlist track's name as a secondary line (after an empty parent title it leaves out), so the
+CSS styles the first line as the name whatever its class.
+
+The script marks the playing track's rows in the lists of detail pages with `ambientdark-playing`, and
+`ambientdark-playing-paused` while it is paused. The playing item is the one in the now-playing bar: Jellyfin writes
+the bar's favourite button anew for each item, with the item's id in `data-id`, and its play/pause buttons show the
+`play_arrow` icon while paused. With the bar hidden (`hide` or `nowPlayingBar-hidden`) nothing is marked. That
+needs no hook into Jellyfin's playback events: the button and the icon change in the page, which wakes the script
+like any other change. A row's classes are written only when its state changes.
 
 The rows under the hero (cast, "More like this", "More from season") share the column. With a mouse on the
 desktop Jellyfin's scroller moves a row by a transform and clips it only in the TV layout, so the CSS clips each
@@ -278,6 +320,35 @@ The player's extras are Jellyfin's own parts, restyled in `12-player.css`:
   (`display: contents`), so the picture sits beside them and the buttons go below.
 - **The seek preview** (`.sliderBubble` in the seek bar) is CSS only. Jellyfin fills it with a trickplay or
   chapter picture, the chapter's name and the time, or with only the time.
+
+The now-playing bar (`.nowPlayingBar`, which Jellyfin puts into the page's footer at the first track played and
+keeps from then on) is laid out by `12-now-playing.css`, in a grid of three columns on `.nowPlayingBarTop`. Its
+parts don't sit where the design has them, so the script moves them once and marks the bar with
+`ambientdark-now-playing`:
+- shuffle (`.btnShuffleQueue`) and repeat (`.toggleRepeatButton`) from the right into the transport
+  (`.nowPlayingBarCenter`), first and last;
+- the seek slider (`.nowPlayingBarPositionContainer`, at the bar's top edge in Jellyfin) into a new row
+  `.ambientdark-now-playing-seek` after the transport, between two `.ambientdark-now-playing-time`;
+- the favourite button (`.nowPlayingBarUserDataButtons`) next to the track's name;
+- the mute button and the volume slider into one pill, `.ambientdark-now-playing-volume`.
+
+Jellyfin keeps its own references to these parts and looks the rest up by class in the bar, so they keep working
+where they are. Jellyfin writes the time as "1:47 / 4:18" into `.nowPlayingBarCurrentTime`; the script splits it
+into the two times whenever it changes, and the CSS hides Jellyfin's. A bar without its seek slider, the
+transport or the track info is left in Jellyfin's order.
+
+Moving an emby-slider costs its fill: its detach code drops its references to the fill and its attach code runs
+only once, so Jellyfin stops drawing the played part of the seek slider and the volume. The script draws both
+(`.mdl-slider-background-lower`'s width) from the slider's value: whenever the bar changes, which Jellyfin's time
+does each time it sets the position, and on the slider's input events while it is dragged. The buffered part
+(`.mdl-slider-background-upper`) stays empty.
+
+Jellyfin's theme paints the footer (`.appfooter`) that holds the bar in its paper colour, across the window; the CSS
+makes it clear and lets clicks through it, so only the floating bar shows and catches them.
+
+Jellyfin's queue page makes every `.paper-icon-button-light` transparent with `!important` once it has been opened,
+so the bar's button fills are `!important` too. The buttons keep Jellyfin's `display`: Jellyfin hides some per
+layout and width (the transport below 56em, shuffle and repeat below 66em, the volume slider below 60em).
 
 ### The avatar gallery
 

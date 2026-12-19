@@ -240,7 +240,7 @@ tiles don't lift. Colour and glow changes stay. Anything new that moves needs th
 - **Detail page.**
   - Separate 48px round buttons, 12px apart. Play or Resume is the filled accent one.
   - The ⋮ menu holds what was hidden (Download, Instant Mix, Shuffle).
-- **Movie, show, season and episode pages** (`12-detail-layout.css`, desktop and mobile layouts, every width).
+- **Movie, show, season, episode, album, playlist and artist pages** (`12-detail-layout.css`, desktop and mobile layouts, every width).
   - A centred column up to 1440px wide: poster (280px, growing to 400px on wide screens), info, and a panel (340px) on the right from 1200px. The cast and "More like this" rows share the column and end at its edges, also while scrolled.
   - From 600px (tablets) up to 1200px the poster (160–280px) and the info sit side by side, with the panel
     under both at full width. Below 600px (phones) one centred column: title, chips and buttons centred, Play
@@ -267,6 +267,33 @@ tiles don't lift. Colour and glow changes stay. Anything new that moves needs th
   - An episode's page has the same crumb. Its 16:9 still takes the poster's column (on phones up to 400px
     wide, 84% of the screen). The title line ("Season 1 - 1. Pilot") is smaller, up to 36px, with the season
     as a quiet link. Guest stars without a photo get the same glow panel as the cast.
+  - An album's page has a square cover in the poster's place (the panel beside it is never taller than the
+    cover). Under the title the artists are a 17px link in the accent (600), the first with the artist's
+    picture as a 28px circle. Its tracks follow under a "Tracks" title as a table: 52px rows (56px on phones)
+    with a `--t-radius-sm` radius, a 32px number column in 14px muted figures, the name in 15px (500) with
+    the track's artists under it in 13px muted text where they differ from the album's, then the favourite
+    button, the length in 13px muted figures and the menu, 36px icon buttons. On hover a row gets a white .04
+    background, its number turns into a play icon and its buttons show; a favourite heart is always shown,
+    in the accent; on touch screens the buttons always show. The playing track has an accent .08
+    background, a 4px accent bar with a glow at its start, its name in the accent (600) and three accent
+    bars moving in place of its number (still while paused, and without motion when motion is reduced).
+    Disc titles of a multi-disc album are 12px muted capitals. Over the rows a 40px column header: "#" over
+    the numbers and a 14px clock icon over the lengths, in 11px muted capitals (600, .08em) over a white .07
+    hairline, the same on a playlist's page. A track without a number in its tags gets its place in the list
+    as its number.
+  - A playlist's page has the same square cover and track table, without a title over the tracks: 60px rows,
+    the number counted along the list (Jellyfin writes none), then the track's cover (40px, radius 8px)
+    before its name. In a playlist the user may change, the number turns into Jellyfin's drag handle on
+    hover (on touch screens it always shows) in place of the play icon.
+  - An artist's page has the photo as a circle in the poster's place, 260px from 1000px (the poster's size
+    below that), always square whatever shape the photo has, with a 1px accent .3 ring, an accent .45 glow
+    and a soft shadow. The albums follow as a grid that fills the column, each cover at least 204px wide
+    (150px below 1000px), the name in 15px (600) and the year in 13px muted text under it. Jellyfin's other
+    rows (music videos, "Appears on") keep their cards. In "More like this" the similar artists are circles
+    with a 1px accent .3 ring; one without a photo gets the glow panel of the cast. On hover the favourite
+    and menu buttons sit centred under the play button, inside the circle, and the placeholder icon hides.
+  - A poster's shadow (and an artist photo's glow) is never cut off at the card's edges: Jellyfin contains
+    each card's paint, which the detail poster's card is spared.
 - **Tabs.** All tabs sit in one rounded track (`surface-2`, 999px, 4px padding). The active tab is accent with
   `accent-ink` text.
 - **Menus and pickers.** Glass (see above). Items have a 10px radius, a 2px 8px margin and white .78 text.
@@ -318,6 +345,27 @@ tiles don't lift. Colour and glow changes stay. Anything new that moves needs th
     trickplay picture at its own size (a chapter picture 180px tall, 120px on phones), then the time in
     Inter 700 15px and the chapter's name in 12px muted text, on a glass strip (border white .14, radius 12).
     Without pictures or chapters it is a 32px pill with the time.
+- **Now-playing bar** (`12-now-playing.css`, desktop and mobile layouts).
+  - Floating glass 16px from the window's edges (8px on phones), 108px tall (68px below 56em), radius 16: panel
+    at .93 with blur, the accent edge at .18, a soft accent glow, and the accent line along the top, fading out
+    at both ends, with its glow.
+  - Three columns: the 64px cover (radius 10), the track's name in 15px 600 over the artist in 13px muted text,
+    and the favourite button; in the middle the transport over the seek row; at the end lyrics, the volume pill
+    and Jellyfin's menu. The transport's buttons are 14px apart, 10px above the seek row.
+  - Transport: shuffle and repeat as quiet 40px buttons at the ends, previous, stop (where Jellyfin shows it) and
+    next as 44px circles (white .04, border white .1), play and pause as a 48px white circle. Shuffle, repeat
+    and lyrics turn accent while on, shuffle and repeat with a glowing 4px dot under the icon; the favourite
+    is accent with a glow while set.
+  - Seek row: the time played and the length in 13px muted tabular figures beside a 4px track (up to 560px) (white .12,
+    buffered white .22) whose played part runs from accent at .55 to the accent with its glow; a 14px accent
+    handle with a 3px accent ring at .2. Hovering it shows the time as in the player's seek preview: a 32px glass
+    pill 12px above the slider, over the transport, with a thin white line down to the hovered point.
+  - The volume pill: the mute button and an 88px white slider in a 44px pill.
+  - Below 56em (Jellyfin drops the transport there): the 46px cover, the name, a 44px white play button (and
+    next, in the mobile layout) in a 68px row; under it an 18px row as wide as the content: the time played
+    and the length in 11px muted figures (32px each), and between them the progress, a 3px rounded line
+    (white .12, the played part in the accent with its glow). The bar is 86px tall and keeps the accent line
+    along its top.
 - **Avatars.** Always round.
 
 ## Library tiles
