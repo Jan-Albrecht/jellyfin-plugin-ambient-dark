@@ -3,9 +3,10 @@
  * Each placeholder in the template becomes the selector of a kind of detail page: the kind the client script writes
  * into PAGE_KIND_ATTRIBUTE (one of DETAIL_PAGE_KINDS), in its PANEL_LAYOUTS, so the CSS lays out exactly the pages the
  * script builds its panel on:
- *   DETAIL_PAGE  movie, series, season and episode pages
- *   POSTER_PAGE  the pages with a portrait poster: all but the episode's, which shows a 16:9 still
- *   MOVIE_PAGE, SERIES_PAGE, SEASON_PAGE, EPISODE_PAGE  one kind each
+ *   DETAIL_PAGE  movie, series, season, episode, album, playlist and artist pages
+ *   POSTER_PAGE  the pages with a poster or cover: all but the episode's, which shows a 16:9 still
+ *   TRACK_PAGE   the pages whose items are a track table: album and playlist pages
+ *   MOVIE_PAGE, SERIES_PAGE, SEASON_PAGE, EPISODE_PAGE, ALBUM_PAGE, PLAYLIST_PAGE, ARTIST_PAGE  one kind each
  * Every page selector is equally specific, so between two rules for the same element the later one wins.
  * Change the template, never the generated section, then run:
  *   node tools/detail-pages/build-css.mjs
@@ -22,11 +23,14 @@ export const SECTION = '12-detail-layout.css';
 
 /** The kind of page whose picture is a 16:9 still, not a portrait poster. */
 const STILL_KIND = 'episode';
+/** The kinds of page whose items Jellyfin lists as tracks, which the section lays out as a table. */
+export const TRACK_KINDS = ['album', 'playlist'];
 
 /** Each placeholder and the kinds of page it stands for. */
 export const PLACEHOLDERS = new Map([
     ['DETAIL_PAGE', Object.keys(DETAIL_PAGE_KINDS)],
     ['POSTER_PAGE', Object.keys(DETAIL_PAGE_KINDS).filter((kind) => kind !== STILL_KIND)],
+    ['TRACK_PAGE', TRACK_KINDS],
     ...Object.keys(DETAIL_PAGE_KINDS).map((kind) => [`${kind.toUpperCase()}_PAGE`, [kind]]),
 ]);
 const PLACEHOLDER = new RegExp(`\\b(${[...PLACEHOLDERS.keys()].join('|')})\\b`, 'g');

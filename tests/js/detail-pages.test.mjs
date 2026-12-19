@@ -55,11 +55,12 @@ test('the template takes every page selector from a placeholder, never writes on
     assert.ok(buildSection().includes(pageSelector(['season'])));
 });
 
-test('there is a placeholder for all detail pages, one for those with a poster and one for each kind', () => {
+test('there is a placeholder for all detail pages, one for those with a poster, one for track lists and one for each kind', () => {
     const kinds = Object.keys(DETAIL_PAGE_KINDS);
 
     assert.deepEqual(PLACEHOLDERS.get('DETAIL_PAGE'), kinds);
-    assert.deepEqual(PLACEHOLDERS.get('POSTER_PAGE'), ['movie', 'series', 'season']);
+    assert.deepEqual(PLACEHOLDERS.get('POSTER_PAGE'), ['movie', 'series', 'season', 'album', 'playlist', 'artist']);
+    assert.deepEqual(PLACEHOLDERS.get('TRACK_PAGE'), ['album', 'playlist']);
     for (const kind of kinds) {
         assert.deepEqual(PLACEHOLDERS.get(`${kind.toUpperCase()}_PAGE`), [kind]);
     }
@@ -101,15 +102,16 @@ for (const kind of Object.keys(DETAIL_PAGE_KINDS)) {
     });
 }
 
-test('the selector of all detail pages matches every kind; the poster pages\' all but the episode', async () => {
+test('the selector of all detail pages matches every kind, not a song, a person or a music genre; the poster pages\' all but the episode; the track pages\' album and playlist', async () => {
     const pages = await Promise.all(PAGE_KINDS.map((kind) => pageIn(kind, 'layout-desktop')));
     const matching = (placeholder) => {
         const selector = pageSelector(PLACEHOLDERS.get(placeholder));
         return PAGE_KINDS.filter((kind, index) => pages[index].matches(selector));
     };
 
-    assert.deepEqual(matching('DETAIL_PAGE'), ['movie', 'episode', 'series', 'season']);
-    assert.deepEqual(matching('POSTER_PAGE'), ['movie', 'series', 'season']);
+    assert.deepEqual(matching('DETAIL_PAGE'), ['movie', 'episode', 'series', 'season', 'album', 'playlist', 'video-playlist', 'artist']);
+    assert.deepEqual(matching('POSTER_PAGE'), ['movie', 'series', 'season', 'album', 'playlist', 'video-playlist', 'artist']);
+    assert.deepEqual(matching('TRACK_PAGE'), ['album', 'playlist', 'video-playlist']);
 });
 
 test('run writes the section into the given folder and reports its size', () => {

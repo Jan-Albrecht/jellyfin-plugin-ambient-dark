@@ -35,6 +35,18 @@ web interface.
   has a link back to its show above the title and lists its episodes as a grid of cards: thumbnail with a
   play button, name, runtime and rating. An episode's page shows its still in the poster's place, with
   Playback, Credits and Info in the panel and "More from" the season, the cast and the guest stars below.
+- **Album pages.** The same layout with the square cover: the title over the artist's name in the accent, with
+  the artist's picture, then the chips, buttons and overview, and Credits and Info in the panel. The tracks
+  follow as a table under a slim "#" and clock header: number, name, favourite, length and menu. Tracks
+  without a number in their tags are counted along the list. On hover the number turns into a play icon
+  and the buttons show; a click anywhere on the row plays from that track. The track playing now is in the
+  accent, with moving bars in place of its number.
+- **Playlist pages.** The same layout and track table, with each track's cover before its name. In a
+  playlist you may change, the number turns into Jellyfin's drag handle on hover, so tracks can still be
+  dragged into a new order.
+- **Artist pages.** The same layout with the artist's photo as a circle with a soft glow in the accent. The
+  artist's albums follow as a grid of square covers that fills the page, and the similar artists under "More
+  like this" are round too, with their buttons inside the circle.
 - **Video player.** Round buttons as on the detail pages, with Jellyfin's own icons: the volume on the left, skip
   back and forward around a big white play button in the middle, the rest on the right, with a "Next track" pill
   where there is room. Narrow windows get two rows. While paused the picture dims and the title (a show's name
@@ -43,6 +55,10 @@ web interface.
   Playback Info opened while paused shows its details at once. Skip Intro is a white pill above the controls,
   the up next card at the end of an episode shows the next episode's picture, and the preview over the seek bar
   is a card with the picture, time and chapter. The TV layout keeps Jellyfin's player.
+- **Now-playing bar.** The bar at the bottom while music plays floats as glass with the accent line along its
+  top: the cover, track and favourite on the left, shuffle, previous, a white play button, next and repeat over
+  the seek bar in the middle, lyrics and the volume on the right. On phones it shrinks to the cover, the track
+  and the play button, with the progress in a row under them between the time played and the length.
 - **Avatar gallery.** Admins upload pictures; users pick one as their profile picture. It becomes a normal
   Jellyfin profile picture, so every Jellyfin app shows it. By default users can only pick gallery
   pictures; their own uploads can be allowed.

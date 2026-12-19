@@ -1,0 +1,447 @@
+/* =====================================================================
+   NOW-PLAYING BAR (desktop and mobile layouts; the TV layout keeps
+   Jellyfin's bar)
+   - Floating glass 16px from the window's edges, with the accent line
+     along its top edge, in three columns: the cover, the track's name
+     and the favourite button; the transport (shuffle, previous, a white
+     play button, next, repeat) over the seek slider between the time
+     played and the track's length; then lyrics, the volume pill and
+     Jellyfin's menu. The accent on the seek slider and on shuffle,
+     repeat and the favourite while they are on.
+   - Phones and narrow windows (below 56em, where Jellyfin drops the
+     transport): a smaller bar with the cover, the name and the white
+     play button, and the progress in a row of its own under them,
+     between the time played and the track's length.
+   The client script moves Jellyfin's parts into these places and splits
+   its time ("1:47 / 4:18") in two; without it the bar keeps Jellyfin's
+   order in the same glass.
+   Delete this section to undo.
+   ===================================================================== */
+:is(.layout-desktop, .layout-mobile) {
+  --t-now-playing-height: 108px;
+  --t-now-playing-margin: 16px;
+  --t-now-playing-pad: 20px;
+  --t-now-playing-cover: 64px;
+  --t-now-playing-btn: 44px;
+  --t-now-playing-btn-small: 40px;
+  --t-now-playing-btn-play: 48px;
+  --t-now-playing-icon: 20px;
+  --t-now-playing-gap: 10px;
+  /* between the transport's buttons, and between the transport and the seek row */
+  --t-now-playing-transport-gap: 14px;
+  --t-now-playing-row-gap: 10px;
+  /* the seek slider's width between the two times, narrower where the window is */
+  --t-now-playing-seek: clamp(200px, 50vw - 260px, 560px);
+  --t-now-playing-time: 40px;
+  /* the time shown while hovering the seek slider sits this far above it */
+  --t-now-playing-bubble-gap: 12px;
+  /* the seek slider's row, so that time's line reaches the middle of the track */
+  --t-now-playing-seek-row: 16px;
+  --t-now-playing-volume: 88px;
+  --t-now-playing-thumb: 14px;
+  --t-now-playing-track: 4px;
+  --t-now-playing-line: rgba(255,255,255,.10);
+  --t-now-playing-fill: rgba(255,255,255,.04);
+  /* the small bar's progress: its row under the cover and the name, the line in it, how far up from the edge */
+  --t-now-playing-progress-row: 18px;
+  --t-now-playing-progress: 3px;
+  /* the small bar's times beside its progress: room for "59:59" in 11px figures */
+  --t-now-playing-time-small: 32px;
+  --t-now-playing-progress-lift: 2px;
+}
+
+/* ---------- the glass ---------- */
+/* Jellyfin's footer, which holds the bar, is a full-width strip in its theme's paper colour: clear, and the page
+   stays clickable around the floating bar */
+:is(.layout-desktop, .layout-mobile) .appfooter {
+  background: transparent !important;
+  pointer-events: none;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar {
+  pointer-events: auto;
+  position: relative;
+  box-sizing: border-box;
+  height: var(--t-now-playing-height);
+  margin: 0 var(--t-now-playing-margin) var(--t-now-playing-margin);
+  border: 1px solid rgba(var(--t-accent-rgb),.18) !important;
+  border-radius: var(--t-radius);
+  background: rgba(var(--t-panel-rgb),.93) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.4), 0 0 24px -10px rgba(var(--t-accent-rgb),.35);
+  color: var(--t-text);
+  font-family: var(--t-font);
+}
+/* hidden: Jellyfin slides the bar down by its own height; the margin below it has to go too */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar.nowPlayingBar-hidden {
+  transform: translate3d(0, calc(100% + var(--t-now-playing-margin) + env(safe-area-inset-bottom)), 0);
+}
+/* the glowing accent line along the top edge, fading out at both ends */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 20px;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(var(--t-accent-rgb),0), var(--t-accent) 25%, var(--t-accent-bright) 50%, var(--t-accent) 75%, rgba(var(--t-accent-rgb),0));
+  box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.5);
+  pointer-events: none;
+}
+
+/* ---------- three columns: the track, the transport over the seek row, the rest ---------- */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarTop {
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 28px;
+  row-gap: var(--t-now-playing-row-gap);
+  padding: 0 var(--t-now-playing-pad);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarInfoContainer {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: auto;
+  min-width: 0;
+  gap: 14px;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarCenter {
+  grid-column: 2;
+  grid-row: 1;
+  position: static;
+  gap: var(--t-now-playing-transport-gap);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarRight {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  gap: var(--t-now-playing-gap);
+  margin: 0 !important;
+}
+
+/* ---------- the track: cover, name, artist, favourite ---------- */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingImage {
+  width: var(--t-now-playing-cover);
+  height: var(--t-now-playing-cover);
+  border-radius: 10px;
+  background-size: cover;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 10px 24px -10px rgba(0,0,0,.8);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarText {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0 !important;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--t-text);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarText > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarSecondaryText {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--t-muted);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarText a { color: inherit; }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarText a:hover { color: var(--t-accent); }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarInfoContainer .nowPlayingBarUserDataButtons { flex: none; }
+
+/* ---------- the buttons: circles; shuffle and repeat quieter; play white ----------
+   Jellyfin's queue page makes every icon button transparent (!important) once it has been opened, so the fills here
+   are !important too; the display stays Jellyfin's, which hides some buttons per layout and width. */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .mediaButton {
+  box-sizing: border-box;
+  width: var(--t-now-playing-btn);
+  height: var(--t-now-playing-btn);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--t-now-playing-line);
+  border-radius: 50%;
+  background-color: var(--t-now-playing-fill) !important;
+  color: var(--t-text);
+  font-size: var(--t-now-playing-icon);
+  transition: transform .15s ease, background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .mediaButton > .material-icons { font-size: var(--t-now-playing-icon); }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .mediaButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(var(--t-accent-rgb),.45);
+  background-color: rgba(var(--t-accent-rgb),.10) !important;
+  color: var(--t-text);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar :is(.btnShuffleQueue, .toggleRepeatButton, .nowPlayingBarUserDataButtons .mediaButton) {
+  position: relative;
+  width: var(--t-now-playing-btn-small);
+  height: var(--t-now-playing-btn-small);
+  border-color: transparent;
+  background-color: transparent !important;
+  color: rgba(255,255,255,.78);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar :is(.btnShuffleQueue, .toggleRepeatButton, .nowPlayingBarUserDataButtons .mediaButton):hover:not(:disabled) {
+  transform: none;
+  border-color: transparent;
+  background-color: var(--t-hover) !important;
+}
+/* on: the accent, shuffle and repeat with a dot under the icon */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar :is(.btnShuffleQueue, .toggleRepeatButton, .openLyricsButton).buttonActive,
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarUserDataButtons :is([data-isfavorite="true"], .ratingbutton-withrating) {
+  color: var(--t-accent) !important;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar :is(.btnShuffleQueue, .toggleRepeatButton).buttonActive::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  inset-inline-start: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--t-accent);
+  box-shadow: 0 0 6px rgba(var(--t-accent-rgb),.8);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarUserDataButtons :is([data-isfavorite="true"], .ratingbutton-withrating) > .material-icons {
+  filter: drop-shadow(0 0 5px rgba(var(--t-accent-rgb),.55));
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .playPauseButton {
+  width: var(--t-now-playing-btn-play);
+  height: var(--t-now-playing-btn-play);
+  border: 0;
+  background-color: var(--t-text) !important;
+  color: var(--t-bg);
+  box-shadow: 0 8px 20px -8px rgba(0,0,0,.7);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .playPauseButton > .material-icons { font-size: 24px; }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .playPauseButton:hover:not(:disabled) {
+  border: 0;
+  background-color: #fff !important;
+  color: var(--t-bg);
+}
+/* the right column in the design's order: lyrics, AirPlay, volume, menu */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarRight .openLyricsButton { order: -2; }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarRight .btnAirPlay { order: -1; }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarRight .btnToggleContextMenu { order: 1; }
+
+/* ---------- the seek row: time played, slider, length ---------- */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-muted);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-time {
+  width: var(--t-now-playing-time);
+  flex: none;
+  text-align: start;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-time:first-child { text-align: end; }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek .nowPlayingBarPositionContainer {
+  position: relative !important;
+  inset: auto;
+  width: var(--t-now-playing-seek);
+  flex: none;
+}
+/* over the transport (Jellyfin stacks that above its slider), so the time shown while hovering the slider covers the
+   buttons instead of hiding behind them */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek {
+  position: relative;
+  z-index: 3;
+}
+/* that time as in the player's seek preview: a glass pill 12px above the slider, a thin line down to the hovered point */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionContainer .sliderBubble {
+  transform: translate(-50%, calc(-100% - var(--t-now-playing-bubble-gap)));
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionContainer .sliderBubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1.5px;
+  height: calc(var(--t-now-playing-bubble-gap) + var(--t-now-playing-seek-row) / 2);
+  transform: translateX(-50%);
+  background: rgba(255,255,255,.6);
+  pointer-events: none;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionContainer .sliderBubbleText {
+  box-sizing: border-box;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px !important;
+  border: 1px solid var(--t-border-hi);
+  border-radius: 999px;
+  background: rgba(var(--t-panel-rgb),.93);
+  box-shadow: 0 12px 28px -10px rgba(0,0,0,.75);
+  font-size: 14px !important;
+  line-height: 1;
+}
+/* Jellyfin's time: split into the two above by the client script */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar.ambientdark-now-playing .nowPlayingBarCurrentTime { display: none !important; }
+
+/* the seek slider: a 4px track, the played part in the accent with its glow, the buffered part lighter */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionContainer .mdl-slider-container { height: var(--t-now-playing-seek-row); }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionContainer .mdl-slider-background-flex-container {
+  padding: 0 calc(var(--t-now-playing-thumb) / 2);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionContainer .mdl-slider-background-flex {
+  height: var(--t-now-playing-track);
+  margin-top: calc(var(--t-now-playing-track) / -2);
+  border-radius: 999px;
+  background: rgba(255,255,255,.12);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionContainer .mdl-slider-background-upper { background: rgba(255,255,255,.22) !important; }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionContainer .mdl-slider-background-lower {
+  background: linear-gradient(90deg, rgba(var(--t-accent-rgb),.55), var(--t-accent)) !important;
+  box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.55);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionContainer .sliderBubbleTrack { margin: 0 calc(var(--t-now-playing-thumb) / 2); }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionSlider::-webkit-slider-thumb {
+  width: var(--t-now-playing-thumb) !important;
+  height: var(--t-now-playing-thumb) !important;
+  background: var(--t-accent) !important;
+  box-shadow: 0 0 0 3px rgba(var(--t-accent-rgb),.2), 0 0 10px rgba(var(--t-accent-rgb),.6) !important;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarPositionSlider::-moz-range-thumb {
+  width: var(--t-now-playing-thumb) !important;
+  height: var(--t-now-playing-thumb) !important;
+  background: var(--t-accent) !important;
+  box-shadow: 0 0 0 3px rgba(var(--t-accent-rgb),.2), 0 0 10px rgba(var(--t-accent-rgb),.6) !important;
+}
+
+/* ---------- the volume pill: the mute button and a white slider ---------- */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-volume {
+  box-sizing: border-box;
+  height: var(--t-now-playing-btn);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 0 4px;
+  border: 1px solid var(--t-now-playing-line);
+  border-radius: 999px;
+  background: var(--t-now-playing-fill);
+}
+/* nothing in it: Jellyfin hides both where the player has no volume */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-volume:not(:has(> :not(.hide))) { display: none; }
+/* the mute button alone (Jellyfin hides the slider below 60em): just the circle */
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-volume:not(:has(> .nowPlayingBarVolumeSliderContainer:not(.hide))) { padding: 0 3px; }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-volume .muteButton {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background-color: transparent !important;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-volume .muteButton:hover:not(:disabled) {
+  transform: none;
+  background-color: var(--t-hover) !important;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarVolumeSliderContainer {
+  width: var(--t-now-playing-volume) !important;
+  margin: 0 !important;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarVolumeSliderContainer .mdl-slider-background-flex {
+  height: var(--t-now-playing-track);
+  margin-top: calc(var(--t-now-playing-track) / -2);
+  border-radius: 999px;
+  background: rgba(255,255,255,.14);
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarVolumeSliderContainer .mdl-slider-background-lower { background: var(--t-text) !important; }
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarVolumeSlider::-webkit-slider-thumb {
+  width: 12px !important;
+  height: 12px !important;
+  background: var(--t-text) !important;
+  box-shadow: none !important;
+}
+:is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarVolumeSlider::-moz-range-thumb {
+  width: 12px !important;
+  height: 12px !important;
+  background: var(--t-text) !important;
+  box-shadow: none !important;
+}
+
+/* ---------- phones and narrow windows: cover, name, play; the progress in a row under them ---------- */
+@media (max-width: 56em) {
+  :is(.layout-desktop, .layout-mobile) {
+    /* the 68px row of cover, name and play, and the progress row under it */
+    --t-now-playing-height: calc(68px + var(--t-now-playing-progress-row));
+    --t-now-playing-margin: 8px;
+    --t-now-playing-pad: 10px;
+    --t-now-playing-cover: 46px;
+  }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarTop {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    padding-inline-end: 8px;
+    padding-bottom: var(--t-now-playing-progress-row);
+  }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarInfoContainer { grid-row: 1; gap: 12px; }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarRight { grid-column: 2; grid-row: 1; }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarText { font-size: 14px; gap: 2px; }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarSecondaryText { font-size: 12px; }
+  /* only play (and next, in the mobile layout) on the right; Jellyfin's desktop layout keeps its play button in the
+     transport, which it drops here */
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar :is(.nowPlayingBarUserDataButtons, .ambientdark-now-playing-volume, .openLyricsButton, .btnAirPlay) { display: none !important; }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .nowPlayingBarRight .playPauseButton { display: inline-flex; }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .playPauseButton { --t-now-playing-btn-play: 44px; }
+  /* the progress in its row under the cover and the name, as wide as the content: the time played, a 3px rounded
+     line to drag along and the track's length (out of the grid: placed in a grid cell, it would be positioned in
+     that cell) */
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek {
+    grid-area: auto;
+    position: absolute;
+    bottom: var(--t-now-playing-progress-lift);
+    inset-inline: var(--t-now-playing-pad);
+    height: var(--t-now-playing-progress-row);
+    gap: 10px;
+    font-size: 11px;
+  }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-time { width: var(--t-now-playing-time-small); }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek .nowPlayingBarPositionContainer {
+    position: relative !important;
+    inset: auto;
+    flex: 1 1 auto;
+    width: auto;
+    height: 100%;
+  }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek .mdl-slider-container { height: 100%; }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek .mdl-slider-background-flex-container {
+    top: 50%;
+    bottom: auto;
+    padding: 0;
+  }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek .mdl-slider-background-flex {
+    top: 0;
+    height: var(--t-now-playing-progress);
+    margin-top: calc(var(--t-now-playing-progress) / -2);
+    border-radius: 999px;
+    background: rgba(255,255,255,.12);
+  }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek .mdl-slider-background-lower { box-shadow: 0 0 8px rgba(var(--t-accent-rgb),.7); }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek .nowPlayingBarPositionSlider::-webkit-slider-thumb { opacity: 0; }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .ambientdark-now-playing-seek .nowPlayingBarPositionSlider::-moz-range-thumb { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .mediaButton { transition: none; }
+  :is(.layout-desktop, .layout-mobile) .nowPlayingBar .mediaButton:hover:not(:disabled) { transform: none; }
+}

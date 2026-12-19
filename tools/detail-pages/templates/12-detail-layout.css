@@ -1,8 +1,11 @@
 /* =====================================================================
    DETAIL PAGES: poster, info and a details panel
-   On a movie's, a series', a season's or an episode's page, in Jellyfin's
-   desktop and mobile layouts, at every width. From 1200px: the poster (an
-   episode's 16:9 still in its place) on the left;
+   On a movie's, a series', a season's, an episode's, an album's, a
+   playlist's or an artist's page, in Jellyfin's desktop and mobile
+   layouts, at every width.
+   From 1200px: the poster (an episode's 16:9 still, an album's and a
+   playlist's square cover, an artist's round photo in its place) on the
+   left;
    title, chips, buttons and overview in the middle; on the right a panel
    with tabs: Next up (a series' next episode), Playback (version, audio,
    subtitles), Credits (creators, directors, writers, studios) and Info
@@ -11,7 +14,10 @@
    info, across both columns. On phones everything stacks in one centred
    column. A series' seasons and a season's episodes follow across the
    page, the episodes as a grid of cards; a season's and an episode's title
-   sits under a link back to the series. The client script marks each page
+   sits under a link back to the series. An album's title sits over its
+   artist, with the artist's picture; its tracks, and a playlist's, follow
+   as a table that marks the playing track. An artist's photo is round, its
+   albums follow as a grid. The client script marks each page
    with its kind and builds the panel from Jellyfin's own parts; without the
    script Jellyfin's pages stay as they are. The cast and "More like this"
    rows share the column. The title logo sits
@@ -56,7 +62,31 @@
   --t-detail-row-ring-room: 4px;
   /* how far above and below a row its cards may lift and cast their shadow */
   --t-detail-row-lift-room: 100px;
+  /* an album's track table: a row's height, the number's column, the gap between columns, the buttons */
+  --t-detail-track-row: 52px;
+  --t-detail-playlist-row: 60px;
+  --t-detail-track-edge: 8px;
+  --t-detail-track-number: 32px;
+  --t-detail-track-gap: 12px;
+  --t-detail-track-button: 36px;
+  --t-detail-track-icon: 20px;
+  --t-detail-track-bar: 4px;
+  /* the play icon and the moving bars in the number's column */
+  --t-detail-track-glyph: 18px;
+  --t-detail-track-bars: 14px;
+  /* a playlist track's cover */
+  --t-detail-track-cover: 40px;
+  --t-detail-track-cover-radius: 8px;
+  --t-detail-artist-picture: 28px;
+  /* the track table's column header and the clock over the lengths */
+  --t-detail-track-header: 40px;
+  --t-detail-track-header-gap: 4px;
+  --t-detail-track-clock: 14px;
+  /* an artist's page: the narrowest an album card gets before the grid drops a column */
+  --t-detail-album-card: 150px;
 }
+/* an album's and a playlist's cover and an artist's photo are square */
+TRACK_PAGE, ARTIST_PAGE { --t-detail-poster-ratio: 1; }
 .layout-mobile .itemDetailPage {
   --t-detail-backdrop-top: 3rem;
 }
@@ -74,7 +104,11 @@
     --t-detail-block-gap: 26px;
     --t-detail-backdrop: clamp(180px, 28vh, 320px);
     --t-detail-logo-width: 25vw;
+    --t-detail-album-card: 204px;
   }
+  /* an artist's photo keeps one size from here: a round photo larger than
+     this crowds the name and the buttons */
+  ARTIST_PAGE { --t-detail-poster: 260px; }
 }
 @media (min-width: 75em) {
   :is(.layout-desktop, .layout-mobile) .itemDetailPage {
@@ -146,7 +180,10 @@ DETAIL_PAGE:has(.detailLogo):not(:has(.detailLogo.hide)) .detailImageContainer {
    card's shape from the picture), wider than a poster on phones so it is
    not a sliver; from 600px it takes the poster's column */
 EPISODE_PAGE { --t-detail-picture: min(84vw, 400px); }
+/* Jellyfin contains each card's paint, which cuts off the poster's shadow
+   (and an artist's glow) at the card's edges */
 DETAIL_PAGE .detailImageContainer .card {
+  contain: layout style !important;
   position: relative !important;
   float: none !important;
   inset: auto !important;
@@ -165,6 +202,18 @@ DETAIL_PAGE .detailImageContainer .card:hover .cardScalable {
   border-radius: var(--t-radius) !important;
   box-shadow: 0 0 0 1px var(--t-border-hi), 0 30px 60px -20px rgba(0,0,0,.9) !important;
   transform: none !important;
+}
+/* an artist: the photo round, with a soft ring and glow in the accent.
+   Jellyfin picks the card's shape from the photo; here it is always square,
+   so the circle is never squeezed */
+ARTIST_PAGE .detailImageContainer .cardPadder { padding-bottom: 100% !important; }
+ARTIST_PAGE .detailImageContainer :is(.cardScalable, .cardPadder, .cardImageContainer, .blurhash-canvas),
+ARTIST_PAGE .detailImageContainer .card:hover .cardScalable {
+  border-radius: 50% !important;
+}
+ARTIST_PAGE .detailImageContainer .cardScalable,
+ARTIST_PAGE .detailImageContainer .card:hover .cardScalable {
+  box-shadow: 0 0 0 1px rgba(var(--t-accent-rgb),.3), 0 0 30px -8px rgba(var(--t-accent-rgb),.45), 0 18px 36px -14px rgba(0,0,0,.75) !important;
 }
 
 /* title, original title and the chips; centred on phones. A season's and
@@ -274,6 +323,33 @@ DETAIL_PAGE .nameContainer .parentName::before {
 DETAIL_PAGE .nameContainer .parentName:dir(rtl)::before { transform: rotate(-135deg); }
 DETAIL_PAGE .nameContainer .parentName:hover { color: var(--t-accent); }
 DETAIL_PAGE .nameContainer .parentName a { color: inherit !important; text-decoration: none; }
+
+/* an album: its artists under the title, in the accent, the first with its
+   picture (the client script adds it; an artist without one has none) */
+ALBUM_PAGE .nameContainer .musicParentName {
+  display: block;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  text-shadow: none;
+  color: var(--t-accent);
+}
+ALBUM_PAGE .nameContainer .musicParentName::before { content: none; }
+ALBUM_PAGE .nameContainer .musicParentName a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  vertical-align: middle;
+  transition: color .2s ease;
+}
+ALBUM_PAGE .nameContainer .musicParentName a:hover { color: var(--t-accent-bright) !important; }
+ALBUM_PAGE .ambientdark-artist-picture {
+  flex: none;
+  width: var(--t-detail-artist-picture);
+  height: var(--t-detail-artist-picture);
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--t-border-hi);
+}
 
 /* the buttons: Play as a pill with its name, the others round. On phones
    Play takes the whole row and the others line up centred under it. */
@@ -503,6 +579,345 @@ SEASON_PAGE #listChildrenCollapsible :is(.listItemMediaInfo .endsAt, .listItemMe
   display: none !important;
 }
 
+/* album and playlist pages: their tracks as a table. The number (Jellyfin
+   writes an album's; a playlist's is counted here, as Jellyfin writes none),
+   on a playlist page the track's cover, the name with the track's artists
+   under it where Jellyfin shows them (on an album page where they differ
+   from the album's), the favourite button, the length and the menu. A click
+   anywhere on a row but its buttons plays from that track, as a click on
+   its name does in Jellyfin; on hover the number turns into a play icon (in
+   a playlist the user may change, into Jellyfin's drag handle) and the
+   buttons show. The playing track (marked by the client script) is in the
+   accent, with a bar at its start and bars moving in place of its number
+   while it plays. */
+TRACK_PAGE #listChildrenCollapsible .listItem {
+  position: relative;
+  gap: var(--t-detail-track-gap);
+  box-sizing: border-box;
+  min-height: var(--t-detail-track-row);
+  padding: 0 var(--t-detail-track-edge) !important;
+  border: 0 !important;
+  border-radius: var(--t-radius-sm);
+  background: transparent;
+  transition: background-color .15s ease;
+}
+TRACK_PAGE #listChildrenCollapsible .listItem:is(:hover, :focus-within) { background: rgba(255,255,255,.04); }
+/* the row's name stretches over the whole row, under the number and the
+   buttons, so a click on the number or between the columns plays too */
+TRACK_PAGE #listChildrenCollapsible .listItemBody {
+  position: static;
+  contain: none;
+  gap: 2px;
+  padding: 0 !important;
+}
+TRACK_PAGE #listChildrenCollapsible .listItemBody::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+/* the name, then the artists. Jellyfin writes a playlist track's name as a
+   secondary line (after an empty first line it leaves out), so the first
+   line is the name whatever its class. */
+TRACK_PAGE #listChildrenCollapsible .listItemBodyText {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--t-muted);
+}
+TRACK_PAGE #listChildrenCollapsible .listItemBody > .listItemBodyText:first-child {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--t-text);
+}
+/* the favourite button, the length and the menu, in that order: Jellyfin's
+   button group steps aside so its buttons sit around the length */
+TRACK_PAGE #listChildrenCollapsible .listViewUserDataButtons { display: contents; }
+TRACK_PAGE #listChildrenCollapsible .listItemMediaInfo {
+  order: 2;
+  display: flex !important;
+  flex: none;
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-muted);
+}
+TRACK_PAGE #listChildrenCollapsible .listItemMediaInfo .mediaInfoItem {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  font-size: inherit !important;
+  color: inherit;
+}
+TRACK_PAGE #listChildrenCollapsible .listItemMediaInfo .starRatingContainer { display: none !important; }
+TRACK_PAGE #listChildrenCollapsible .listItemButton {
+  position: relative;
+  z-index: 1;
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--t-detail-track-button);
+  height: var(--t-detail-track-button);
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background-color: transparent !important;
+  color: var(--t-muted);
+  font-size: var(--t-detail-track-icon);
+  opacity: 0;
+  transition: opacity .15s ease, color .15s ease, background-color .15s ease;
+}
+TRACK_PAGE #listChildrenCollapsible .listItemButton[data-action="menu"] { order: 3; }
+TRACK_PAGE #listChildrenCollapsible .listItemButton .material-icons { font-size: inherit; }
+TRACK_PAGE #listChildrenCollapsible .listItemButton:hover {
+  color: var(--t-text);
+  background-color: var(--t-hover) !important;
+}
+TRACK_PAGE #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItemButton { opacity: 1; }
+/* a favourite shows its heart in the accent at all times */
+TRACK_PAGE #listChildrenCollapsible .listItemButton:is([data-isfavorite="true"], .ratingbutton-withrating) {
+  opacity: 1;
+  color: var(--t-accent);
+}
+TRACK_PAGE #listChildrenCollapsible .listItemButton .ratingbutton-icon-withrating { color: var(--t-accent) !important; }
+/* touch screens have no hover: the buttons always show */
+@media (hover: none) {
+  TRACK_PAGE #listChildrenCollapsible .listItemButton { opacity: 1; }
+}
+/* the playing track */
+TRACK_PAGE #listChildrenCollapsible .listItem.ambientdark-playing { background: rgba(var(--t-accent-rgb),.08); }
+TRACK_PAGE #listChildrenCollapsible .listItem.ambientdark-playing::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 10px;
+  bottom: 10px;
+  width: var(--t-detail-track-bar);
+  border-radius: var(--t-detail-track-bar);
+  background: var(--t-accent);
+  box-shadow: 0 0 10px rgba(var(--t-accent-rgb),.7);
+}
+TRACK_PAGE #listChildrenCollapsible .listItem.ambientdark-playing .listItemBody > .listItemBodyText:first-child {
+  font-weight: 600;
+  color: var(--t-accent);
+}
+
+/* the number's column: on an album page Jellyfin's number with the play
+   icon and the moving bars over it; on a playlist page all three drawn in
+   the same place, the number counted along the list */
+/* the column header: "#" over the numbers and a clock over the lengths, in
+   small muted capitals over a hairline; no words, so nothing to translate.
+   An album's tracks without a number in their tags get their place in the
+   list from the client script, as a playlist's are counted. */
+TRACK_PAGE #listChildrenCollapsible .itemsContainer { position: relative; }
+TRACK_PAGE #listChildrenCollapsible .itemsContainer:not(:empty)::before {
+  content: "#";
+  display: grid;
+  grid-template-columns: var(--t-detail-track-number);
+  justify-items: center;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--t-detail-track-header);
+  margin: 0 0 var(--t-detail-track-header-gap);
+  padding: 0 var(--t-detail-track-edge);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--t-muted);
+}
+/* the clock ends where the lengths end: before the menu button and its gap */
+TRACK_PAGE #listChildrenCollapsible .itemsContainer:not(:empty)::after {
+  content: "";
+  position: absolute;
+  top: calc((var(--t-detail-track-header) - var(--t-detail-track-clock)) / 2);
+  inset-inline-end: calc(var(--t-detail-track-edge) + var(--t-detail-track-button) + var(--t-detail-track-gap));
+  width: var(--t-detail-track-clock);
+  height: var(--t-detail-track-clock);
+  background: var(--t-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zm0 2a8 8 0 1 1 0 16a8 8 0 1 1 0-16zm-1 3v6l5 3l1-1.7l-4-2.4V7z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zm0 2a8 8 0 1 1 0 16a8 8 0 1 1 0-16zm-1 3v6l5 3l1-1.7l-4-2.4V7z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+ALBUM_PAGE #listChildrenCollapsible .listItem-indexnumberleft {
+  position: relative;
+  flex: none;
+  width: var(--t-detail-track-number);
+  min-width: 0;
+  margin: 0 !important;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--t-muted);
+  pointer-events: none;
+}
+ALBUM_PAGE #listChildrenCollapsible :is(.listItem:hover, .listItem:focus-within, .listItem.ambientdark-playing) .listItem-indexnumberleft { color: transparent; }
+PLAYLIST_PAGE #listChildrenCollapsible .itemsContainer { counter-reset: ambientdark-track; }
+PLAYLIST_PAGE #listChildrenCollapsible .listItem {
+  counter-increment: ambientdark-track;
+  min-height: var(--t-detail-playlist-row);
+  padding-inline-start: calc(var(--t-detail-track-edge) + var(--t-detail-track-number) + var(--t-detail-track-gap)) !important;
+}
+PLAYLIST_PAGE #listChildrenCollapsible .listItemBody::after {
+  content: counter(ambientdark-track);
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--t-detail-track-edge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--t-detail-track-number);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-muted);
+  pointer-events: none;
+}
+/* the play icon and the moving bars: a small box, centred in the column */
+ALBUM_PAGE #listChildrenCollapsible .listItem-indexnumberleft::after,
+PLAYLIST_PAGE #listChildrenCollapsible :is(.listItem:hover, .listItem:focus-within, .listItem.ambientdark-playing) .listItemBody::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: var(--t-detail-track-glyph);
+  height: var(--t-detail-track-glyph);
+  margin-block: auto;
+  background: var(--t-text);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+ALBUM_PAGE #listChildrenCollapsible .listItem-indexnumberleft::after {
+  inset-inline: 0;
+  margin-inline: auto;
+  opacity: 0;
+}
+PLAYLIST_PAGE #listChildrenCollapsible :is(.listItem:hover, .listItem:focus-within, .listItem.ambientdark-playing) .listItemBody::after {
+  inset-inline-start: calc(var(--t-detail-track-edge) + (var(--t-detail-track-number) - var(--t-detail-track-glyph)) / 2);
+}
+ALBUM_PAGE #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listItem-indexnumberleft::after { opacity: 1; }
+ALBUM_PAGE #listChildrenCollapsible .listItem.ambientdark-playing .listItem-indexnumberleft::after,
+PLAYLIST_PAGE #listChildrenCollapsible .listItem.ambientdark-playing .listItemBody::after {
+  height: var(--t-detail-track-bars);
+  background:
+    linear-gradient(var(--t-accent), var(--t-accent)) 0 100% / var(--t-detail-track-bar) 60% no-repeat,
+    linear-gradient(var(--t-accent), var(--t-accent)) 50% 100% / var(--t-detail-track-bar) 100% no-repeat,
+    linear-gradient(var(--t-accent), var(--t-accent)) 100% 100% / var(--t-detail-track-bar) 40% no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  opacity: 1;
+  animation: ambientdark-track-bars .9s ease-in-out infinite alternate;
+}
+TRACK_PAGE #listChildrenCollapsible .listItem.ambientdark-playing-paused :is(.listItem-indexnumberleft, .listItemBody)::after { animation-play-state: paused; }
+@keyframes ambientdark-track-bars {
+  to { background-size: var(--t-detail-track-bar) 30%, var(--t-detail-track-bar) 55%, var(--t-detail-track-bar) 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  TRACK_PAGE #listChildrenCollapsible .listItem.ambientdark-playing :is(.listItem-indexnumberleft, .listItemBody)::after { animation: none; }
+}
+/* a playlist the user may change: Jellyfin's drag handle takes the number's
+   place on hover (on touch screens at all times) */
+PLAYLIST_PAGE #listChildrenCollapsible .listViewDragHandle {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: var(--t-detail-track-edge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--t-detail-track-number) !important;
+  height: auto !important;
+  margin: 0 !important;
+  background: none !important;
+  font-size: var(--t-detail-track-icon);
+  color: var(--t-text);
+  cursor: grab;
+  opacity: 0;
+}
+PLAYLIST_PAGE #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listViewDragHandle { opacity: 1; }
+PLAYLIST_PAGE #listChildrenCollapsible .listItem:is(:hover, :focus-within) .listViewDragHandle ~ .listItemBody::after { opacity: 0; }
+@media (hover: none) {
+  PLAYLIST_PAGE #listChildrenCollapsible .listViewDragHandle { opacity: 1; }
+  PLAYLIST_PAGE #listChildrenCollapsible .listViewDragHandle ~ .listItemBody::after { opacity: 0; }
+}
+/* a playlist track's cover, before its name; Jellyfin's icon where it has none */
+PLAYLIST_PAGE #listChildrenCollapsible .listItemImage {
+  flex: none;
+  width: var(--t-detail-track-cover) !important;
+  height: var(--t-detail-track-cover) !important;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 !important;
+  border-radius: var(--t-detail-track-cover-radius) !important;
+  overflow: hidden;
+  background-color: var(--t-surface);
+}
+PLAYLIST_PAGE #listChildrenCollapsible .listItemImage .cardImageIcon {
+  font-size: var(--t-detail-track-icon);
+  color: var(--t-accent-pale) !important;
+}
+PLAYLIST_PAGE #listChildrenCollapsible .listItemImage .cardDefaultText { display: none; }
+
+/* an album: the title over its tracks, like the other rows' (Jellyfin hides
+   it on an album page), and a multi-disc album's disc titles */
+ALBUM_PAGE #listChildrenCollapsible > .sectionTitle { display: flex !important; }
+ALBUM_PAGE #listChildrenCollapsible .listGroupHeader {
+  margin: 20px 0 6px;
+  padding: 0 var(--t-detail-track-edge);
+  font-family: var(--t-font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--t-muted);
+}
+ALBUM_PAGE #listChildrenCollapsible .listGroupHeader-first { margin-top: 0; }
+/* phones: an album's rows taller for the finger */
+@media (max-width: 37.5em) {
+  ALBUM_PAGE #listChildrenCollapsible .itemsContainer {
+    --t-detail-track-row: 56px;
+    --t-detail-track-gap: 8px;
+  }
+}
+
+/* an artist: Jellyfin's rows of the artist's albums, music videos and
+   books (it hides the empty ones). The albums wrap as a grid of square
+   covers that fills the column, the name and the year under each; the
+   other rows keep Jellyfin's cards. */
+ARTIST_PAGE #childrenContent > .verticalSection { margin: 0; }
+ARTIST_PAGE #childrenContent > .verticalSection:not(.hide) ~ .verticalSection { margin-top: var(--t-detail-section-gap); }
+ARTIST_PAGE #childrenContent .sectionTitleContainer { margin: 0 0 4px; }
+ARTIST_PAGE #childrenContent > [data-type="MusicAlbum"] > .itemsContainer {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--t-detail-album-card)), 1fr));
+}
+ARTIST_PAGE #childrenContent > [data-type="MusicAlbum"] .card { width: auto !important; }
+ARTIST_PAGE #childrenContent > [data-type="MusicAlbum"] .cardText-first {
+  padding-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+ARTIST_PAGE #childrenContent > [data-type="MusicAlbum"] .cardText-secondary {
+  font-size: 13px;
+  color: var(--t-muted);
+}
+/* an artist: the similar artists in "More like this" as round photos with
+   a soft ring in the accent */
+ARTIST_PAGE #similarCollapsible :is(.cardScalable, .cardPadder, .cardImageContainer, .cardContent, .cardOverlayContainer) {
+  border-radius: 50% !important;
+}
+ARTIST_PAGE #similarCollapsible .cardScalable { box-shadow: 0 0 0 1px rgba(var(--t-accent-rgb),.3); }
+/* on hover: the favourite and menu buttons, which Jellyfin puts in the
+   bottom right corner the circle cuts off, centred under the play button;
+   the placeholder icon of an artist without a photo steps aside */
+ARTIST_PAGE #similarCollapsible .cardOverlayButton-br {
+  left: 50% !important;
+  right: auto !important;
+  bottom: 12% !important;
+  justify-content: center;
+  translate: -50% 0;
+}
+ARTIST_PAGE #similarCollapsible .card:hover .cardImageIcon { opacity: 0; }
+
 /* cast and "More like this" in the same column */
 DETAIL_PAGE .detailPageSecondaryContainer {
   box-sizing: border-box;
@@ -522,14 +937,20 @@ DETAIL_PAGE .detailPageSecondaryContainer .emby-scroller {
   clip-path: inset(calc(var(--t-detail-row-lift-room) * -1) calc(var(--t-detail-row-ring-room) * -1));
 }
 
-/* people without a photo in the cast and guest star rows: Jellyfin's icon on a dark panel with a soft glow */
-DETAIL_PAGE :is(#castContent, #guestCastContent) .cardImageContainer:has(> .cardImageIcon) {
+/* people without a photo in the cast and guest star rows, and artists
+   without one among an artist's similar artists: Jellyfin's icon on a dark
+   panel with a soft glow */
+DETAIL_PAGE :is(#castContent, #guestCastContent) .cardImageContainer:has(> .cardImageIcon),
+ARTIST_PAGE #similarCollapsible .cardImageContainer:has(> .cardImageIcon) {
   display: flex !important;
   align-items: center;
   justify-content: center;
   background: radial-gradient(120% 80% at 100% 100%, rgba(var(--t-accent-rgb),.18), transparent 60%), var(--t-tile-base) !important;
 }
-DETAIL_PAGE :is(#castContent, #guestCastContent) .cardImageContainer > .cardImageIcon { color: var(--t-accent-pale) !important; }
+DETAIL_PAGE :is(#castContent, #guestCastContent) .cardImageContainer > .cardImageIcon,
+ARTIST_PAGE #similarCollapsible .cardImageContainer > .cardImageIcon {
+  color: var(--t-accent-pale) !important;
+}
 
 /* --- from 600px: the poster on the left, the info beside it, the panel below */
 @media (min-width: 37.5em) {

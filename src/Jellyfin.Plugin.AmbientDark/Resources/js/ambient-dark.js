@@ -1,8 +1,9 @@
 /*
  * Ambient Dark client script: avatar gallery button, A–Z position highlight,
  * A–Z click jumps, "no pagination", fitting the library tile names, the
- * panel on movie, show, season and episode pages, and the video player's
- * control groups, paused info and up next picture.
+ * panel on movie, show, season, episode, album, playlist and artist pages,
+ * the album artist's picture and the playing track's mark, the video player's
+ * control groups, paused info and up next picture, and the now-playing bar.
  * Loaded as a module from index.html.
  * Never throws on unknown markup: Jellyfin web updates change class names.
  */
@@ -70,7 +71,7 @@ const TILE_MIN_SCALE = 0.4;
 const TILE_SCALE_STEP = 0.95;
 const TILE_SCALE_DIGITS = 3;
 
-/* Detail panel of movie, series and season pages (12-detail-layout.css) */
+/* Detail panel of movie, series, season, episode, album, playlist and artist pages (12-detail-layout.css) */
 /** Jellyfin's layouts (a class on <html>) that get the panel and the player design; the TV layout keeps Jellyfin's pages. */
 export const PANEL_LAYOUTS = ['layout-desktop', 'layout-mobile'];
 const DETAIL_PAGES = '.itemDetailPage';
@@ -79,21 +80,52 @@ const DETAIL_PAGES = '.itemDetailPage';
  * `shows` and none of `lacks`. The script writes the kind into PAGE_KIND_ATTRIBUTE, and 12-detail-layout.css selects
  * the pages by that attribute: one cheap test per rule, where testing the elements in CSS made every style update of
  * the document slower while a detail page was open or kept in the background.
- * - movie: an end time, and no series or artist name above the title (an episode has both);
+ * - movie: an end time, and no series or artist name above the title (an episode has both), and no playlist's
+ *   items (a playlist of videos shows an end time too);
  * - series: the title over its seasons, which Jellyfin shows on a series page only;
  * - season: its episode list, which Jellyfin pads below on season and album pages only, and a link to the series
  *   above the title;
- * - episode: a link to its season in the title line ("Season 1 - 1. Pilot"), which only an episode has.
+ * - episode: a link to its season in the title line ("Season 1 - 1. Pilot"), which only an episode has;
+ * - album: its track list, padded below like a season's, and its artists above the title (Jellyfin's music name line,
+ *   which a song's page has too, but without a track list);
+ * - playlist: its items, which Jellyfin's playlist viewer pads below (on the list's content, where an album and a
+ *   season have it on the whole section), and no name above the title;
+ * - artist: Jellyfin's rows of what a name stands for (an artist's, a person's, a genre's or a studio's page; the
+ *   books row it writes on each of them), and Instant Mix, which of those pages only an artist's and a music
+ *   genre's offer, but no row of artists, which a music genre's page has and an artist's never.
  */
 export const DETAIL_PAGE_KINDS = {
-    movie: { shows: ['.itemMiscInfo-primary .endsAt'], lacks: ['.nameContainer .parentName'] },
+    movie: {
+        shows: ['.itemMiscInfo-primary .endsAt'],
+        lacks: ['.nameContainer .parentName', '#childrenContent.verticalSection-extrabottompadding'],
+    },
     series: { shows: ['#listChildrenCollapsible > .sectionTitle:not(.hide)'], lacks: ['.nameContainer .parentName'] },
     season: {
         shows: ['#listChildrenCollapsible.verticalSection-extrabottompadding', '.nameContainer .parentName [data-type="Series"]'],
         lacks: [],
     },
     episode: { shows: ['.nameContainer .subtitle [data-type="Season"]'], lacks: [] },
+    album: { shows: ['#listChildrenCollapsible.verticalSection-extrabottompadding', '.nameContainer .musicParentName'], lacks: [] },
+    playlist: { shows: ['#childrenContent.verticalSection-extrabottompadding'], lacks: ['.nameContainer .parentName'] },
+    artist: {
+        shows: ['#childrenContent > .verticalSection[data-type="Book"]', '.mainDetailButtons .btnInstantMix:not(.hide)'],
+        lacks: ['#childrenContent > .verticalSection[data-type="MusicArtist"]'],
+    },
 };
+/** The kind of an album's page, which gets the artist's picture beside the artist's name. */
+const ALBUM_KIND = 'album';
+/** An album's first artist link above the title (Jellyfin links to the artist's page with the id in the address). */
+const ALBUM_ARTIST_LINK = '.nameContainer .musicParentName a[href]';
+const ARTIST_ID_PARAMETER = /[?&]id=([^&#]+)/i;
+/** The artist's picture beside the name: 28px in the CSS, loaded twice that size so it stays sharp. */
+export const ARTIST_PICTURE_CLASS = 'ambientdark-artist-picture';
+const ARTIST_PICTURE_SIZE = 56;
+const ARTIST_PICTURE_QUALITY = 90;
+/** Artists whose picture failed to load (most have none), so it isn't asked for again each time the page changes. */
+const missingArtistPictures = new Set();
+/** An album's rows and their number cells, where Jellyfin writes a no-break space for a track without a number. */
+const ALBUM_TRACK_ROWS = '#listChildrenCollapsible .listItem';
+const TRACK_NUMBER = '.listItem-indexnumberleft';
 /** The attribute on a detail page that holds its kind (a key of DETAIL_PAGE_KINDS), for 12-detail-layout.css. */
 export const PAGE_KIND_ATTRIBUTE = 'data-ambientdark-kind';
 const PANEL_HOST = '.detailPagePrimaryContainer';
@@ -222,6 +254,47 @@ const UP_NEXT_PICTURE_WIDTH = 320;
 const UP_NEXT_PICTURE_QUALITY = 90;
 /** The episodes asked for: the playing one and the one after it. */
 const UP_NEXT_EPISODES = 2;
+
+/* Now-playing bar (12-now-playing.css) */
+/** Jellyfin's bar at the bottom while music plays (nowPlayingBar, in the page's footer), and its parts. */
+const NOW_PLAYING_BAR = '.nowPlayingBar';
+const NOW_PLAYING_INFO = '.nowPlayingBarInfoContainer';
+const NOW_PLAYING_CENTER = '.nowPlayingBarCenter';
+const NOW_PLAYING_POSITION = '.nowPlayingBarPositionContainer';
+const NOW_PLAYING_FAVORITE = '.nowPlayingBarUserDataButtons';
+const NOW_PLAYING_SHUFFLE = '.btnShuffleQueue';
+const NOW_PLAYING_REPEAT = '.toggleRepeatButton';
+const NOW_PLAYING_MUTE = '.muteButton';
+const NOW_PLAYING_VOLUME = '.nowPlayingBarVolumeSliderContainer';
+/** Jellyfin writes the time into this as "1:47 / 4:18" (or "--:--" with no position). */
+const NOW_PLAYING_TIME = '.nowPlayingBarCurrentTime';
+const NOW_PLAYING_TIME_SEPARATOR = ' / ';
+/** On the bar once the script has arranged it. */
+export const NOW_PLAYING_ARRANGED_CLASS = 'ambientdark-now-playing';
+/** The row under the transport: the time played, Jellyfin's seek slider, the track's length. */
+export const NOW_PLAYING_SEEK_CLASS = 'ambientdark-now-playing-seek';
+export const NOW_PLAYING_TIME_CLASS = 'ambientdark-now-playing-time';
+/** The mute button and the volume slider in one pill. */
+export const NOW_PLAYING_VOLUME_CLASS = 'ambientdark-now-playing-volume';
+/**
+ * The bar's seek and volume sliders. emby-slider drops its fill when it is moved (its detach code clears it, its attach
+ * code runs only once), and the script moves both, so the script draws their fill.
+ */
+const NOW_PLAYING_SLIDERS = ['.nowPlayingBarPositionSlider', '.nowPlayingBarVolumeSlider'];
+const filledBarSliders = new WeakSet();
+/**
+ * The playing item: Jellyfin writes the bar's favourite button anew for each item, with the item's id, while the bar
+ * shows (Jellyfin slides it out with its hidden class, then hides it). Its play/pause buttons show the play icon while
+ * paused.
+ */
+const NOW_PLAYING_HIDDEN_CLASS = 'nowPlayingBar-hidden';
+const NOW_PLAYING_ITEM = `${NOW_PLAYING_BAR}:not(.${JELLYFIN_HIDDEN_CLASS}):not(.${NOW_PLAYING_HIDDEN_CLASS}) ${NOW_PLAYING_FAVORITE} [data-id]`;
+const NOW_PLAYING_PAUSED = `${NOW_PLAYING_BAR} .playPauseButton .play_arrow`;
+/** Track rows on detail pages (listview), each with its item's id. */
+const TRACK_ROWS = `${DETAIL_PAGES} .listItem[data-id]`;
+/** On the rows of the playing item, and while it is paused, for 12-detail-layout.css. */
+export const PLAYING_TRACK_CLASS = 'ambientdark-playing';
+export const PAUSED_TRACK_CLASS = 'ambientdark-playing-paused';
 /** Jellyfin's favourite button carries the playing item's id (emby-ratingbutton's setItem) for every item that can be rated. */
 const PLAYING_ITEM_BUTTON = '.btnUserRating';
 const ENDS_AT_TEXT = '.endsAtText';
@@ -743,12 +816,15 @@ let panelCount = 0;
 
 /**
  * In the desktop and mobile layouts (PANEL_LAYOUTS):
- * - on a movie, series, season or episode page (DETAIL_PAGE_KINDS), marks the page with its kind for
- *   12-detail-layout.css and gathers Jellyfin's next episode, track pickers, credits, tags and links into a panel with
- *   tabs, which that section places next to the poster and the info, or under them on smaller screens. Each page shows
- *   the tabs it has content for;
+ * - on a movie, series, season, episode, album, playlist or artist page (DETAIL_PAGE_KINDS), marks the page with its
+ *   kind for 12-detail-layout.css and gathers Jellyfin's next episode, track pickers, credits, tags and links into a
+ *   panel with tabs, which that section places next to the poster and the info, or under them on smaller screens. Each
+ *   page shows the tabs it has content for. An album's page gets its artist's picture beside the artist's name, and
+ *   its tracks without a number their place in the list;
+ * - marks the playing track in the track lists of detail pages;
  * - in the video player, groups the controls and adds the playing item's info, which 12-player.css shows while the
- *   video is paused, and the next episode's picture to Jellyfin's up next card.
+ *   video is paused, and the next episode's picture to Jellyfin's up next card;
+ * - arranges the now-playing bar for 12-now-playing.css.
  * Jellyfin looks the parts it fills up by class anywhere in the page, so it keeps filling them after the move.
  */
 function startPageLayouts(win, apiClient) {
@@ -758,13 +834,15 @@ function startPageLayouts(win, apiClient) {
             return;
         }
         for (const page of doc.querySelectorAll(DETAIL_PAGES)) {
-            updateDetailPage(doc, page, changes);
+            updateDetailPage(apiClient, page, changes);
         }
+        markPlayingTracks(doc);
         const player = doc.querySelector(SHOWN_PLAYER_PAGE);
         if (player) {
             updatePlayerPage(win, apiClient, player);
         }
         markPlayerState(doc, player);
+        updateNowPlayingBar(doc);
     };
     update(allChanged());
     observeEachFrame(win, update);
@@ -825,7 +903,7 @@ const staleHeights = new WeakSet();
  * Brings a detail page up to date after `changes`. A hidden page (kept for going back) waits until it shows again;
  * the panel is measured only when something in it changed, or the whole page did: shown again, resized, new fonts.
  */
-function updateDetailPage(doc, page, changes) {
+function updateDetailPage(apiClient, page, changes) {
     const existing = page.querySelector(`.${PANEL_CLASS}`);
     const stale = staleHeights.has(existing);
     if (page.classList.contains(JELLYFIN_HIDDEN_CLASS) || !(stale || touches(changes, page))) {
@@ -833,7 +911,11 @@ function updateDetailPage(doc, page, changes) {
     }
     const kind = detailPageKind(page);
     markPageKind(page, kind);
-    const panel = existing ?? (kind ? buildPanel(doc, page) : null);
+    if (kind === ALBUM_KIND) {
+        addArtistPicture(apiClient, page);
+        numberUnnumberedTracks(page);
+    }
+    const panel = existing ?? (kind ? buildPanel(page.ownerDocument, page) : null);
     if (!panel) {
         return;
     }
@@ -1083,7 +1165,7 @@ function watchSliders(win, page) {
         watchedSliders.add(slider);
         slider.addEventListener('pointerdown', () => holdFocusWhilePressed(win, slider), { passive: true });
         if (selector === SEEK_SLIDER) {
-            slider.addEventListener('input', () => followSeekDrag(slider), { passive: true });
+            slider.addEventListener('input', () => fillSlider(slider), { passive: true });
         }
     }
 }
@@ -1112,13 +1194,16 @@ function holdFocusWhilePressed(win, slider) {
 }
 
 /**
- * Makes the seek slider's fill follow a drag, as the thumb does: Jellyfin moves it only once the drag ends, so until
- * then the bar showed the old position. Jellyfin sets it again when the drag ends and as the video plays.
+ * Sets the fill of an emby-slider to its value; an unchanged width is left alone, so the page isn't touched. The
+ * player's seek slider gets it on each input event, so its fill follows a drag as the thumb does: Jellyfin moves it
+ * only once the drag ends, so until then the bar showed the old position. Jellyfin sets it again when the drag ends
+ * and as the video plays.
  */
-function followSeekDrag(slider) {
-    const fill = slider.parentElement.querySelector(SLIDER_FILL);
-    if (fill) {
-        fill.style.width = `${sliderPercent(slider.value, slider.min, slider.max)}%`;
+function fillSlider(slider) {
+    const fill = slider.parentElement?.querySelector(SLIDER_FILL);
+    const width = `${sliderPercent(slider.value, slider.min, slider.max)}%`;
+    if (fill && fill.style.width !== width) {
+        fill.style.width = width;
     }
 }
 
@@ -1369,6 +1454,183 @@ function addUpNextPicture(card, entry) {
     });
     picture.src = entry.src;
     card.prepend(picture);
+}
+
+/* ---------- music: album artist, track numbers and playing track ---------- */
+
+/** The artist's id in Jellyfin's link to the artist's page ("#/details?id=…&serverId=…"), or null. */
+export function artistIdFromHref(href) {
+    const match = ARTIST_ID_PARAMETER.exec(String(href ?? ''));
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+/**
+ * Puts the first artist's picture in front of the artist's name above an album's title, as a small decorative circle
+ * (the name says who it is). Jellyfin writes the name line anew as it fills the page, so the picture goes back in
+ * whenever it is missing. An artist without a picture makes the request fail: the picture is taken out and not asked
+ * for again.
+ */
+function addArtistPicture(apiClient, page) {
+    const link = page.querySelector(ALBUM_ARTIST_LINK);
+    const artistId = artistIdFromHref(link?.getAttribute('href'));
+    if (!artistId || missingArtistPictures.has(artistId) || link.querySelector(`.${ARTIST_PICTURE_CLASS}`)) {
+        return;
+    }
+    const query = new URLSearchParams({
+        fillWidth: String(ARTIST_PICTURE_SIZE), fillHeight: String(ARTIST_PICTURE_SIZE), quality: String(ARTIST_PICTURE_QUALITY),
+    });
+    const picture = createElement(page.ownerDocument, 'img', ARTIST_PICTURE_CLASS);
+    picture.alt = '';
+    picture.decoding = 'async';
+    picture.addEventListener('error', () => {
+        missingArtistPictures.add(artistId);
+        picture.remove();
+    });
+    picture.src = apiClient.getUrl(`Items/${encodeURIComponent(artistId)}/Images/Primary?${query}`);
+    link.prepend(picture);
+}
+
+/**
+ * Gives each track of an album without a number in its tags its place in the list (1, 2, 3 …), as the CSS counts a
+ * playlist's tracks: Jellyfin leaves the number column empty for those. A number Jellyfin wrote stays. Jellyfin writes
+ * the list anew when it changes, so a number written here never outlives its row.
+ */
+function numberUnnumberedTracks(page) {
+    page.querySelectorAll(ALBUM_TRACK_ROWS).forEach((row, index) => {
+        const cell = row.querySelector(TRACK_NUMBER);
+        if (cell && cell.textContent.trim() === '') {
+            cell.textContent = String(index + 1);
+        }
+    });
+}
+
+/**
+ * Marks the rows of the playing item in the track lists of detail pages (an album's tracks), and whether it is paused,
+ * for 12-detail-layout.css. The playing item is the one the now-playing bar shows; with the bar hidden nothing plays.
+ * A row's classes change only when its state does, so the page isn't touched on every frame.
+ */
+function markPlayingTracks(doc) {
+    const playingId = doc.querySelector(NOW_PLAYING_ITEM)?.getAttribute('data-id') ?? '';
+    const paused = playingId !== '' && doc.querySelector(NOW_PLAYING_PAUSED) !== null;
+    for (const row of doc.querySelectorAll(`.${PLAYING_TRACK_CLASS}`)) {
+        if (row.getAttribute('data-id') !== playingId) {
+            row.classList.remove(PLAYING_TRACK_CLASS, PAUSED_TRACK_CLASS);
+        }
+    }
+    if (playingId === '') {
+        return;
+    }
+    for (const row of doc.querySelectorAll(TRACK_ROWS)) {
+        if (row.getAttribute('data-id') === playingId) {
+            markPlayingRow(row, paused);
+        }
+    }
+}
+
+function markPlayingRow(row, paused) {
+    if (!row.classList.contains(PLAYING_TRACK_CLASS)) {
+        row.classList.add(PLAYING_TRACK_CLASS);
+    }
+    if (row.classList.contains(PAUSED_TRACK_CLASS) !== paused) {
+        row.classList.toggle(PAUSED_TRACK_CLASS, paused);
+    }
+}
+
+/* ---------- now-playing bar ---------- */
+
+/**
+ * Brings Jellyfin's now-playing bar into the design of 12-now-playing.css: arranges it once, then copies the time
+ * Jellyfin writes ("1:47 / 4:18") into the two times beside the seek slider whenever it changes.
+ */
+function updateNowPlayingBar(doc) {
+    const bar = doc.querySelector(NOW_PLAYING_BAR);
+    if (!bar) {
+        return;
+    }
+    if (!bar.classList.contains(NOW_PLAYING_ARRANGED_CLASS)) {
+        arrangeNowPlayingBar(doc, bar);
+    }
+    showNowPlayingTimes(bar);
+    fillBarSliders(bar);
+}
+
+/**
+ * Keeps the fill of the bar's seek and volume sliders at their value, which Jellyfin no longer draws once the sliders
+ * are moved (NOW_PLAYING_SLIDERS). Jellyfin writes the time each time it sets the position, which wakes the script; a
+ * drag, which Jellyfin's time leaves alone, is followed by the slider's input events.
+ */
+function fillBarSliders(bar) {
+    for (const selector of NOW_PLAYING_SLIDERS) {
+        const slider = bar.querySelector(selector);
+        if (slider && !filledBarSliders.has(slider)) {
+            filledBarSliders.add(slider);
+            slider.addEventListener('input', () => fillSlider(slider), { passive: true });
+        }
+        if (slider) {
+            fillSlider(slider);
+        }
+    }
+}
+
+/**
+ * Moves Jellyfin's parts of the bar where the design has them: shuffle and repeat around the transport, the seek
+ * slider into a row under it between the two times, the favourite button next to the track's name, and the mute
+ * button and volume slider into one pill. Jellyfin keeps its own references to these parts and looks them up by class
+ * in the bar, so they keep working where they are. A bar without one of the main parts is left as it is.
+ */
+function arrangeNowPlayingBar(doc, bar) {
+    const [info, center, position] = [NOW_PLAYING_INFO, NOW_PLAYING_CENTER, NOW_PLAYING_POSITION].map((selector) => bar.querySelector(selector));
+    if (!info || !center || !position) {
+        return;
+    }
+    const shuffle = bar.querySelector(NOW_PLAYING_SHUFFLE);
+    const repeat = bar.querySelector(NOW_PLAYING_REPEAT);
+    const time = center.querySelector(NOW_PLAYING_TIME);
+    if (shuffle) {
+        center.prepend(shuffle);
+    }
+    if (repeat) {
+        center.insertBefore(repeat, time);
+    }
+    const seek = createElement(doc, 'div', NOW_PLAYING_SEEK_CLASS);
+    seek.append(createElement(doc, 'span', NOW_PLAYING_TIME_CLASS), position, createElement(doc, 'span', NOW_PLAYING_TIME_CLASS));
+    center.after(seek);
+    const favorite = bar.querySelector(NOW_PLAYING_FAVORITE);
+    if (favorite) {
+        info.append(favorite);
+    }
+    groupVolume(doc, bar);
+    bar.classList.add(NOW_PLAYING_ARRANGED_CLASS);
+}
+
+/** Puts the bar's mute button and volume slider into one pill, where the mute button was. */
+function groupVolume(doc, bar) {
+    const mute = bar.querySelector(NOW_PLAYING_MUTE);
+    const volume = bar.querySelector(NOW_PLAYING_VOLUME);
+    if (!mute || !volume) {
+        return;
+    }
+    const pill = createElement(doc, 'div', NOW_PLAYING_VOLUME_CLASS);
+    mute.before(pill);
+    pill.append(mute, volume);
+}
+
+/** Splits Jellyfin's "1:47 / 4:18" into the time played and the length, each beside the seek slider. */
+function showNowPlayingTimes(bar) {
+    const [played, length] = bar.querySelectorAll(`.${NOW_PLAYING_TIME_CLASS}`);
+    if (!played || !length) {
+        return;
+    }
+    const [playedText = '', lengthText = ''] = (bar.querySelector(NOW_PLAYING_TIME)?.textContent ?? '').split(NOW_PLAYING_TIME_SEPARATOR);
+    setText(played, playedText);
+    setText(length, lengthText);
+}
+
+/** Writes `text` into `element` only when it differs, so an unchanged time causes no change in the page. */
+function setText(element, text) {
+    if (element.textContent !== text) {
+        element.textContent = text;
+    }
 }
 
 /* ---------- avatar gallery ---------- */
