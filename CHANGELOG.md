@@ -3,6 +3,34 @@
 One section per released version. When a version is released, its section becomes the changelog Jellyfin
 shows on the plugin page under "Revision History", so write it for people who use the plugin.
 
+## 1.3.0.0
+
+- **New music pages.** Album, playlist and artist pages get the layout of the other detail pages. An album
+  shows its square cover, the title over the artist's name with the artist's picture, Credits and Info in the
+  panel, and its tracks as a list under a "#" and clock header: number, name, favourite, length and menu.
+  Tracks without a number in their tags are numbered in order. Pointing at a track turns its number into a
+  play icon, and a click anywhere on the row plays from that track. The track playing now is in the accent
+  colour, with moving bars in place of its number.
+- A playlist lists its tracks the same way, with each track's cover before its name. In a playlist you may
+  change, tracks can still be dragged into a new order.
+- An artist's page shows the photo as a circle with a soft glow in the accent colour and the albums as a grid
+  of covers that fills the page. The similar artists under "More like this" are circles too.
+- **New now-playing bar.** The bar at the bottom while music plays floats as glass with an accent line along
+  its top: the cover, track and favourite on the left, shuffle, previous, a big play button, next and repeat
+  over the seek bar in the middle, lyrics and the volume on the right. On phones it shows the cover, the track
+  and the play button, with the progress between the time played and the length in a row under them.
+- **In the video player,** Skip Intro is a white button above the controls, the Up Next card at the end of an
+  episode has a new look and shows the next episode's picture, and the preview over the seek bar shows the
+  picture, time and chapter as a card.
+- **German.** The theme's own texts, such as the settings page, the detail panel's tabs and the avatar
+  dialog, now follow the language Jellyfin is shown in. Error messages on the settings page do too. English
+  and German are included; other languages show English.
+- Channels that plugins add (a radio, for example) look like your libraries on "My Media". Every library type
+  gets its own picture in the Cinema design and its own icon in Light Streak: music, music videos, home videos
+  and photos, books, collections, playlists, Live TV, folders and mixed libraries.
+- Playback Info opened while a video is paused now shows its details in Jellyfin Desktop too.
+- The TV layout keeps Jellyfin's music pages and now-playing bar.
+
 ## 1.2.0.1
 
 - The video player's buttons no longer stay in a row on the left about every second or third time a video
