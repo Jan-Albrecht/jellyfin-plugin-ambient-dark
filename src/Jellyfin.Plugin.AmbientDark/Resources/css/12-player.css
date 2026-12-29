@@ -410,6 +410,10 @@
   color: var(--t-bg);
 }
 
+/* next track: hidden on the play queue's last item, where Jellyfin's button does nothing (the client script marks it) */
+:is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons .btnNextTrack.ambientdark-last-item {
+  display: none !important;
+}
 /* next track: a pill with Jellyfin's translated name (the client script adds the label); a circle where it doesn't fit */
 :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons .btnNextTrack:has(> .ambientdark-osd-label) {
   width: auto;

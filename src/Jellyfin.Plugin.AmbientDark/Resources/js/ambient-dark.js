@@ -254,6 +254,17 @@ const UP_NEXT_PICTURE_WIDTH = 320;
 const UP_NEXT_PICTURE_QUALITY = 90;
 /** The episodes asked for: the playing one and the one after it. */
 const UP_NEXT_EPISODES = 2;
+/**
+ * Jellyfin shows the next track button whenever the play queue holds more than one item, so also on the last one,
+ * where it does nothing. The server keeps each client's queue as the client reports it when an item starts: the
+ * button hides on the queue's last item (with LAST_ITEM_CLASS, which 12-player.css reads), unless the queue starts
+ * over at its end. Until the server knows the item plays, it is asked again, a few times.
+ */
+export const LAST_ITEM_CLASS = 'ambientdark-last-item';
+const SESSIONS_PATH = 'Sessions';
+const REPEAT_ALL = 'RepeatAll';
+const SESSION_ATTEMPTS = 3;
+const SESSION_RETRY_DELAY_MS = 1500;
 
 /* Now-playing bar (12-now-playing.css) */
 /** Jellyfin's bar at the bottom while music plays (nowPlayingBar, in the page's footer), and its parts. */
@@ -567,6 +578,25 @@ export function upNextPicturePath(episodes, playingId, title) {
         fillWidth: String(UP_NEXT_PICTURE_WIDTH), quality: String(UP_NEXT_PICTURE_QUALITY), tag: picture.tag,
     });
     return `Items/${encodeURIComponent(picture.id)}/Images/${picture.type}?${query}`;
+}
+
+/**
+ * Whether `itemId` plays as the last item of `session`'s play queue (a SessionInfoDto), where Jellyfin's next track
+ * button does nothing: null while the session shows no item or another one (the server may not know yet), false for
+ * an empty queue or one that starts over at its end. The queue entry is found by its playlist item id, which tells
+ * apart one item queued twice, else by the item's id.
+ */
+export function isLastInQueue(session, itemId) {
+    if (!session || normalizeId(session.NowPlayingItem?.Id) !== normalizeId(itemId)) {
+        return null;
+    }
+    const queue = session.NowPlayingQueue ?? [];
+    if (queue.length === 0 || session.PlayState?.RepeatMode === REPEAT_ALL) {
+        return false;
+    }
+    const last = queue[queue.length - 1];
+    const playlistItemId = session.PlaylistItemId ?? session.PlayState?.PlaylistItemId;
+    return playlistItemId ? last.PlaylistItemId === playlistItemId : normalizeId(last.Id) === normalizeId(itemId);
 }
 
 /** An episode's landscape picture as Jellyfin's API names it: whose it is, which type, and its tag. */
@@ -1120,8 +1150,10 @@ function updatePlayerPage(win, apiClient, page) {
     info.dataset.itemId = itemId;
     delete info.dataset.seriesId;
     info.hidden = true;
+    page.querySelector(NEXT_TRACK_BUTTON)?.classList.remove(LAST_ITEM_CLASS);
     if (itemId) {
         loadPlayingItem(win, apiClient, page, itemId);
+        loadQueuePosition(win, apiClient, page, itemId);
     }
 }
 
@@ -1370,6 +1402,40 @@ async function loadPlayingItem(win, apiClient, page, itemId) {
         }
     } catch (error) {
         win.console.debug('Ambient Dark: playing item not loaded', error);
+    }
+}
+
+/**
+ * Hides the next track button on the queue's last item (see LAST_ITEM_CLASS). The browser's own session is the one
+ * with its device id; without one, or while the server doesn't answer, the button stays as Jellyfin shows it.
+ */
+async function loadQueuePosition(win, apiClient, page, itemId) {
+    const deviceId = apiClient.deviceId?.();
+    if (!deviceId) {
+        return;
+    }
+    const path = `${SESSIONS_PATH}?${new URLSearchParams({ deviceId })}`;
+    try {
+        for (let attempt = 1; attempt <= SESSION_ATTEMPTS; attempt += 1) {
+            const sessions = await (await authorizedFetch(win, apiClient, path)).json();
+            const last = isLastInQueue(Array.isArray(sessions) ? sessions[0] : null, itemId);
+            // Another item may have started meanwhile.
+            if (last !== null || page.querySelector(`.${PLAYER_INFO_CLASS}`)?.dataset.itemId !== itemId) {
+                markLastItem(page, itemId, last === true);
+                return;
+            }
+            await new Promise((resolve) => win.setTimeout(resolve, SESSION_RETRY_DELAY_MS));
+        }
+    } catch (error) {
+        win.console.debug('Ambient Dark: play queue not loaded', error);
+    }
+}
+
+/** Marks the next track button while `itemId` still plays: a class change, so the bar lays its controls out again. */
+function markLastItem(page, itemId, last) {
+    const next = page.querySelector(NEXT_TRACK_BUTTON);
+    if (next && page.querySelector(`.${PLAYER_INFO_CLASS}`)?.dataset.itemId === itemId) {
+        next.classList.toggle(LAST_ITEM_CLASS, last);
     }
 }
 

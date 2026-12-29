@@ -71,6 +71,7 @@ export function createApiClient(userId = 'u1') {
         getUrl: (path) => SERVER + path,
         accessToken: () => 'tok',
         getCurrentUserId: () => userId,
+        deviceId: () => 'd1',
         uploadUserImage: async (id) => {
             jellyfinCalls.push(`upload ${id}`);
         },
