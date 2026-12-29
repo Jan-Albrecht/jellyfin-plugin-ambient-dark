@@ -4,7 +4,7 @@ import {
     startFeatures, displayDuration, episodeCode, playerInfo, controlsLayout, sliderPercent, upNextPicturePath, OSD_GROUPS,
     OSD_COMPACT_CLASS, OSD_STACKED_CLASS, OSD_LABEL_CLASS, OSD_HEIGHT_PROPERTY, PLAYER_PAUSED_ATTRIBUTE,
     PLAYER_PAUSED_INFO_ATTRIBUTE, PLAYER_CONTROLS_ATTRIBUTE, PLAYER_UP_NEXT_ATTRIBUTE, UP_NEXT_HEIGHT_PROPERTY,
-    UP_NEXT_PICTURE_CLASS,
+    UP_NEXT_PICTURE_CLASS, LAST_ITEM_CLASS, isLastInQueue,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Resources/js/ambient-dark.js';
 import { createWindow, createApiClient, createFetch, flush, SERVER } from './helpers.mjs';
 
@@ -70,7 +70,9 @@ function playerPage({ itemId = 'e1', paused = true, endsAt = '&nbsp;&nbsp;&nbsp;
 const DEFAULT_ROUTES = { [ITEM_ROUTE('e1')]: EPISODE };
 
 /** The web client showing the player in `layout`, with Jellyfin's event helper and the client script's features started. */
-function startPlayer(html = playerPage(), { routes = DEFAULT_ROUTES, layout = 'layout-desktop', events = fakeJellyfinEvents() } = {}) {
+function startPlayer(html = playerPage(), {
+    routes = DEFAULT_ROUTES, layout = 'layout-desktop', events = fakeJellyfinEvents(), apiClient = createApiClient(),
+} = {}) {
     const win = createWindow(html);
     win.document.documentElement.classList.add(layout);
     if (events) {
@@ -78,7 +80,7 @@ function startPlayer(html = playerPage(), { routes = DEFAULT_ROUTES, layout = 'l
     }
     const { fetch, calls } = createFetch(routes);
     win.fetch = fetch;
-    startFeatures(win, createApiClient(), {});
+    startFeatures(win, apiClient, {});
     return { win, calls };
 }
 
@@ -1010,4 +1012,131 @@ test('a picture that fails to load is taken out and stays out; a failed request 
     await flush();
     assert.equal(upNextPicture(failing.win), null);
     assert.match(String(logged.at(-1)?.[0]), /up next picture not loaded/);
+});
+
+/* ---------- the next track button on the queue's last item ---------- */
+
+const SESSIONS_ROUTE = 'GET Sessions?deviceId=d1';
+
+/** The browser's session as GET Sessions?deviceId= answers it: the playing item, the play queue and the repeat mode. */
+function session({ playing = 'e1', queue = ['e0', 'e1'], current = queue.indexOf(playing), repeat = 'RepeatNone' } = {}) {
+    return {
+        NowPlayingItem: { Id: playing },
+        NowPlayingQueue: queue.map((Id, index) => ({ Id, PlaylistItemId: `playlistItem${index}` })),
+        PlaylistItemId: current >= 0 ? `playlistItem${current}` : undefined,
+        PlayState: { RepeatMode: repeat },
+    };
+}
+
+const hidesNext = (win) => win.document.querySelector('.btnNextTrack').classList.contains(LAST_ITEM_CLASS);
+
+test('isLastInQueue: the queue\'s last item, found by its playlist item id, else by its id', () => {
+    assert.equal(isLastInQueue(session(), 'e1'), true);
+    assert.equal(isLastInQueue(session({ queue: ['e1', 'e2'] }), 'e1'), false);
+    assert.equal(isLastInQueue(session({ queue: ['e1', 'e2', 'e1'], current: 0 }), 'e1'), false, 'the same item queued again later');
+    assert.equal(isLastInQueue(session({ queue: ['e1', 'e2', 'e1'], current: 2 }), 'e1'), true);
+    assert.equal(isLastInQueue({ ...session(), PlaylistItemId: undefined }, 'E1'), true, 'by id, in any case');
+    assert.equal(isLastInQueue({ ...session(), PlaylistItemId: undefined, PlayState: { PlaylistItemId: 'playlistItem0' } }, 'e1'),
+        false, 'the playing state\'s playlist item id');
+});
+
+test('isLastInQueue: never the last where the queue starts over or is empty; unknown for another item or none', () => {
+    assert.equal(isLastInQueue(session({ repeat: 'RepeatAll' }), 'e1'), false);
+    assert.equal(isLastInQueue(session({ repeat: 'RepeatOne' }), 'e1'), true);
+    assert.equal(isLastInQueue({ ...session(), NowPlayingQueue: undefined }, 'e1'), false);
+    assert.equal(isLastInQueue(session({ playing: 'e0' }), 'e1'), null);
+    assert.equal(isLastInQueue({}, 'e1'), null);
+    assert.equal(isLastInQueue(undefined, 'e1'), null);
+});
+
+test('the next track button hides on the queue\'s last item, asking for the browser\'s own session', async () => {
+    const { win, calls } = startPlayer(playerPage(), { routes: { ...DEFAULT_ROUTES, [SESSIONS_ROUTE]: [session()] } });
+    await flush();
+
+    assert.equal(hidesNext(win), true);
+    assert.equal(calls.find(({ key }) => key === SESSIONS_ROUTE).init.headers.Authorization, 'MediaBrowser Token="tok"');
+});
+
+test('the next track button stays before the queue\'s end and where the queue starts over', async () => {
+    const before = startPlayer(playerPage(), { routes: { ...DEFAULT_ROUTES, [SESSIONS_ROUTE]: [session({ queue: ['e1', 'e2'] })] } });
+    const repeating = startPlayer(playerPage(), { routes: { ...DEFAULT_ROUTES, [SESSIONS_ROUTE]: [session({ repeat: 'RepeatAll' })] } });
+    await flush();
+
+    assert.equal(hidesNext(before.win), false);
+    assert.equal(hidesNext(repeating.win), false);
+});
+
+test('the server is asked again while it does not know the item plays, a few times at most', async () => {
+    const answers = [[session({ playing: 'e0' })], [], [session()]];
+    const { win } = startPlayer(playerPage());
+    const fetchRoute = win.fetch;
+    win.fetch = async (url, init) => (String(url).includes('Sessions')
+        ? { ok: true, json: async () => answers.shift() }
+        : fetchRoute(url, init));
+    win.document.body.innerHTML = playerPage();
+    await flush();
+    assert.equal(hidesNext(win), true, 'marked once the third answer knows the item');
+    assert.equal(answers.length, 0);
+
+    const unknown = startPlayer(playerPage(), { routes: { ...DEFAULT_ROUTES, [SESSIONS_ROUTE]: [session({ playing: 'e0' })] } });
+    await flush();
+    assert.equal(unknown.calls.filter(({ key }) => key === SESSIONS_ROUTE).length, 3);
+    assert.equal(hidesNext(unknown.win), false);
+});
+
+test('the next item shows the button again until its own place in the queue is known', async () => {
+    const { win } = startPlayer(playerPage(), { routes: { ...DEFAULT_ROUTES, [ITEM_ROUTE('e2')]: { ...EPISODE, Id: 'e2' } } });
+    const fetchRoute = win.fetch;
+    let answered = false;
+    // The first item's place comes at once; the next item's never does.
+    win.fetch = (url, init) => {
+        if (!String(url).includes('Sessions')) {
+            return fetchRoute(url, init);
+        }
+        const answer = answered ? new Promise(() => {}) : Promise.resolve({ ok: true, json: async () => [session()] });
+        answered = true;
+        return answer;
+    };
+    win.document.body.innerHTML = playerPage();
+    await flush();
+    assert.equal(hidesNext(win), true);
+
+    ratingButton(win).dataset.id = 'e2';
+    ratingButton(win).classList.add('changed');
+    await flush();
+    assert.equal(hidesNext(win), false);
+});
+
+test('a late answer for the previous item leaves the button alone', async () => {
+    let answerFirst;
+    const { win } = startPlayer(playerPage(), { routes: { ...DEFAULT_ROUTES, [ITEM_ROUTE('e2')]: { ...EPISODE, Id: 'e2' } } });
+    const fetchRoute = win.fetch;
+    win.fetch = (url, init) => (String(url).includes('Sessions')
+        ? new Promise((resolve) => { answerFirst ??= () => resolve({ ok: true, json: async () => [session()] }); })
+        : fetchRoute(url, init));
+    win.document.body.innerHTML = playerPage();
+    await flush();
+
+    ratingButton(win).dataset.id = 'e2';
+    ratingButton(win).classList.add('changed');
+    await flush();
+    answerFirst();
+    await flush();
+    assert.equal(hidesNext(win), false);
+});
+
+test('without a device id, or when the server fails, the button stays as Jellyfin shows it', async () => {
+    const apiClient = createApiClient();
+    delete apiClient.deviceId;
+    const anonymous = startPlayer(playerPage(), { routes: { ...DEFAULT_ROUTES, [SESSIONS_ROUTE]: [session()] }, apiClient });
+    await flush();
+    assert.equal(anonymous.calls.some(({ key }) => key === SESSIONS_ROUTE), false);
+    assert.equal(hidesNext(anonymous.win), false);
+
+    const failing = startPlayer(playerPage(), { routes: { ...DEFAULT_ROUTES, [SESSIONS_ROUTE]: 500 } });
+    const logged = [];
+    failing.win.console.debug = (...args) => logged.push(args);
+    await flush();
+    assert.equal(hidesNext(failing.win), false);
+    assert.match(String(logged.at(-1)?.[0]), /play queue not loaded/);
 });
