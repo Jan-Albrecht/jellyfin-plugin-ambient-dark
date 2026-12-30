@@ -61,9 +61,9 @@ for (const [design, fit] of TILE_NAME_FITS) {
 }
 
 test('the settings page offers every tile design the server knows, in its order', () => {
-    const options = [...source('Configuration/configPage.html').matchAll(/<option value="(\w+)"/g)].map((m) => m[1]);
+    const buttons = [...source('Configuration/configPage.html').matchAll(/data-design="(\w+)"/g)].map((m) => m[1]);
 
-    assert.deepEqual(options, serverDesigns('All'));
+    assert.deepEqual(buttons, serverDesigns('All'));
 });
 
 // The client script builds the panel on movie, series and season pages; 12-detail-layout.css lays it out. Both must

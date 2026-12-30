@@ -188,6 +188,32 @@ public sealed partial class ThemeBuilderTests
     }
 
     [Fact]
+    public void BuildGlowPreview_IsTheGlowWithTheColoursItReadsOnTheElementsItPaints()
+    {
+        var css = ThemeBuilder.BuildGlowPreview("#3366FF");
+
+        Assert.StartsWith(".backgroundContainer, #loginPage, .loginPage {\n", css, StringComparison.Ordinal);
+        Assert.Contains(AmbientMarker, css, StringComparison.Ordinal);
+        Assert.Contains("--t-accent-rgb: 51,102,255;", css, StringComparison.Ordinal);
+        foreach (var property in new[] { "--t-accent-muted-rgb:", "--t-ambient-mid:", "--t-ambient-low:" })
+        {
+            Assert.Contains(property, css, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain(":root", css, StringComparison.Ordinal);
+        Assert.DoesNotContain("@font-face", css, StringComparison.Ordinal);
+        Assert.DoesNotContain("{{", css, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("red")]
+    [InlineData(null)]
+    public void BuildGlowPreview_UnknownAccent_UsesTheDefault(string? accent)
+    {
+        Assert.Equal(ThemeBuilder.BuildGlowPreview(PluginConfiguration.DefaultAccentColor), ThemeBuilder.BuildGlowPreview(accent));
+    }
+
+    [Fact]
     public void Build_OptionalSections_AreOffByDefault()
     {
         var css = ThemeBuilder.Build(new PluginConfiguration());

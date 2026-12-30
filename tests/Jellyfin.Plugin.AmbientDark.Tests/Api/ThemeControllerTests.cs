@@ -82,6 +82,28 @@ public sealed class ThemeControllerTests
     }
 
     [Fact]
+    public void GetGlowPreview_ReturnsTheGlowInTheAccentWithRevalidationHeaders()
+    {
+        var result = Assert.IsType<ContentResult>(_controller.GetGlowPreview("#3366FF"));
+
+        Assert.Equal("text/css; charset=utf-8", result.ContentType);
+        Assert.Equal(ThemeBuilder.BuildGlowPreview("#3366FF"), result.Content);
+        Assert.Equal("no-cache", _controller.Response.Headers.CacheControl.ToString());
+        Assert.False(string.IsNullOrEmpty(_controller.Response.Headers.ETag.ToString()));
+    }
+
+    [Fact]
+    public void GetGlowPreview_IsForAdminsOnly()
+    {
+        var authorize = typeof(ThemeController).GetMethod(nameof(ThemeController.GetGlowPreview))!
+            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
+            .Cast<AuthorizeAttribute>()
+            .Single();
+
+        Assert.Equal(Policies.RequiresElevation, authorize.Policy);
+    }
+
+    [Fact]
     public void GetScript_ReturnsJavaScript()
     {
         var result = Assert.IsType<FileContentResult>(_controller.GetScript());
