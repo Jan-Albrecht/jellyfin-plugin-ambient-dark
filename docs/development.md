@@ -407,7 +407,7 @@ and `repository.problem.*`. Any other message, such as a .NET exception, shows a
    the word of `avatar.otherGroup`.
 3. Run the JS tests. `tests/js/strings.test.mjs` names any key the new file lacks or has too many, a changed
    placeholder, and markup outside the texts the settings page writes as markup.
-4. Name the language in the README's feature list.
+4. Name the language in the README's highlights and under Extras in `docs/features.md`.
 
 A new text goes into `en.json` and every other strings file; the same tests name a key that a source uses but
 `en.json` lacks, and a text that nothing uses.

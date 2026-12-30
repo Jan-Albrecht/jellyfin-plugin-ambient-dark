@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     describeMode,
     describeRepository,
@@ -11,8 +12,16 @@ import {
     isSameGroup,
     tilePreviewUrl,
     tilePreviewDocument,
+    TILE_PREVIEW_SCALE,
+    TILE_PREVIEW_WIDTH,
     translate,
     applyTexts,
+    presetOf,
+    swatchInk,
+    ACCENT_PRESETS,
+    DEFAULT_ACCENT,
+    SWATCH_INK_DARK,
+    SWATCH_INK_LIGHT,
 } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
 import { JSDOM } from 'jsdom';
 import { STRINGS } from './helpers.mjs';
@@ -21,6 +30,47 @@ const THEME_FOLDER = 'https://jellyfin.example/AmbientDark/';
 const parse = (html) => new JSDOM(html).window.document;
 /** The page's texts in English, as the page gets them from /AmbientDark/strings. */
 const english = (key, args) => translate(STRINGS, 'en', key, args);
+
+test('the accent presets start with the default, are six #RRGGBB colours and each has a name', () => {
+    assert.equal(ACCENT_PRESETS[0].colour, DEFAULT_ACCENT);
+    assert.equal(ACCENT_PRESETS.length, 6);
+    for (const preset of ACCENT_PRESETS) {
+        assert.match(preset.colour, /^#[0-9A-F]{6}$/);
+        assert.equal(typeof STRINGS.en[preset.key], 'string', preset.key);
+    }
+    assert.equal(new Set(ACCENT_PRESETS.map((preset) => preset.colour)).size, ACCENT_PRESETS.length, 'no colour twice');
+});
+
+test('presetOf finds a preset in any case and gives null for any other colour', () => {
+    assert.equal(presetOf('#8080FF'), ACCENT_PRESETS[0]);
+    // Colour fields report lower case.
+    assert.equal(presetOf('#ffb547'), ACCENT_PRESETS[3]);
+    assert.equal(presetOf('#2e7d32'), null);
+    assert.equal(presetOf(''), null);
+    assert.equal(presetOf(undefined), null);
+});
+
+test('swatchInk puts the dark check mark on light colours and the white one on dark colours', () => {
+    const inks = Object.fromEntries(ACCENT_PRESETS.map((preset) => [preset.colour, swatchInk(preset.colour)]));
+    assert.deepEqual(inks, {
+        '#8080FF': SWATCH_INK_DARK,
+        '#00A4DC': SWATCH_INK_DARK,
+        '#3DD9A0': SWATCH_INK_DARK,
+        '#FFB547': SWATCH_INK_DARK,
+        '#F47521': SWATCH_INK_DARK,
+        '#E50914': SWATCH_INK_LIGHT,
+    });
+    assert.equal(swatchInk('#ffffff'), SWATCH_INK_DARK);
+    assert.equal(swatchInk('#1a237e'), SWATCH_INK_LIGHT);
+    assert.equal(swatchInk('#000000'), SWATCH_INK_LIGHT);
+    assert.equal(swatchInk('#B00020'), SWATCH_INK_LIGHT, 'upper case reads too');
+});
+
+test('swatchInk gives the white check mark for anything that is not #RRGGBB', () => {
+    for (const value of ['', 'red', '#fff', '#12345g', null, undefined]) {
+        assert.equal(swatchInk(value), SWATCH_INK_LIGHT, String(value));
+    }
+});
 
 test('tilePreviewUrl asks for the design and the accent, # encoded', () => {
     assert.equal(tilePreviewUrl('Cinema', '#8080ff'), 'AmbientDark/tile-preview.css?design=Cinema&accent=%238080ff');
@@ -40,6 +90,14 @@ test('tilePreviewDocument lays out a movie and a show library as big tiles and a
     assert.ok(buttons.every((button) => button.querySelector('.homeLibraryIcon svg path').getAttribute('d')));
 });
 
+test('tilePreviewDocument shows the tiles as a miniature, in a frame that fits the scaled-down row', () => {
+    const page = tilePreviewDocument('', THEME_FOLDER, english, 'en');
+    assert.ok(page.includes(`zoom:${TILE_PREVIEW_SCALE}`));
+    const settingsPage = readFileSync(new URL('../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.html', import.meta.url), 'utf8');
+    const frameRule = settingsPage.match(/\.ambientdark-tile-preview \{[^}]*\}/)[0];
+    assert.ok(frameRule.includes(`max-width: ${Math.round(TILE_PREVIEW_WIDTH * TILE_PREVIEW_SCALE)}px`), frameRule);
+});
+
 test('tilePreviewDocument keeps the styles and the base address from ending their elements', () => {
     const folder = 'https://x.example/"><b>&/';
     const page = parse(tilePreviewDocument('a::after { content: "</style><script>"; }', folder, english, 'en'));
@@ -48,27 +106,6 @@ test('tilePreviewDocument keeps the styles and the base address from ending thei
     // "\/" is "/" to CSS, so the rule means the same.
     assert.equal(page.querySelector('style').textContent, 'a::after { content: "<\\/style><script>"; }');
     assert.equal(page.querySelector('script, b'), null);
-});
-
-test('writeInputValue selects the first option for a value the list does not offer', () => {
-    const select = {
-        type: 'select-one',
-        options: ['Glow', 'Cinema'],
-        selectedIndex: 0,
-        get value() {
-            return this.options[this.selectedIndex] ?? '';
-        },
-        set value(value) {
-            this.selectedIndex = this.options.indexOf(value);
-        },
-    };
-
-    writeInputValue(select, 'Cinema');
-    assert.equal(select.value, 'Cinema');
-    writeInputValue(select, 'Neon');
-    assert.equal(select.value, 'Glow');
-    writeInputValue(select, undefined);
-    assert.equal(select.value, 'Glow');
 });
 
 test('groupAvatars titles the groups and puts ungrouped images under the title for the others', () => {
@@ -136,11 +173,10 @@ test('describeRepository describes the public repository instead of the own entr
     assert.match(notWritable, /^Listed by .*, but Jellyfin can't write meta\.json .*\/plugins\/AmbientDark \(Access denied\).*so its plugin catalogue fails\./);
 });
 
-test('applyTexts writes each element\'s text, markup, title or select label from its key', () => {
+test('applyTexts writes each element\'s text, markup or title from its key', () => {
     const page = parse('<div id="view"><p data-ambientdark-text="a"></p><div data-ambientdark-html="b"></div>'
-        + '<iframe data-ambientdark-title="c"></iframe><div><label class="selectLabel" for="list"></label>'
-        + '<select id="list" data-ambientdark-select-label="d"></select></div><p>untouched</p></div>');
-    const texts = { a: 'Plain <b>', b: 'With <code>code</code>', c: 'Title', d: 'Label' };
+        + '<iframe data-ambientdark-title="c"></iframe><p>untouched</p></div>');
+    const texts = { a: 'Plain <b>', b: 'With <code>code</code>', c: 'Title' };
 
     applyTexts(page.querySelector('#view'), (key) => texts[key]);
 
@@ -148,8 +184,6 @@ test('applyTexts writes each element\'s text, markup, title or select label from
     assert.equal(page.querySelector('p b'), null, 'a text is no markup');
     assert.equal(page.querySelector('div code').textContent, 'code');
     assert.equal(page.querySelector('iframe').title, 'Title');
-    assert.equal(page.querySelector('select').getAttribute('label'), 'Label', 'for an emby-select not upgraded yet');
-    assert.equal(page.querySelector('label.selectLabel').textContent, 'Label', 'for one emby-select upgraded already');
     assert.equal(page.querySelectorAll('p')[1].textContent, 'untouched');
 });
 

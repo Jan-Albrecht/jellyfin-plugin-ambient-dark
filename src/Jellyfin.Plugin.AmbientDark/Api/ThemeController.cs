@@ -48,6 +48,19 @@ public sealed class ThemeController(
         return Revalidated(HttpCaching.CreateETag(css), () => Content(css, CssContentType));
     }
 
+    /// <summary>
+    /// The background glow in an accent that is not saved yet, for the settings page: it shows the glow switch on the
+    /// page behind it.
+    /// </summary>
+    /// <param name="accent">A <c>#RRGGBB</c> colour; anything else gives the default.</param>
+    [HttpGet("glow-preview.css")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    public IActionResult GetGlowPreview([FromQuery] string? accent)
+    {
+        var css = ThemeBuilder.BuildGlowPreview(accent);
+        return Revalidated(HttpCaching.CreateETag(css), () => Content(css, CssContentType));
+    }
+
     [HttpGet("ambient-dark.js")]
     [AllowAnonymous]
     public IActionResult GetScript() =>

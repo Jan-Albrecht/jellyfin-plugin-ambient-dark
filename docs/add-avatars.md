@@ -3,7 +3,7 @@
 Admins put pictures into the gallery; users pick one as their profile picture. The picked picture becomes a
 normal Jellyfin profile picture, so every Jellyfin app shows it, native apps included.
 
-![The Choose avatar dialog with the starter pictures in the group "Basic"](images/avatar-picker.png)
+<img src="images/avatar-picker.png" alt="The Choose avatar dialog with the starter pictures in the group &quot;Basic&quot;" width="480">
 
 ## Switching it on
 
@@ -11,8 +11,8 @@ On **Dashboard → Plugins → Ambient Dark → Settings**, section **Avatar gal
 
 | Setting | Default | What it does |
 |---|---|---|
-| Users can pick a gallery image as their profile picture | on | Adds the **Choose avatar** button to the profile page. |
-| Users may also upload their own picture (Jellyfin's "Add Image") | off | Off: users can only pick gallery pictures. Jellyfin's "Add Image" button is hidden for them and the server refuses other pictures from users who aren't admins. "Delete Image" stays. |
+| Gallery for users | on | Adds the **Choose avatar** button to the profile page. |
+| Own pictures | off | Off: users can only pick gallery pictures. Jellyfin's "Add Image" button is hidden for them and the server refuses other pictures from users who aren't admins. "Delete Image" stays. |
 
 Save the settings after changing them.
 
@@ -20,7 +20,7 @@ Save the settings after changing them.
 
 Drop picture files onto the box in the **Avatar gallery** section, or click the box to choose files.
 
-![The Avatar gallery section on the settings page with the upload box and the starter pictures](images/avatar-gallery-settings.png)
+<img src="images/avatar-gallery-settings.png" alt="The Avatar gallery section on the settings page with the upload box and the starter pictures" width="560">
 
 - PNG, JPEG or WebP. Ambient Dark checks the file's content, not just its name.
 - At most 1 MB per file.
@@ -63,7 +63,7 @@ picture into the user's profile.
 2. Click **Choose avatar**.
 3. Click a picture. It becomes the profile picture right away.
 
-![Profile page with the Choose avatar button](images/profile-page.png)
+<img src="images/profile-page.png" alt="Profile page with the Choose avatar button" width="520">
 
 The button only appears on the user's own profile. To set another user's picture, an admin uses
 Jellyfin's own **Add Image** on that user's profile; admins can always upload.

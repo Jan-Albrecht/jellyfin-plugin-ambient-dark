@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import initPage, { DEFAULT_ACCENT } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
+import initPage, { DEFAULT_ACCENT, ACCENT_PRESETS, NO_GLOW_CSS, SWATCH_INK_DARK, SWATCH_INK_LIGHT, swatchInk } from '../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.js';
 import { createWindow, createFetch, flush, JsonAnswer, SERVER, STRINGS } from './helpers.mjs';
 
 const pageHtml = readFileSync(new URL('../../src/Jellyfin.Plugin.AmbientDark/Configuration/configPage.html', import.meta.url), 'utf8');
@@ -90,23 +90,105 @@ test('submit saves the form values into the configuration', async () => {
     assert.equal(saved.EnableLogo, false);
 });
 
-test('Reset to default puts the default accent back, and Save applies it', async () => {
-    const { win, view } = setUp({}, { AccentColor: '#ff8800' });
-    await show(view, win);
-    const accent = view.querySelector('#ambientDarkAccent');
-    assert.equal(accent.value, '#ff8800');
+const swatches = (view) => [...view.querySelectorAll('.ambientdark-swatch')];
+const chosenSwatches = (view) => swatches(view).filter((swatch) => swatch.classList.contains('ambientdark-swatch-chosen'));
+const presetSwatch = (view, colour) => view.querySelector(`.ambientdark-swatch[data-accent="${colour}"]`);
+const customSwatch = (view) => view.querySelector('.ambientdark-swatch-custom');
 
-    view.querySelector('#ambientDarkAccentReset').click();
+test('the accent row shows a named swatch for each preset, then Custom', async () => {
+    const { win, view } = setUp({});
+    await show(view, win);
+
+    assert.deepEqual(swatches(view).map((swatch) => swatch.textContent.trim()),
+        [...ACCENT_PRESETS.map((preset) => STRINGS.en[preset.key]), STRINGS.en['settings.accent.custom']]);
+    const violet = presetSwatch(view, DEFAULT_ACCENT);
+    assert.equal(violet.type, 'button', 'a swatch never submits the form');
+    assert.equal(violet.style.getPropertyValue('--ambientdark-swatch'), DEFAULT_ACCENT);
+    assert.equal(violet.style.getPropertyValue('--ambientdark-swatch-ink'), swatchInk(DEFAULT_ACCENT));
+    assert.ok(customSwatch(view).contains(view.querySelector('#ambientDarkAccent')), 'Custom opens the colour field');
+});
+
+test('a saved preset marks its swatch, in any case', async () => {
+    const { win, view } = setUp({}, { AccentColor: '#ffb547' });
+    await show(view, win);
+
+    assert.deepEqual(chosenSwatches(view), [presetSwatch(view, '#FFB547')]);
+    assert.equal(presetSwatch(view, '#FFB547').getAttribute('aria-pressed'), 'true');
+    assert.equal(presetSwatch(view, DEFAULT_ACCENT).getAttribute('aria-pressed'), 'false');
+    assert.equal(customSwatch(view).style.getPropertyValue('--ambientdark-swatch'), '', 'Custom shows its colour wheel');
+});
+
+test('a saved colour of the admin\'s own marks Custom, which shows it', async () => {
+    const { win, view } = setUp({}, { AccentColor: '#1a237e' });
+    await show(view, win);
+
+    assert.deepEqual(chosenSwatches(view), [customSwatch(view)]);
+    assert.equal(customSwatch(view).style.getPropertyValue('--ambientdark-swatch'), '#1a237e');
+    assert.equal(customSwatch(view).style.getPropertyValue('--ambientdark-swatch-ink'), SWATCH_INK_LIGHT);
+});
+
+const sampleColour = (view) => {
+    const sample = view.querySelector('#ambientDarkAccentSample');
+    return [sample.style.getPropertyValue('--ambientdark-sample'), sample.style.getPropertyValue('--ambientdark-sample-ink')];
+};
+
+test('the sample under the swatches shows the chosen colour, from loading to every new choice', async () => {
+    const { win, view } = setUp({}, { AccentColor: '#1a237e' });
+    await show(view, win);
+    assert.deepEqual(sampleColour(view), ['#1a237e', SWATCH_INK_LIGHT]);
+    assert.equal(view.querySelector('#ambientDarkAccentSample').getAttribute('aria-hidden'), 'true', 'a picture, not content');
+
+    presetSwatch(view, '#FFB547').click();
+    assert.deepEqual(sampleColour(view), ['#ffb547', SWATCH_INK_DARK]);
+
+    const accent = view.querySelector('#ambientDarkAccent');
+    accent.value = '#2e7d32';
+    accent.dispatchEvent(new win.Event('input'));
+    assert.deepEqual(sampleColour(view), ['#2e7d32', SWATCH_INK_LIGHT]);
+});
+
+test('the sample names its parts in the page\'s language', async () => {
+    const { win, view } = setUp({});
+    win.document.documentElement.lang = 'de';
+    await show(view, win);
+    const titles = [...view.querySelectorAll('#ambientDarkAccentSample .ambientdark-sample-title')].map((title) => title.textContent);
+
+    assert.deepEqual(titles, ['settings.accent.sample.buttons', 'settings.accent.sample.card', 'settings.accent.sample.music'].map((key) => STRINGS.de[key]));
+    assert.equal(view.querySelector('.ambientdark-sample-play').textContent, STRINGS.de['settings.accent.sample.play']);
+});
+
+test('clicking a preset chooses it and Save stores its colour', async () => {
+    const { win, view } = setUp({}, { AccentColor: '#1a237e' });
+    await show(view, win);
+
+    presetSwatch(view, '#3DD9A0').click();
     await flush();
 
     // Colour fields report lower case; the server reads either.
-    assert.equal(accent.value, DEFAULT_ACCENT.toLowerCase());
-    assert.equal(saved, undefined, 'resetting alone saves nothing');
+    assert.equal(view.querySelector('#ambientDarkAccent').value, '#3dd9a0');
+    assert.deepEqual(chosenSwatches(view), [presetSwatch(view, '#3DD9A0')]);
+    assert.equal(customSwatch(view).style.getPropertyValue('--ambientdark-swatch'), '', 'Custom shows its wheel again');
+    assert.equal(saved, undefined, 'choosing alone saves nothing');
 
     view.querySelector('#ambientDarkConfigForm').dispatchEvent(new win.Event('submit', { cancelable: true }));
     await flush();
 
-    assert.equal(saved.AccentColor, DEFAULT_ACCENT.toLowerCase());
+    assert.equal(saved.AccentColor, '#3dd9a0');
+});
+
+test('picking a colour in the colour field marks Custom, and a preset colour marks its swatch', async () => {
+    const { win, view } = setUp({});
+    await show(view, win);
+    const accent = view.querySelector('#ambientDarkAccent');
+
+    accent.value = '#2e7d32';
+    accent.dispatchEvent(new win.Event('input'));
+    assert.deepEqual(chosenSwatches(view), [customSwatch(view)]);
+    assert.equal(customSwatch(view).style.getPropertyValue('--ambientdark-swatch'), '#2e7d32');
+
+    accent.value = '#00a4dc';
+    accent.dispatchEvent(new win.Event('input'));
+    assert.deepEqual(chosenSwatches(view), [presetSwatch(view, '#00A4DC')]);
 });
 
 test('submit keeps settings that are not on the page', async () => {
@@ -299,6 +381,7 @@ test('an empty gallery says so', async () => {
     assert.equal(view.querySelector('#ambientDarkAvatarMessage').textContent, 'No images yet.');
 });
 
+const designButton = (view, design) => view.querySelector(`.ambientdark-segment[data-design="${design}"]`);
 const preview = (design, accent) => `GET AmbientDark/tile-preview.css?design=${design}&accent=${encodeURIComponent(accent)}`;
 // The colour field without a value reads black.
 const NO_ACCENT = '#000000';
@@ -316,16 +399,14 @@ test('viewshow shows the saved tile design and accent in the preview', async () 
 test('choosing another design or colour updates the preview before saving', async () => {
     const { win, view } = setUp({ [preview('Cinema', NO_ACCENT)]: '.cinema{}', [preview('Glow', '#3366ff')]: '.glow{}' });
     await show(view, win);
-    const select = view.querySelector('#ambientDarkTileDesign');
     const accent = view.querySelector('#ambientDarkAccent');
     const frame = view.querySelector('#ambientDarkTilePreview');
 
-    select.value = 'Cinema';
-    select.dispatchEvent(new win.Event('change'));
+    designButton(view, 'Cinema').click();
     await flush();
     assert.ok(frame.srcdoc.includes('.cinema{}'));
 
-    select.value = 'Glow';
+    designButton(view, 'Glow').click();
     accent.value = '#3366ff';
     accent.dispatchEvent(new win.Event('input'));
     await flush();
@@ -333,11 +414,45 @@ test('choosing another design or colour updates the preview before saving', asyn
     assert.equal(saved, undefined, 'the preview saves nothing');
 });
 
-test('Reset to default shows the default accent in the preview', async () => {
+test('Branding: the logo, colour and design rows, then one preview of the tiles and the sample', async () => {
+    const { win, view } = setUp({});
+    await show(view, win);
+    const branding = view.querySelector('.ambientdark-branding');
+    const rows = [...branding.querySelectorAll('.ambientdark-rows > .ambientdark-row')];
+    const preview = branding.querySelector('.ambientdark-preview');
+
+    assert.equal(rows.length, 3);
+    assert.ok(rows[0].querySelector('[data-config="EnableLogo"]') && rows[0].querySelector('#ambientDarkBrandSecond'));
+    assert.ok(rows[1].contains(view.querySelector('#ambientDarkAccent')));
+    assert.ok(rows[2].contains(view.querySelector('#ambientDarkTileDesign')));
+    assert.ok(preview.contains(view.querySelector('#ambientDarkTilePreview')));
+    assert.ok(preview.contains(view.querySelector('#ambientDarkAccentSample')));
+    assert.equal(view.querySelector('#ambientDarkBrandFirst').title, STRINGS.en['settings.brandFirst'], 'the name fields are named');
+});
+
+test('the design buttons mark the saved design, save the one clicked, and read an unknown one as the default', async () => {
+    const { win, view } = setUp({}, { LibraryTileDesign: 'Cinema' });
+    await show(view, win);
+    const pressed = () => [...view.querySelectorAll('.ambientdark-segment[aria-pressed="true"]')].map((button) => button.dataset.design);
+
+    assert.deepEqual(pressed(), ['Cinema']);
+    designButton(view, 'LightStreak').click();
+    assert.deepEqual(pressed(), ['LightStreak']);
+    view.querySelector('#ambientDarkConfigForm').dispatchEvent(new win.Event('submit'));
+    await flush();
+    assert.equal(saved.LibraryTileDesign, 'LightStreak');
+
+    const unknown = setUp({}, { LibraryTileDesign: 'Neon' });
+    await show(unknown.view, unknown.win);
+    assert.equal(unknown.view.querySelector('#ambientDarkTileDesign').value, 'Glow');
+    assert.deepEqual([...unknown.view.querySelectorAll('.ambientdark-segment[aria-pressed="true"]')].map((button) => button.dataset.design), ['Glow']);
+});
+
+test('clicking a preset shows its colour in the preview', async () => {
     const { win, view } = setUp({}, { AccentColor: '#ff8800' });
     await show(view, win);
 
-    view.querySelector('#ambientDarkAccentReset').click();
+    presetSwatch(view, DEFAULT_ACCENT).click();
     await flush();
 
     assert.ok(fetchCalls.some((call) => call.key === preview('Glow', DEFAULT_ACCENT.toLowerCase())));
@@ -357,12 +472,8 @@ test('a slow preview answer does not replace a newer one', async () => {
         }
         return answer(url, init);
     };
-    const select = view.querySelector('#ambientDarkTileDesign');
-
-    select.value = 'Glow';
-    select.dispatchEvent(new win.Event('change'));
-    select.value = 'Cinema';
-    select.dispatchEvent(new win.Event('change'));
+    designButton(view, 'Glow').click();
+    designButton(view, 'Cinema').click();
     await flush();
     release();
     await flush();
@@ -376,6 +487,106 @@ test('a preview the server cannot build shows a message, not an alert', async ()
 
     assert.equal(view.querySelector('#ambientDarkTilePreviewMessage').textContent, 'Preview not available: error 500');
     assert.deepEqual(alerts, []);
+});
+
+const glowCssFile = readFileSync(new URL('../../src/Jellyfin.Plugin.AmbientDark/Resources/css/13-ambient-glow.css', import.meta.url), 'utf8');
+const glowPreview = (accent) => `GET AmbientDark/glow-preview.css?accent=${encodeURIComponent(accent)}`;
+const glowSwitch = (view) => view.querySelector('[data-config="EnableAmbientGlow"]');
+const glowStyleText = (win) => win.document.getElementById('ambientDarkGlowPreview')?.textContent;
+const leave = (view, win) => view.dispatchEvent(new win.Event('viewbeforehide'));
+
+/** The page as theme.css styles it: the glow preview only works there. */
+function loadTheme(win) {
+    const style = win.document.createElement('style');
+    style.textContent = ':root { --t-bg: #0f1012; }';
+    win.document.head.append(style);
+}
+
+test('the glow switch shows on the page behind before saving, and leaving without saving brings the saved glow back', async () => {
+    const { win, view } = setUp({ [glowPreview('#ff8800')]: '.glow-orange{}' }, { EnableAmbientGlow: false, AccentColor: '#ff8800' });
+    loadTheme(win);
+    await show(view, win);
+    assert.equal(glowStyleText(win), undefined, 'showing the page changes nothing behind it');
+
+    glowSwitch(view).click();
+    await flush();
+    assert.equal(glowStyleText(win), '.glow-orange{}');
+    glowSwitch(view).click();
+    await flush();
+    assert.equal(glowStyleText(win), NO_GLOW_CSS);
+
+    glowSwitch(view).click();
+    await flush();
+    leave(view, win);
+    await flush();
+    assert.equal(glowStyleText(win), NO_GLOW_CSS, 'the saved setting: off');
+    assert.equal(saved, undefined, 'the preview saves nothing');
+});
+
+test('a new colour tints the glow behind the page, and a saved one stays when leaving', async () => {
+    const violet = DEFAULT_ACCENT.toLowerCase();
+    const { win, view } = setUp({ [glowPreview(violet)]: '.glow-violet{}', [glowPreview('#3366ff')]: '.glow-blue{}' }, { EnableAmbientGlow: true, AccentColor: '#ff8800' });
+    loadTheme(win);
+    await show(view, win);
+
+    presetSwatch(view, DEFAULT_ACCENT).click();
+    await flush();
+    assert.equal(glowStyleText(win), '.glow-violet{}');
+    view.querySelector('#ambientDarkConfigForm').dispatchEvent(new win.Event('submit'));
+    await flush();
+
+    const accent = view.querySelector('#ambientDarkAccent');
+    accent.value = '#3366ff';
+    accent.dispatchEvent(new win.Event('input'));
+    await flush();
+    assert.equal(glowStyleText(win), '.glow-blue{}');
+    leave(view, win);
+    await flush();
+    assert.equal(glowStyleText(win), '.glow-violet{}', 'the saved colour, not the one loaded with the page');
+    assert.equal(win.document.querySelectorAll('#ambientDarkGlowPreview').length, 1);
+});
+
+test('leaving with nothing changed asks the server for nothing', async () => {
+    const { win, view } = setUp({}, { EnableAmbientGlow: true, AccentColor: '#ff8800' });
+    loadTheme(win);
+    await show(view, win);
+    const callsBefore = fetchCalls.length;
+
+    leave(view, win);
+    await flush();
+
+    assert.equal(fetchCalls.length, callsBefore);
+    assert.equal(glowStyleText(win), undefined);
+});
+
+test('without the theme on the page, the glow switch changes nothing behind it', async () => {
+    const { win, view } = setUp({}, { EnableAmbientGlow: false });
+    await show(view, win);
+    const callsBefore = fetchCalls.length;
+
+    glowSwitch(view).click();
+    await flush();
+
+    assert.equal(fetchCalls.length, callsBefore);
+    assert.equal(glowStyleText(win), undefined);
+});
+
+test('a glow the server cannot build is reported to the admin', async () => {
+    const { win, view } = setUp({ [glowPreview('#ff8800')]: 500 }, { EnableAmbientGlow: false, AccentColor: '#ff8800' });
+    loadTheme(win);
+    await show(view, win);
+
+    glowSwitch(view).click();
+    await flush();
+
+    assert.deepEqual(alerts, ['Ambient Dark: error 500']);
+    assert.equal(glowStyleText(win), undefined);
+});
+
+test('the page without the glow takes away what the glow section paints', () => {
+    const selector = NO_GLOW_CSS.match(/^html (\S+)/)[1];
+    assert.ok(glowCssFile.includes(`${selector} {`), 'the glow section paints the same element');
+    assert.match(NO_GLOW_CSS, /background-image: none !important/);
 });
 
 test('the preview frame takes the height of its page, also when its width changes', () => {
@@ -408,34 +619,27 @@ test('the preview frame takes the height of its page, also when its width change
     }
 });
 
-// Jellyfin's emby-select adds the label, its classes and the dropdown arrow when it upgrades a select, and skips all
-// of it when the select already has the class emby-select: the list then looks like a text field.
-test('the design list leaves its label, classes and arrow to Jellyfin\'s emby-select', async () => {
+// Every setting is a row with its name and hint; a row with a switch is the switch's label, so a click anywhere on
+// it toggles the setting.
+test('every setting is a row with a name and a hint, and a switch row toggles on a click anywhere', async () => {
     const { win, view } = setUp({});
-    const select = win.document.querySelector('#ambientDarkTileDesign');
     await show(view, win);
+    const rows = [...view.querySelectorAll('.ambientdark-row')];
 
-    assert.equal(select.getAttribute('is'), 'emby-select');
-    assert.equal(select.getAttribute('label'), STRINGS.en['settings.tileDesign']);
-    assert.equal(select.classList.contains('emby-select'), false);
-    assert.equal(win.document.querySelector('label[for="ambientDarkTileDesign"]'), null, 'emby-select adds the label');
-    assert.equal(select.parentElement.querySelector('iframe'), null, 'the arrow is placed in the select\'s container');
-});
-
-// Jellyfin lays a checkbox and its description side by side unless the container has this class.
-test('every checkbox with a description shows it below the checkbox', () => {
-    const win = createWindow(pageHtml.match(/<body>([\s\S]*)<\/body>/)[1]);
-    const described = [...win.document.querySelectorAll('.checkboxContainer')]
-        .filter((container) => container.querySelector('.checkboxFieldDescription'));
-
-    assert.ok(described.length > 0);
-    for (const container of described) {
-        const setting = container.querySelector('input').dataset.config;
-        assert.ok(container.classList.contains('checkboxContainer-withDescription'), `${setting}: description is not below`);
+    assert.ok(rows.length >= 17, `${rows.length} rows`);
+    for (const row of rows) {
+        assert.ok(row.querySelector('.ambientdark-row-name').textContent.trim() !== '', row.innerHTML);
+        assert.ok(row.querySelector('.ambientdark-row-hint').textContent.trim() !== '', row.querySelector('.ambientdark-row-name').textContent);
     }
+    const settings = [...view.querySelectorAll('input[data-config]')].filter((input) => input.type === 'checkbox');
+    assert.ok(settings.every((input) => input.classList.contains('ambientdark-switch')));
+    const glow = view.querySelector('[data-config="EnableAmbientGlow"]');
+    const before = glow.checked;
+    glow.closest('.ambientdark-row').querySelector('.ambientdark-row-hint').click();
+    assert.equal(glow.checked, !before);
 });
 
-const TEXT_ATTRIBUTES = ['data-ambientdark-text', 'data-ambientdark-html', 'data-ambientdark-title', 'data-ambientdark-select-label'];
+const TEXT_ATTRIBUTES = ['data-ambientdark-text', 'data-ambientdark-html', 'data-ambientdark-title'];
 
 /** Every element of the page that names a text, with the attribute that names it and the key. */
 function namedTexts(view) {
@@ -443,12 +647,9 @@ function namedTexts(view) {
         .map((element) => ({ element, attribute, key: element.getAttribute(attribute) })));
 }
 
-/** What the page shows of a named text: the frame's title, the select's label or the element's text. */
+/** What the page shows of a named text: the element's title or its text. */
 function shownText({ element, attribute }) {
-    if (attribute === 'data-ambientdark-title') {
-        return element.title;
-    }
-    return attribute === 'data-ambientdark-select-label' ? element.getAttribute('label') : element.textContent;
+    return attribute === 'data-ambientdark-title' ? element.title : element.textContent;
 }
 
 const withoutMarkup = (text) => text.replace(/<\/?code>/g, '');
@@ -489,7 +690,7 @@ test('the page speaks the language Jellyfin shows it in, English where that lack
     await show(view, win);
 
     assert.equal(view.querySelector('[data-ambientdark-text="settings.save"]').textContent, 'Speichern');
-    assert.equal(view.querySelector('#ambientDarkTileDesign').getAttribute('label'), 'Kacheldesign');
+    assert.equal(view.querySelector('#ambientDarkTileDesignLabel').textContent, 'Kacheldesign');
     assert.equal(view.querySelector('#ambientDarkStatusFlashFix').textContent, 'Aktiv.');
     assert.equal(view.querySelector('[data-ambientdark-text="settings.status"]').textContent, STRINGS.en['settings.status']);
     assert.deepEqual([...view.querySelectorAll('.ambientdark-admin-avatar-group-title')].map((title) => title.textContent), ['Basic', 'Andere']);

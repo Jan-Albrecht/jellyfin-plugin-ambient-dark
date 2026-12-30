@@ -8,10 +8,49 @@ const REPOSITORY_PATH = 'AmbientDark/repository';
 const MANIFEST_PATH = 'AmbientDark/repository/manifest.json';
 const THEME_PATH = 'AmbientDark/theme.css';
 const TILE_PREVIEW_PATH = 'AmbientDark/tile-preview.css';
+const GLOW_PREVIEW_PATH = 'AmbientDark/glow-preview.css';
+/** The style element that shows the glow switch on the page behind the settings before it is saved. */
+const GLOW_STYLE_ID = 'ambientDarkGlowPreview';
+/** A property theme.css declares: without it, the theme doesn't style the page and the glow preview stays out. */
+const THEME_PROPERTY = '--t-bg';
+/**
+ * The page without the glow: the plain background theme.css has without its glow section (13-ambient-glow.css). The
+ * "html" outweighs the section's own selector.
+ */
+export const NO_GLOW_CSS = 'html .backgroundContainer:not(.withBackdrop) { background-image: none !important; }';
 /** Where the theme's font URLs (fonts/…) resolve, as they do from theme.css. */
 const THEME_FOLDER = 'AmbientDark/';
 /** The accent new installs start with: PluginConfiguration.DefaultAccentColor, which a C# test compares. */
 export const DEFAULT_ACCENT = '#8080FF';
+/**
+ * The accent swatches on the settings page, the default first, each with the key of its name. A swatch "Custom"
+ * follows them for any other colour. One colour per colour family, ordered from cool to warm, each readable as text
+ * on the theme's dark background. Changing one: its name in every strings file and the check marks the tests expect.
+ */
+export const ACCENT_PRESETS = [
+    { colour: DEFAULT_ACCENT, key: 'settings.accent.violet' },
+    { colour: '#00A4DC', key: 'settings.accent.cyan' },
+    { colour: '#3DD9A0', key: 'settings.accent.teal' },
+    { colour: '#FFB547', key: 'settings.accent.amber' },
+    { colour: '#F47521', key: 'settings.accent.orange' },
+    { colour: '#E50914', key: 'settings.accent.red' },
+];
+/** The check mark on a chosen swatch: dark on light colours, white on dark ones (as the theme's text on the accent). */
+export const SWATCH_INK_DARK = '#141414';
+export const SWATCH_INK_LIGHT = '#FFFFFF';
+const SWATCH_CHOSEN_CLASS = 'ambientdark-swatch-chosen';
+/** The tile design buttons, each naming its design (LibraryTileDesigns on the server), the default first. */
+const DESIGN_BUTTON = '.ambientdark-segment[data-design]';
+/** WCAG 2 relative luminance: the channel weights, the sRGB curve and the flare added to both sides of a contrast. */
+const LUMINANCE_WEIGHTS = [0.2126, 0.7152, 0.0722];
+const SRGB_LINEAR_LIMIT = 0.04045;
+const SRGB_LINEAR_SLOPE = 12.92;
+const SRGB_OFFSET = 0.055;
+const SRGB_GAMMA = 2.4;
+const CONTRAST_FLARE = 0.05;
+const MAX_CHANNEL = 255;
+const HEX_COLOUR = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+const HEX_RADIX = 16;
 /** The language the texts fall back to; it has every key. */
 const FALLBACK_LANGUAGE = 'en';
 /** A placeholder in a text: {0}, {1} … */
@@ -37,10 +76,19 @@ const PREVIEW_LIBRARIES = [
 ];
 
 /**
- * Layout of the preview page around the theme's tile rules: Jellyfin's 16:9 card shape, two columns and the icon
- * as an inline SVG (the preview has no Material Icons font).
+ * The tile preview shows the tiles as a miniature: laid out as wide as on a computer's home page (the frame's
+ * max-width in configPage.html is TILE_PREVIEW_WIDTH times this), then scaled down, so names keep their size within
+ * the tile.
  */
-const PREVIEW_LAYOUT = 'html{color-scheme:dark}'
+export const TILE_PREVIEW_SCALE = 0.7;
+/** The width the preview lays the two tiles out in, before scaling: about a computer's home page row of them. */
+export const TILE_PREVIEW_WIDTH = 760;
+
+/**
+ * Layout of the preview page around the theme's tile rules: the scale, Jellyfin's 16:9 card shape, two columns and
+ * the icon as an inline SVG (the preview has no Material Icons font).
+ */
+const PREVIEW_LAYOUT = `html{color-scheme:dark;zoom:${TILE_PREVIEW_SCALE}}`
     + 'body{margin:0;padding:12px;background:var(--t-bg);font-family:var(--t-font)}'
     + '.previewCards,.homeLibraryButtonContainer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}'
     + '.homeLibraryButtonContainer{margin-top:16px}'
@@ -75,8 +123,8 @@ export const PROBLEM_KEYS = {
 
 /**
  * Where the page's elements take their texts from: each names the key of its text in one of these attributes, for
- * its content, its markup (a few descriptions hold <code>; the texts come with the plugin, never from users), its
- * title or, on an emby-select, its label.
+ * its content, its markup (a few descriptions hold <code>; the texts come with the plugin, never from users) or its
+ * title.
  */
 const TEXT_TARGETS = [
     ['data-ambientdark-text', (element, text) => {
@@ -88,7 +136,6 @@ const TEXT_TARGETS = [
     ['data-ambientdark-title', (element, text) => {
         element.title = text;
     }],
-    ['data-ambientdark-select-label', showSelectLabel],
 ];
 
 /* ---------- pure helpers (unit-tested) ---------- */
@@ -120,18 +167,6 @@ export function translate(strings, lang, key, args = []) {
 export function applyTexts(view, text) {
     for (const [attribute, write] of TEXT_TARGETS) {
         view.querySelectorAll(`[${attribute}]`).forEach((element) => write(element, text(element.getAttribute(attribute))));
-    }
-}
-
-/**
- * emby-select copies its "label" attribute into a label in front of it once, when Jellyfin upgrades the element,
- * which can be before the texts are written: both get the text.
- */
-function showSelectLabel(select, text) {
-    select.setAttribute('label', text);
-    const label = select.parentElement?.querySelector(`label.selectLabel[for="${select.id}"]`);
-    if (label) {
-        label.textContent = text;
     }
 }
 
@@ -203,10 +238,6 @@ export function writeInputValue(input, value) {
         input.checked = Boolean(value);
     } else {
         input.value = value ?? '';
-        if (input.type === 'select-one' && input.selectedIndex < 0) {
-            // A value the list doesn't offer: the server reads it as the default, which is listed first.
-            input.selectedIndex = 0;
-        }
     }
 }
 
@@ -247,6 +278,42 @@ export function groupAvatars(avatars, otherTitle) {
 export function isSameGroup(a, b) {
     return Boolean(a && b) && (a.group || null) === (b.group || null);
 }
+
+/** The preset of `colour` (#RRGGBB in any case), or null for any other colour: the swatch "Custom". */
+export function presetOf(colour) {
+    const wanted = String(colour ?? '').toLowerCase();
+    return ACCENT_PRESETS.find((preset) => preset.colour.toLowerCase() === wanted) ?? null;
+}
+
+/**
+ * The check mark's colour on `colour` (#RRGGBB): the dark ink where it contrasts at least as well as white, as the
+ * theme picks the text colour on the accent (AccentPalette.Ink). White for anything that is not #RRGGBB.
+ */
+export function swatchInk(colour) {
+    const channels = hexChannels(colour);
+    if (!channels) {
+        return SWATCH_INK_LIGHT;
+    }
+    const accent = relativeLuminance(channels) + CONTRAST_FLARE;
+    return accent / DARK_INK_LUMINANCE >= LIGHT_INK_LUMINANCE / accent ? SWATCH_INK_DARK : SWATCH_INK_LIGHT;
+}
+
+/** The red, green and blue of a #RRGGBB colour (0–255), or null for anything else. */
+function hexChannels(colour) {
+    return HEX_COLOUR.exec(String(colour ?? ''))?.slice(1).map((hex) => Number.parseInt(hex, HEX_RADIX)) ?? null;
+}
+
+function relativeLuminance(channels) {
+    return channels.reduce((sum, channel, index) => {
+        const value = channel / MAX_CHANNEL;
+        const linear = value <= SRGB_LINEAR_LIMIT ? value / SRGB_LINEAR_SLOPE : ((value + SRGB_OFFSET) / (1 + SRGB_OFFSET)) ** SRGB_GAMMA;
+        return sum + (LUMINANCE_WEIGHTS[index] * linear);
+    }, 0);
+}
+
+/** The two inks' luminance with the flare, for swatchInk: fixed colours, so worked out once. */
+const DARK_INK_LUMINANCE = relativeLuminance(hexChannels(SWATCH_INK_DARK)) + CONTRAST_FLARE;
+const LIGHT_INK_LUMINANCE = relativeLuminance(hexChannels(SWATCH_INK_LIGHT)) + CONTRAST_FLARE;
 
 /** Address of the tile sections for a design and accent that are not saved yet. */
 export function tilePreviewUrl(design, accent) {
@@ -500,12 +567,23 @@ function addDropzone(view, state) {
     });
 }
 
+/* ---------- fields the previews follow ---------- */
+
+/** The colour field behind "Custom": it holds the accent Save stores, whichever swatch wrote it. */
+const accentField = (view) => view.querySelector('#ambientDarkAccent');
+const glowField = (view) => view.querySelector('[data-config="EnableAmbientGlow"]');
+
 /* ---------- tile design preview ---------- */
+
+/** Address of the background glow in an accent that is not saved yet. */
+export function glowPreviewUrl(accent) {
+    return `${GLOW_PREVIEW_PATH}?${new URLSearchParams({ accent })}`;
+}
 
 /** Shows the design and accent chosen on the page. Of overlapping requests (a dragged colour) only the last one shows. */
 async function updateTilePreview(view, state) {
     const design = view.querySelector('#ambientDarkTileDesign').value;
-    const accent = view.querySelector('#ambientDarkAccent').value;
+    const accent = accentField(view).value;
     const ticket = ++state.previewTicket;
     try {
         const css = await (await request(tilePreviewUrl(design, accent))).text();
@@ -537,10 +615,72 @@ function fitPreviewHeight(frame) {
 }
 
 function addTilePreview(view, state) {
-    const update = () => updateTilePreview(view, state);
-    view.querySelector('#ambientDarkTileDesign').addEventListener('change', update);
-    view.querySelector('#ambientDarkAccent').addEventListener('input', update);
+    accentField(view).addEventListener('input', () => updateTilePreview(view, state));
     fitPreviewHeight(view.querySelector('#ambientDarkTilePreview'));
+}
+
+/* ---------- background glow behind the page ---------- */
+
+function themeLoaded(view) {
+    const root = view.ownerDocument.documentElement;
+    return view.ownerDocument.defaultView.getComputedStyle(root).getPropertyValue(THEME_PROPERTY).trim() !== '';
+}
+
+function glowStyle(view) {
+    const page = view.ownerDocument;
+    let style = page.getElementById(GLOW_STYLE_ID);
+    if (!style) {
+        style = page.createElement('style');
+        style.id = GLOW_STYLE_ID;
+        page.head.append(style);
+    }
+    return style;
+}
+
+/**
+ * Shows the glow on or off, in `accent`, on the page behind the settings, as theme.css will show it once saved. The
+ * style stays until the next page load, which brings a theme.css of the saved settings. Of overlapping requests (a
+ * dragged colour) only the last one shows.
+ */
+async function showGlow(view, state, enabled, accent) {
+    if (!themeLoaded(view)) {
+        return;
+    }
+    const ticket = ++state.glowTicket;
+    try {
+        const css = enabled ? await (await request(glowPreviewUrl(accent))).text() : NO_GLOW_CSS;
+        if (ticket === state.glowTicket) {
+            glowStyle(view).textContent = css;
+        }
+    } catch (error) {
+        if (ticket === state.glowTicket) {
+            showError(error, state);
+        }
+    }
+}
+
+/** The glow switch and colour chosen on the page, saved or not. */
+function showGlowChoice(view, state) {
+    return showGlow(view, state, glowField(view).checked, accentField(view).value);
+}
+
+/** The glow switch and colour as saved: loaded with the page, or stored by Save. */
+function rememberSavedGlow(view, state) {
+    state.savedGlow = { enabled: glowField(view).checked, accent: accentField(view).value };
+}
+
+/** Leaving the page without saving: the page behind shows the saved glow again. */
+function restoreSavedGlow(view, state) {
+    const saved = state.savedGlow;
+    if (saved && (saved.enabled !== glowField(view).checked || saved.accent !== accentField(view).value)) {
+        showGlow(view, state, saved.enabled, saved.accent);
+    }
+}
+
+function addGlowPreview(view, state) {
+    glowField(view).addEventListener('change', () => showGlowChoice(view, state));
+    accentField(view).addEventListener('input', () => showGlowChoice(view, state));
+    view.addEventListener('viewbeforehide', () => restoreSavedGlow(view, state));
 }
 
 /* ---------- page wiring ---------- */
@@ -550,25 +690,115 @@ function addTilePreview(view, state) {
  * language into <html lang>.
  */
 function createState(view) {
-    const state = { avatars: [], dragIndex: -1, imageUrls: new Map(), previewTicket: 0, strings: null };
+    const state = {
+        avatars: [],
+        dragIndex: -1,
+        glowTicket: 0,
+        imageUrls: new Map(),
+        previewTicket: 0,
+        savedGlow: null,
+        strings: null,
+    };
     const lang = () => view.ownerDocument.documentElement.lang;
     state.text = (key, args) => translate(state.strings ?? {}, lang(), key, args);
     state.language = () => pickLanguage(lang(), Object.keys(state.strings ?? {}));
     return state;
 }
 
-/** Puts the default accent back into the colour field; like every other field, Save applies it. */
-function addAccentReset(view, state) {
-    view.querySelector('#ambientDarkAccentReset').addEventListener('click', () => {
-        view.querySelector('#ambientDarkAccent').value = DEFAULT_ACCENT;
-        updateTilePreview(view, state);
+/* ---------- accent swatches ---------- */
+
+/**
+ * Adds a swatch for each preset before "Custom". The colour field behind "Custom" (the browser's colour picker) holds
+ * the colour that Save stores: a preset writes its colour into it and tells it as the picker does, with an "input"
+ * event, so the swatches, the tile preview and the glow follow every new colour the same way. Like every other field,
+ * Save applies it.
+ */
+function addAccentSwatches(view) {
+    const input = accentField(view);
+    const custom = view.querySelector('.ambientdark-swatch-custom');
+    for (const preset of ACCENT_PRESETS) {
+        const swatch = createSwatch(preset);
+        swatch.addEventListener('click', () => {
+            input.value = preset.colour;
+            input.dispatchEvent(new input.ownerDocument.defaultView.Event('input'));
+        });
+        custom.before(swatch);
+    }
+    input.addEventListener('input', () => showAccentChoice(view));
+}
+
+function createSwatch(preset) {
+    const swatch = document.createElement('button');
+    swatch.type = 'button';
+    swatch.className = 'ambientdark-swatch';
+    swatch.dataset.accent = preset.colour;
+    swatch.style.setProperty('--ambientdark-swatch', preset.colour);
+    swatch.style.setProperty('--ambientdark-swatch-ink', swatchInk(preset.colour));
+    const dot = document.createElement('span');
+    dot.className = 'ambientdark-swatch-dot';
+    const name = document.createElement('span');
+    name.setAttribute('data-ambientdark-text', preset.key);
+    swatch.append(dot, name);
+    return swatch;
+}
+
+/**
+ * Marks the swatch of the colour field's colour: its preset, else "Custom", which then shows the colour. The sample
+ * under the swatches takes the colour too.
+ */
+function showAccentChoice(view) {
+    const colour = accentField(view).value;
+    const preset = presetOf(colour);
+    const sample = view.querySelector('#ambientDarkAccentSample');
+    sample.style.setProperty('--ambientdark-sample', colour);
+    sample.style.setProperty('--ambientdark-sample-ink', swatchInk(colour));
+    view.querySelectorAll('.ambientdark-swatch[data-accent]').forEach((swatch) => {
+        const chosen = swatch.dataset.accent === preset?.colour;
+        swatch.classList.toggle(SWATCH_CHOSEN_CLASS, chosen);
+        swatch.setAttribute('aria-pressed', String(chosen));
     });
+    const custom = view.querySelector('.ambientdark-swatch-custom');
+    custom.classList.toggle(SWATCH_CHOSEN_CLASS, !preset);
+    if (preset) {
+        custom.style.removeProperty('--ambientdark-swatch');
+    } else {
+        custom.style.setProperty('--ambientdark-swatch', colour);
+        custom.style.setProperty('--ambientdark-swatch-ink', swatchInk(colour));
+    }
+}
+
+/* ---------- tile design buttons ---------- */
+
+/** The design buttons: each writes its design into the saved field and shows it in the preview. */
+function addDesignChoice(view, state) {
+    const field = view.querySelector('#ambientDarkTileDesign');
+    view.querySelectorAll(DESIGN_BUTTON).forEach((button) => button.addEventListener('click', () => {
+        field.value = button.dataset.design;
+        showDesignChoice(view);
+        updateTilePreview(view, state);
+    }));
+}
+
+/**
+ * Marks the button of the saved design. A design the buttons don't offer (none saved yet, or an older one) reads as
+ * the first, as the server reads it: the default.
+ */
+function showDesignChoice(view) {
+    const field = view.querySelector('#ambientDarkTileDesign');
+    const buttons = [...view.querySelectorAll(DESIGN_BUTTON)];
+    if (!buttons.some((button) => button.dataset.design === field.value)) {
+        field.value = buttons[0].dataset.design;
+    }
+    buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.design === field.value)));
 }
 
 async function onShow(view, state) {
     Dashboard.showLoadingMsg();
     try {
         await Promise.all([loadTexts(view, state), loadConfig(view)]);
+        rememberSavedGlow(view, state);
+        showAccentChoice(view);
+        showDesignChoice(view);
         await Promise.all([loadStatus(view, state), loadAvatars(view, state), updateTilePreview(view, state)]);
         Dashboard.hideLoadingMsg();
     } catch (error) {
@@ -580,6 +810,7 @@ async function onSave(view, state) {
     Dashboard.showLoadingMsg();
     try {
         await saveConfig(view);
+        rememberSavedGlow(view, state);
         await loadStatus(view, state);
     } catch (error) {
         showError(error, state);
@@ -593,7 +824,9 @@ export default function (view) {
         event.preventDefault();
         onSave(view, state);
     });
-    addAccentReset(view, state);
+    addAccentSwatches(view);
+    addDesignChoice(view, state);
     addTilePreview(view, state);
+    addGlowPreview(view, state);
     addDropzone(view, state);
 }

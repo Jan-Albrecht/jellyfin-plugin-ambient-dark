@@ -10,7 +10,7 @@ const PAGE = 'Configuration/configPage.html';
 /** A key as the scripts name it: quoted, in one of the groups the strings files use. */
 const KEY_IN_SCRIPT = /'((?:panel|avatar|settings|repository|errors)\.[\w.]+)'/g;
 /** A key as the settings page names it, in the attribute that says where its text goes. */
-const KEY_IN_PAGE = /data-ambientdark-(?:text|html|title|select-label)="([\w.]+)"/g;
+const KEY_IN_PAGE = /data-ambientdark-(?:text|html|title)="([\w.]+)"/g;
 /** A key whose text the settings page writes as markup. */
 const MARKUP_KEY_IN_PAGE = /data-ambientdark-html="([\w.]+)"/g;
 /** The only markup a text may hold, and only one the page writes as markup. */

@@ -20,6 +20,10 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
 {
     private const string IconResource = "img.ambient-dark-icon.svg";
     private const string IconDataUriPrefix = "data:image/svg+xml;base64,";
+    private const string AmbientGlowFile = "13-ambient-glow.css";
+
+    /// <summary>The elements the glow section paints: the glow preview declares its colours on them.</summary>
+    private const string GlowElements = ".backgroundContainer, #loginPage, .loginPage";
 
     /// <summary>Used when the accent setting is not a <c>#RRGGBB</c> colour.</summary>
     private static readonly Lazy<AccentPalette> DefaultPalette =
@@ -58,7 +62,7 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
         new("12-alpha-highlight.css", c => c.EnableAlphaHighlight),
         new("12-avatar-gallery.css", c => c.EnableAvatarGallery),
         new("12-hide-own-avatar-upload.css", c => !c.AllowOwnUploads),
-        new("13-ambient-glow.css", c => c.EnableAmbientGlow),
+        new(AmbientGlowFile, c => c.EnableAmbientGlow),
         new("14-card-hover.css", _ => true),
     ];
 
@@ -116,6 +120,18 @@ public sealed class ThemeBuilder(ILibraryCoverSource coverSource)
             EnableSmallTiles = true,
         };
         return Assemble(Sections.Where(s => s.InTilePreview && s.IsEnabled(config)), config, [], string.Empty);
+    }
+
+    /// <summary>
+    /// The glow section in an accent that is not saved yet, for the settings page: it shows the glow switch on the page
+    /// behind it. The colours the section reads are declared on the elements it paints, as theme.css declares only
+    /// the ones its own sections read. An accent that is not <c>#RRGGBB</c> gives the default.
+    /// </summary>
+    public static string BuildGlowPreview(string? accent)
+    {
+        var palette = AccentPalette.Create(accent) ?? DefaultPalette.Value;
+        var css = EmbeddedResources.ReadText("css." + AmbientGlowFile);
+        return $"{GlowElements} {{\n{ThemeColours.Declarations(palette, css)}}}\n{css}";
     }
 
     private static Func<PluginConfiguration, bool> LibraryTiles(string design) =>

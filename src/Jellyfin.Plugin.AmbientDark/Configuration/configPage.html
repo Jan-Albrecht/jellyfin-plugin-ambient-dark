@@ -6,15 +6,93 @@
 </head>
 <body>
     <div id="ambientDarkConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
-         data-require="emby-input,emby-button,emby-checkbox,emby-select,emby-textarea" data-controller="__plugin/AmbientDarkConfigJs">
+         data-require="emby-button,emby-textarea" data-controller="__plugin/AmbientDarkConfigJs">
         <style>
-            #ambientDarkConfigPage .ambientdark-status { display: grid; grid-template-columns: max-content 1fr; gap: .5em 1.2em; margin: 0 0 1em; }
-            #ambientDarkConfigPage .ambientdark-status dt { opacity: .7; }
+            /* Every setting is a row: its name and a one-line hint on the left, the control on the right; a narrow
+               page puts the name above the control. A row with a switch is its label: a click anywhere toggles it. */
+            #ambientDarkConfigPage .verticalSection { container-type: inline-size; }
+            #ambientDarkConfigPage .ambientdark-row { display: grid; grid-template-columns: minmax(0, min(20em, 45%)) minmax(0, 1fr); align-items: center; gap: .6em 2em; padding: 1em 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+            #ambientDarkConfigPage .ambientdark-row:last-child { border-bottom: 0; }
+            #ambientDarkConfigPage label.ambientdark-row { cursor: pointer; }
+            #ambientDarkConfigPage .ambientdark-row-top { align-items: start; }
+            #ambientDarkConfigPage .ambientdark-row-name { display: block; font-weight: 600; }
+            #ambientDarkConfigPage .ambientdark-row-hint { display: block; margin-top: .2em; font-size: .88em; opacity: .65; }
+            #ambientDarkConfigPage .ambientdark-row-control { display: flex; flex-wrap: wrap; align-items: center; gap: .9em 1.4em; }
+            #ambientDarkConfigPage .ambientdark-row-control > .emby-textarea, #ambientDarkConfigPage .ambientdark-row-control > .ambientdark-dropzone { flex: 1 1 100%; }
+            @container (max-width: 40em) { #ambientDarkConfigPage .ambientdark-row { grid-template-columns: minmax(0, 1fr); } }
+            /* A switch for an on/off setting, in Jellyfin's primary colour (the accent while the theme is on). */
+            #ambientDarkConfigPage .ambientdark-switch { appearance: none; position: relative; flex: none; width: 2.75em; height: 1.5em; margin: 0; border-radius: 999px; background: rgba(255,255,255,.2); cursor: pointer; transition: background-color .15s; }
+            #ambientDarkConfigPage .ambientdark-switch::before { content: ""; position: absolute; top: .2em; left: .2em; width: 1.1em; height: 1.1em; border-radius: 50%; background: #fff; transition: translate .15s; }
+            #ambientDarkConfigPage .ambientdark-switch:checked { background: var(--jf-palette-primary-main, #00a4dc); }
+            #ambientDarkConfigPage .ambientdark-switch:checked::before { translate: 1.25em 0; }
+            #ambientDarkConfigPage .ambientdark-switch:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+            #ambientDarkConfigPage .ambientdark-switch-label { display: inline-flex; align-items: center; gap: .7em; cursor: pointer; }
+            #ambientDarkConfigPage .ambientdark-names { display: flex; flex-wrap: wrap; gap: .6em; }
+            #ambientDarkConfigPage .ambientdark-names .emby-input { width: 11em; }
+            /* The tile design: three buttons, the chosen one filled. */
+            #ambientDarkConfigPage .ambientdark-segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.07); }
+            #ambientDarkConfigPage .ambientdark-segment { min-height: 2.6em; padding: 0 1.2em; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: .75; cursor: pointer; }
+            #ambientDarkConfigPage .ambientdark-segment:hover { opacity: 1; }
+            #ambientDarkConfigPage .ambientdark-segment[aria-pressed="true"] { background: var(--jf-palette-primary-main, #00a4dc); color: var(--jf-palette-primary-contrastText, #fff); font-weight: 600; opacity: 1; }
+            #ambientDarkConfigPage .ambientdark-segment:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+            /* Branding: its rows, then the preview under them. */
+            #ambientDarkConfigPage .ambientdark-branding { display: grid; gap: 2em; }
+            #ambientDarkConfigPage .ambientdark-preview { display: grid; gap: .9em; padding: 1em; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: rgba(0,0,0,.18); }
+            #ambientDarkConfigPage .ambientdark-preview .fieldDescription:empty { display: none; }
+            /* The status: the same columns as the rows. */
+            #ambientDarkConfigPage .ambientdark-status { display: grid; grid-template-columns: minmax(0, min(20em, 45%)) minmax(0, 1fr); gap: .7em 2em; margin: 0 0 1em; }
+            #ambientDarkConfigPage .ambientdark-status dt { font-weight: 600; }
             #ambientDarkConfigPage .ambientdark-status dd { margin: 0; }
             #ambientDarkConfigPage .ambientdark-status a, #ambientDarkConfigPage .ambientdark-status a:visited { color: var(--jf-palette-primary-main); }
-            #ambientDarkConfigPage .ambientdark-accent-row { display: flex; align-items: center; gap: 1em; }
-            #ambientDarkConfigPage .ambientdark-tile-preview { display: block; width: 100%; max-width: 760px; height: 300px; margin: .5em 0 0; border: 0; border-radius: 12px; }
-            #ambientDarkConfigPage .ambientdark-dropzone { display: block; padding: 1.4em; border: 2px dashed rgba(255,255,255,.2); border-radius: 12px; text-align: center; cursor: pointer; }
+            #ambientDarkConfigPage .ambientdark-swatches { display: flex; flex-wrap: wrap; gap: 1.1em 1.4em; }
+            #ambientDarkConfigPage .ambientdark-swatch { position: relative; display: grid; justify-items: center; gap: .5em; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: .9em; cursor: pointer; }
+            #ambientDarkConfigPage .ambientdark-swatch > span:last-child { opacity: .7; }
+            #ambientDarkConfigPage .ambientdark-swatch:hover > span:last-child, #ambientDarkConfigPage .ambientdark-swatch-chosen > span:last-child { opacity: 1; }
+            #ambientDarkConfigPage .ambientdark-swatch-dot { position: relative; width: 2.6em; height: 2.6em; border-radius: 50%; background: var(--ambientdark-swatch); box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+            #ambientDarkConfigPage .ambientdark-swatch-chosen .ambientdark-swatch-dot { outline: 2px solid color-mix(in srgb, var(--ambientdark-swatch) 70%, #fff); outline-offset: 3px; }
+            #ambientDarkConfigPage .ambientdark-swatch-chosen .ambientdark-swatch-dot::after { content: ""; position: absolute; inset: 0; margin: auto; width: 1.1em; height: 1.1em; background: var(--ambientdark-swatch-ink); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center / contain no-repeat; }
+            #ambientDarkConfigPage .ambientdark-swatch:focus-visible .ambientdark-swatch-dot, #ambientDarkConfigPage .ambientdark-swatch-custom input:focus-visible ~ .ambientdark-swatch-dot { outline: 2px solid currentColor; outline-offset: 3px; }
+            /* "Custom": a colour wheel; once chosen, its colour in the middle with the wheel as a ring around it. */
+            #ambientDarkConfigPage .ambientdark-swatch-custom { --ambientdark-swatch: transparent; }
+            #ambientDarkConfigPage .ambientdark-swatch-custom .ambientdark-swatch-dot { background: radial-gradient(circle, var(--ambientdark-swatch) 0 58%, transparent 60%), conic-gradient(#ff5b5b, #ffd35b, #6bff7b, #5bd8ff, #7b6bff, #ff5bd8, #ff5b5b); }
+            /* The browser's colour field lies invisibly over the swatch, so a click or a key opens its picker. */
+            #ambientDarkConfigPage .ambientdark-swatch-custom input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+            /* The sample under the swatches: the chosen colour on buttons, a card and a music row, as the theme uses it. */
+            /* In the preview: buttons and the card side by side, the music row under them. */
+            #ambientDarkConfigPage .ambientdark-sample { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .9em; }
+            #ambientDarkConfigPage .ambientdark-sample-box:last-child { grid-column: 1 / -1; }
+            #ambientDarkConfigPage .ambientdark-sample-box { display: grid; align-content: start; gap: .7em; padding: .8em 1em 1em; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.035); font-size: .9em; }
+            #ambientDarkConfigPage .ambientdark-sample-title { font-size: .72em; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; opacity: .55; }
+            #ambientDarkConfigPage .ambientdark-sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45em; }
+            #ambientDarkConfigPage .ambientdark-sample-play { display: inline-flex; align-items: center; gap: .4em; padding: .45em 1.1em .45em .9em; border-radius: 999px; background: var(--ambientdark-sample); color: var(--ambientdark-sample-ink); font-weight: 600; box-shadow: 0 6px 18px -8px var(--ambientdark-sample); }
+            #ambientDarkConfigPage .ambientdark-sample svg { width: 1.15em; height: 1.15em; fill: currentColor; }
+            #ambientDarkConfigPage .ambientdark-sample-round { display: inline-grid; place-items: center; width: 2.2em; height: 2.2em; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); }
+            #ambientDarkConfigPage .ambientdark-sample-chip { padding: .12em .6em; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); font-size: .85em; }
+            #ambientDarkConfigPage .ambientdark-sample-star { color: var(--ambientdark-sample); }
+            #ambientDarkConfigPage .ambientdark-sample-tabs { display: inline-flex; justify-self: start; gap: .2em; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.06); font-size: .85em; }
+            #ambientDarkConfigPage .ambientdark-sample-tabs span { padding: .3em 1em; border-radius: 999px; }
+            #ambientDarkConfigPage .ambientdark-sample-tabs span:first-child { background: var(--ambientdark-sample); color: var(--ambientdark-sample-ink); font-weight: 600; }
+            /* The card as it looks while pointed at: the accent ring, the badge, the progress and the title in the accent. */
+            #ambientDarkConfigPage .ambientdark-sample-poster { position: relative; width: 5.4em; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, #3e5566, #1a2027 70%); box-shadow: 0 14px 28px -14px rgba(0,0,0,.75), 0 0 0 2px var(--ambientdark-sample); }
+            #ambientDarkConfigPage .ambientdark-sample-badge { position: absolute; top: .35em; right: .35em; padding: .1em .5em; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ambientdark-sample) 45%, transparent); background: rgba(10,10,12,.72); color: var(--ambientdark-sample); font-size: .75em; font-weight: 700; }
+            #ambientDarkConfigPage .ambientdark-sample-progress { position: absolute; inset: auto .45em .45em; height: 4px; border-radius: 4px; background: rgba(127,127,127,.45); }
+            #ambientDarkConfigPage .ambientdark-sample-progress::before { content: ""; display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--ambientdark-sample); }
+            #ambientDarkConfigPage .ambientdark-sample-card-title { color: var(--ambientdark-sample); font-weight: 600; }
+            #ambientDarkConfigPage .ambientdark-sample-track { display: grid; grid-template-columns: 1.4em 1fr auto; align-items: center; gap: .7em; padding: .5em .7em; border-radius: 8px; background: color-mix(in srgb, var(--ambientdark-sample) 10%, transparent); box-shadow: inset 3px 0 0 var(--ambientdark-sample); }
+            #ambientDarkConfigPage .ambientdark-sample-track strong { display: block; color: var(--ambientdark-sample); font-weight: 600; }
+            #ambientDarkConfigPage .ambientdark-sample-track small { opacity: .65; font-size: .8em; }
+            #ambientDarkConfigPage .ambientdark-sample-bars { display: flex; align-items: flex-end; gap: 2px; height: 1em; }
+            #ambientDarkConfigPage .ambientdark-sample-bars i { width: 3px; height: 100%; border-radius: 1px; background: var(--ambientdark-sample); animation: ambientdark-sample-bar 1s ease-in-out infinite alternate; }
+            #ambientDarkConfigPage .ambientdark-sample-bars i:nth-child(2) { animation-delay: -.4s; } #ambientDarkConfigPage .ambientdark-sample-bars i:nth-child(3) { animation-delay: -.7s; }
+            @keyframes ambientdark-sample-bar { from { height: 30%; } to { height: 100%; } }
+            @media (prefers-reduced-motion: reduce) { #ambientDarkConfigPage .ambientdark-sample-bars i { animation: none; } #ambientDarkConfigPage .ambientdark-switch, #ambientDarkConfigPage .ambientdark-switch::before { transition: none; } }
+            #ambientDarkConfigPage .ambientdark-sample-seek { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8em; font-size: .8em; }
+            #ambientDarkConfigPage .ambientdark-sample-seek > span { opacity: .65; }
+            #ambientDarkConfigPage .ambientdark-sample-seek > i { position: relative; height: 3px; border-radius: 999px; background: linear-gradient(var(--ambientdark-sample), var(--ambientdark-sample)) 0 / 40% 100% no-repeat, rgba(255,255,255,.12); }
+            #ambientDarkConfigPage .ambientdark-sample-seek > i::after { content: ""; position: absolute; left: 40%; top: 50%; width: .8em; height: .8em; border-radius: 50%; background: var(--ambientdark-sample); translate: -50% -50%; }
+            /* The preview is a 70% miniature of tiles laid out 760px wide (TILE_PREVIEW_SCALE and _WIDTH in configPage.js). */
+            #ambientDarkConfigPage .ambientdark-tile-preview { display: block; width: 100%; max-width: 532px; height: 210px; border: 0; border-radius: 12px; }
+            #ambientDarkConfigPage .ambientdark-dropzone { display: block; padding: 1.2em; border: 2px dashed rgba(255,255,255,.2); border-radius: 12px; text-align: center; cursor: pointer; }
             #ambientDarkConfigPage .ambientdark-dropzone.ambientdark-dragover { border-color: var(--jf-palette-primary-main); background: rgb(var(--jf-palette-primary-mainChannel) / .06); }
             #ambientDarkConfigPage .ambientdark-dropzone input { display: none; }
             #ambientDarkConfigPage .ambientdark-admin-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; margin: 1em 0; }
@@ -45,119 +123,190 @@
                             <dt data-ambientdark-text="settings.status.repository"></dt><dd id="ambientDarkStatusRepository">…</dd>
                         </dl>
                         <p id="ambientDarkStatusReason" class="fieldDescription"></p>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="InjectIntoIndexHtml">
-                                <span data-ambientdark-text="settings.injectIntoIndexHtml"></span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.injectIntoIndexHtml.description"></div>
+                        <div class="ambientdark-rows">
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.injectIntoIndexHtml"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.injectIntoIndexHtml.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="InjectIntoIndexHtml"></span>
+                        </label>
                         </div>
                     </div>
 
+                    <!-- Branding: the rows, then the preview under them, so a colour or design picked in the rows shows on
+                         the tiles and the sample at once. -->
                     <div class="verticalSection">
                         <h3 class="sectionTitle" data-ambientdark-text="settings.branding"></h3>
-                        <div class="checkboxContainer">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="EnableLogo">
-                                <span data-ambientdark-text="settings.enableLogo"></span>
-                            </label>
-                        </div>
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="ambientDarkBrandFirst" data-ambientdark-text="settings.brandFirst"></label>
-                            <input is="emby-input" type="text" id="ambientDarkBrandFirst" data-config="BrandFirst" maxlength="30">
-                        </div>
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="ambientDarkBrandSecond" data-ambientdark-text="settings.brandSecond"></label>
-                            <input is="emby-input" type="text" id="ambientDarkBrandSecond" data-config="BrandSecond" maxlength="30">
-                        </div>
-                        <div class="inputContainer">
-                            <label class="inputLabel" for="ambientDarkAccent" data-ambientdark-text="settings.accent"></label>
-                            <div class="ambientdark-accent-row">
-                                <input type="color" id="ambientDarkAccent" data-config="AccentColor">
-                                <button is="emby-button" type="button" id="ambientDarkAccentReset" class="raised emby-button">
-                                    <span data-ambientdark-text="settings.accent.reset"></span>
-                                </button>
+                        <div class="ambientdark-branding">
+                            <div class="ambientdark-rows">
+                                <div class="ambientdark-row">
+                                    <span>
+                                        <span class="ambientdark-row-name" data-ambientdark-text="settings.logo"></span>
+                                        <span class="ambientdark-row-hint" data-ambientdark-text="settings.logo.description"></span>
+                                    </span>
+                                    <span class="ambientdark-row-control">
+                                        <label class="ambientdark-switch-label"><input type="checkbox" class="ambientdark-switch" data-config="EnableLogo"><span data-ambientdark-text="settings.enableLogo"></span></label>
+                                        <span class="ambientdark-names">
+                                            <input type="text" class="emby-input" id="ambientDarkBrandFirst" data-config="BrandFirst" maxlength="30" data-ambientdark-title="settings.brandFirst">
+                                            <input type="text" class="emby-input" id="ambientDarkBrandSecond" data-config="BrandSecond" maxlength="30" data-ambientdark-title="settings.brandSecond">
+                                        </span>
+                                    </span>
+                                </div>
+                                <div class="ambientdark-row">
+                                    <span>
+                                        <span class="ambientdark-row-name" id="ambientDarkAccentLabel" data-ambientdark-text="settings.accent"></span>
+                                        <span class="ambientdark-row-hint" data-ambientdark-text="settings.accent.description"></span>
+                                    </span>
+                                    <span class="ambientdark-row-control">
+                                        <!-- configPage.js adds a swatch for each preset (ACCENT_PRESETS) before "Custom". -->
+                                        <span class="ambientdark-swatches" role="group" aria-labelledby="ambientDarkAccentLabel">
+                                            <label class="ambientdark-swatch ambientdark-swatch-custom">
+                                                <input type="color" id="ambientDarkAccent" data-config="AccentColor">
+                                                <span class="ambientdark-swatch-dot"></span>
+                                                <span data-ambientdark-text="settings.accent.custom"></span>
+                                            </label>
+                                        </span>
+                                    </span>
+                                </div>
+                                <div class="ambientdark-row">
+                                    <span>
+                                        <span class="ambientdark-row-name" id="ambientDarkTileDesignLabel" data-ambientdark-text="settings.tileDesign"></span>
+                                        <span class="ambientdark-row-hint" data-ambientdark-text="settings.tileDesign.description"></span>
+                                    </span>
+                                    <span class="ambientdark-row-control">
+                                        <!-- The buttons write the design into the hidden field, which is saved; one the server
+                                             doesn't know reads as the first (configPage.js). -->
+                                        <input type="hidden" id="ambientDarkTileDesign" data-config="LibraryTileDesign">
+                                        <span class="ambientdark-segments" role="group" aria-labelledby="ambientDarkTileDesignLabel">
+                                            <button type="button" class="ambientdark-segment" data-design="Glow" data-ambientdark-text="settings.tileDesign.glow"></button>
+                                            <button type="button" class="ambientdark-segment" data-design="Cinema">Cinema</button>
+                                            <button type="button" class="ambientdark-segment" data-design="LightStreak">Light Streak</button>
+                                        </span>
+                                    </span>
+                                </div>
                             </div>
-                            <div class="fieldDescription" data-ambientdark-text="settings.accent.description"></div>
+                            <div class="ambientdark-preview">
+                                <div class="ambientdark-sample-title" data-ambientdark-text="settings.preview"></div>
+                                <iframe id="ambientDarkTilePreview" class="ambientdark-tile-preview" data-ambientdark-title="settings.tileDesign.preview" sandbox="allow-same-origin"></iframe>
+                                <p id="ambientDarkTilePreviewMessage" class="fieldDescription"></p>
+                                <!-- A sample of the chosen colour (configPage.js sets it); the theme itself shows it everywhere after saving. -->
+                                <div class="ambientdark-sample" id="ambientDarkAccentSample" aria-hidden="true">
+                                    <div class="ambientdark-sample-box">
+                                        <div class="ambientdark-sample-title" data-ambientdark-text="settings.accent.sample.buttons"></div>
+                                        <div class="ambientdark-sample-row">
+                                            <span class="ambientdark-sample-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span data-ambientdark-text="settings.accent.sample.play"></span></span>
+                                            <span class="ambientdark-sample-round"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg></span>
+                                            <span class="ambientdark-sample-round"><svg viewBox="0 0 24 24"><path d="m12 21.35-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></svg></span>
+                                            <span class="ambientdark-sample-round"><svg viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4m0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4m0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg></span>
+                                        </div>
+                                        <div class="ambientdark-sample-row">
+                                            <span class="ambientdark-sample-chip">2024</span>
+                                            <span class="ambientdark-sample-chip">4K</span>
+                                            <span class="ambientdark-sample-chip"><span class="ambientdark-sample-star">★</span> 8.4</span>
+                                        </div>
+                                        <div class="ambientdark-sample-tabs">
+                                            <span data-ambientdark-text="panel.tab.credits"></span>
+                                            <span data-ambientdark-text="panel.tab.info"></span>
+                                        </div>
+                                    </div>
+                                    <div class="ambientdark-sample-box">
+                                        <div class="ambientdark-sample-title" data-ambientdark-text="settings.accent.sample.card"></div>
+                                        <div class="ambientdark-sample-poster"><span class="ambientdark-sample-badge">3</span><span class="ambientdark-sample-progress"></span></div>
+                                        <div class="ambientdark-sample-card-title">Blue Hour</div>
+                                    </div>
+                                    <div class="ambientdark-sample-box">
+                                        <div class="ambientdark-sample-title" data-ambientdark-text="settings.accent.sample.music"></div>
+                                        <div class="ambientdark-sample-track">
+                                            <span class="ambientdark-sample-bars"><i></i><i></i><i></i></span>
+                                            <span><strong>Saltwater Radio</strong><small>Marrow Coast</small></span>
+                                            <small>5:06</small>
+                                        </div>
+                                        <div class="ambientdark-sample-seek"><span>1:47</span><i></i><span>4:18</span></div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <div class="verticalSection">
                         <h3 class="sectionTitle" data-ambientdark-text="settings.look"></h3>
-                        <div class="checkboxContainer">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="EnableLoginLayout">
-                                <span data-ambientdark-text="settings.loginLayout"></span>
-                            </label>
-                        </div>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="EnableLibraryTiles">
-                                <span data-ambientdark-text="settings.libraryTiles"></span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.libraryTiles.description"></div>
-                        </div>
-                        <div class="checkboxContainer">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="EnableSmallTiles">
-                                <span data-ambientdark-text="settings.smallTiles"></span>
-                            </label>
-                        </div>
-                        <!-- emby-select adds the label (from "label", which configPage.js writes), its classes and the arrow
-                             itself; it skips all of that if the select already has the class emby-select. -->
-                        <div class="selectContainer">
-                            <select is="emby-select" id="ambientDarkTileDesign" data-config="LibraryTileDesign" data-ambientdark-select-label="settings.tileDesign">
-                                <option value="Glow" data-ambientdark-text="settings.tileDesign.glow"></option>
-                                <option value="Cinema">Cinema</option>
-                                <option value="LightStreak">Light Streak</option>
-                            </select>
-                            <div class="fieldDescription" data-ambientdark-text="settings.tileDesign.description"></div>
-                        </div>
-                        <iframe id="ambientDarkTilePreview" class="ambientdark-tile-preview" data-ambientdark-title="settings.tileDesign.preview" sandbox="allow-same-origin"></iframe>
-                        <p id="ambientDarkTilePreviewMessage" class="fieldDescription"></p>
-                        <div class="checkboxContainer">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="EnableAmbientGlow">
-                                <span data-ambientdark-text="settings.ambientGlow"></span>
-                            </label>
-                        </div>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="HideExtraDetailButtons">
-                                <span data-ambientdark-text="settings.hideExtraDetailButtons"></span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.hideExtraDetailButtons.description"></div>
-                        </div>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="HideTrailerButton">
-                                <span data-ambientdark-text="settings.hideTrailerButton"></span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.hideTrailerButton.description"></div>
+                        <div class="ambientdark-rows">
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.loginLayout"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.loginLayout.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="EnableLoginLayout"></span>
+                        </label>
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.libraryTiles"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.libraryTiles.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="EnableLibraryTiles"></span>
+                        </label>
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.smallTiles"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.smallTiles.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="EnableSmallTiles"></span>
+                        </label>
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.ambientGlow"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.ambientGlow.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="EnableAmbientGlow"></span>
+                        </label>
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.hideExtraDetailButtons"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.hideExtraDetailButtons.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="HideExtraDetailButtons"></span>
+                        </label>
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.hideTrailerButton"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.hideTrailerButton.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="HideTrailerButton"></span>
+                        </label>
                         </div>
                     </div>
 
                     <div class="verticalSection">
                         <h3 class="sectionTitle" data-ambientdark-text="settings.avatars"></h3>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="EnableAvatarGallery">
-                                <span data-ambientdark-text="settings.avatarGallery"></span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.avatarGallery.description"></div>
-                        </div>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="AllowOwnUploads">
-                                <span data-ambientdark-text="settings.ownUploads"></span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.ownUploads.description"></div>
-                        </div>
-                        <label class="ambientdark-dropzone" id="ambientDarkDropzone">
-                            <input type="file" id="ambientDarkAvatarFiles" accept="image/png,image/jpeg,image/webp" multiple>
-                            <span data-ambientdark-text="settings.avatars.dropzone"></span>
+                        <div class="ambientdark-rows">
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.avatarGallery"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.avatarGallery.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="EnableAvatarGallery"></span>
                         </label>
-                        <div class="fieldDescription" data-ambientdark-html="settings.avatars.groups"></div>
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.ownUploads"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.ownUploads.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="AllowOwnUploads"></span>
+                        </label>
+                            <div class="ambientdark-row">
+                                <span>
+                                    <span class="ambientdark-row-name" data-ambientdark-text="settings.avatars.add"></span>
+                                    <span class="ambientdark-row-hint" data-ambientdark-html="settings.avatars.groups"></span>
+                                </span>
+                                <span class="ambientdark-row-control">
+                                    <label class="ambientdark-dropzone" id="ambientDarkDropzone">
+                                        <input type="file" id="ambientDarkAvatarFiles" accept="image/png,image/jpeg,image/webp" multiple>
+                                        <span data-ambientdark-text="settings.avatars.dropzone"></span>
+                                    </label>
+                                </span>
+                            </div>
+                        </div>
                         <p id="ambientDarkAvatarMessage" class="fieldDescription"></p>
                         <div id="ambientDarkAvatarGrid"></div>
                         <div class="fieldDescription" data-ambientdark-text="settings.avatars.order"></div>
@@ -166,33 +315,37 @@
                     <div class="verticalSection">
                         <h3 class="sectionTitle" data-ambientdark-text="settings.extras"></h3>
                         <p class="fieldDescription" data-ambientdark-text="settings.extras.description"></p>
-                        <div class="checkboxContainer">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="EnableAlphaHighlight">
-                                <span data-ambientdark-text="settings.alphaHighlight"></span>
-                            </label>
-                        </div>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="AlphaClickJumps">
-                                <span data-ambientdark-text="settings.alphaClickJumps"></span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.alphaClickJumps.description"></div>
-                        </div>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input is="emby-checkbox" type="checkbox" data-config="ForceNoPagination">
-                                <span data-ambientdark-text="settings.noPagination"></span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription" data-ambientdark-text="settings.noPagination.description"></div>
-                        </div>
-                    </div>
-
-                    <div class="verticalSection">
-                        <h3 class="sectionTitle" data-ambientdark-text="settings.extraCss"></h3>
-                        <div class="inputContainer">
-                            <textarea is="emby-textarea" class="emby-textarea" id="ambientDarkExtraCss" data-config="ExtraCss" rows="8" spellcheck="false"></textarea>
-                            <div class="fieldDescription" data-ambientdark-text="settings.extraCss.description"></div>
+                        <div class="ambientdark-rows">
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.alphaHighlight"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.alphaHighlight.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="EnableAlphaHighlight"></span>
+                        </label>
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.alphaClickJumps"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.alphaClickJumps.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="AlphaClickJumps"></span>
+                        </label>
+                        <label class="ambientdark-row">
+                            <span>
+                                <span class="ambientdark-row-name" data-ambientdark-text="settings.noPagination"></span>
+                                <span class="ambientdark-row-hint" data-ambientdark-text="settings.noPagination.description"></span>
+                            </span>
+                            <span class="ambientdark-row-control"><input type="checkbox" class="ambientdark-switch" data-config="ForceNoPagination"></span>
+                        </label>
+                            <div class="ambientdark-row ambientdark-row-top">
+                                <label for="ambientDarkExtraCss">
+                                    <span class="ambientdark-row-name" data-ambientdark-text="settings.extraCss"></span>
+                                    <span class="ambientdark-row-hint" data-ambientdark-text="settings.extraCss.description"></span>
+                                </label>
+                                <span class="ambientdark-row-control">
+                                    <textarea is="emby-textarea" class="emby-textarea" id="ambientDarkExtraCss" data-config="ExtraCss" rows="8" spellcheck="false"></textarea>
+                                </span>
+                            </div>
                         </div>
                     </div>
 
