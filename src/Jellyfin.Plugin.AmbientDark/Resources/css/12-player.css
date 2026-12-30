@@ -41,12 +41,16 @@
   --t-player-osd-height: 128px;
   /* and at least this far below the top bar's buttons */
   --t-player-info-top-gap: 24px;
-  --t-player-info-width: 740px;
-  --t-player-overview-width: 640px;
+  /* the paused info grows with the window: its sizes are in em of this text size, 16px up to a 1920px wide window,
+     beyond it 1/120 of the width, so the info's 48em stay 40% of the window */
+  --t-player-info-text: max(16px, 100vw / 120);
+  --t-player-info-width: 48em;
+  --t-player-overview-width: 40em;
   --t-player-overview-lines: 3;
-  --t-player-title-size: 56px;
-  --t-player-episode-size: 18px;
-  --t-player-episode-line: 24px;
+  --t-player-title-size: 3.5em;
+  --t-player-episode-size: 1.125em;
+  /* of the episode's own size: 24px at 18px, 20px at 15px */
+  --t-player-episode-line: calc(4 / 3);
   /* Jellyfin's Playback Info panel against its own size: text, gaps and close button are in em, so all grow together */
   --t-player-stats-size: 130%;
   /* the volume pill: the mute button and an 84px slider; the bar's grid gives it a column this wide */
@@ -163,10 +167,11 @@
   display: none;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 14px;
+  gap: 0.875em;
   margin: 0;
   overflow: hidden;
   container: ambientdark-player-info / size;
+  font-size: var(--t-player-info-text);
   color: var(--t-text);
   /* clicks go through to the player, which pauses and plays on a click */
   pointer-events: none;
@@ -209,20 +214,21 @@
 :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5em;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-chip {
   box-sizing: border-box;
-  height: 28px;
+  /* 28px tall with 12px at the sides at the info's 16px: in em of the chip's own 13px */
+  height: calc(28em / 13);
   display: inline-flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 calc(12em / 13);
   border: 1px solid var(--t-player-line);
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 0.8125em;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -231,7 +237,7 @@
   max-width: var(--t-player-overview-width);
   margin: 0;
   overflow: hidden;
-  font-size: 17px;
+  font-size: 1.0625em;
   line-height: 1.55;
   color: var(--t-muted);
   text-wrap: pretty;
@@ -240,24 +246,25 @@
   line-clamp: var(--t-player-overview-lines);
 }
 /*
-   The info's heights, from the sizes above: title lines 58.8px (56px at 1.05), an episode's line 24px, chips 28px,
-   overview lines 26.35px (17px at 1.55), 14px between the parts. All of it: 290.65px. Each query is the height the content
-   left has to have, rounded down to a quarter pixel; below it, the next part goes.
+   The info's heights at its 16px text: title lines 58.8px (56px at 1.05), an episode's line 24px, chips 28px, overview
+   lines 26.35px (17px at 1.55), 14px between the parts. All of it: 290.65px. Each query is the height the content left
+   has to have, rounded down to a quarter pixel, in em of the info's text size (a query's em is the container's), so
+   the queries grow with the info; below it, the next part goes.
 */
 @media (width > 760px) and (height > 600px) {
-  @container ambientdark-player-info (max-height: 290.5px) {
+  @container ambientdark-player-info (max-height: 18.15625em) {
     :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { -webkit-line-clamp: 2; line-clamp: 2; }
   }
-  @container ambientdark-player-info (max-height: 264.25px) {
+  @container ambientdark-player-info (max-height: 16.515625em) {
     :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { -webkit-line-clamp: 1; line-clamp: 1; }
   }
-  @container ambientdark-player-info (max-height: 237.75px) {
+  @container ambientdark-player-info (max-height: 14.859375em) {
     :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { display: none; }
   }
-  @container ambientdark-player-info (max-height: 197.5px) {
+  @container ambientdark-player-info (max-height: 12.34375em) {
     :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-title { -webkit-line-clamp: 1; line-clamp: 1; }
   }
-  @container ambientdark-player-info (max-height: 138.75px) {
+  @container ambientdark-player-info (max-height: 8.671875em) {
     :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-episode { display: none; }
   }
 }
@@ -806,15 +813,12 @@
     --t-player-gap: 8px;
     --t-player-info-gap: 34px;
     --t-player-osd-height: 170px;
-    --t-player-title-size: 32px;
-    --t-player-episode-size: 15px;
-    --t-player-episode-line: 20px;
     --t-player-float-bottom: 28px;
     --t-player-up-next-picture: 112px;
     --t-player-preview-height: 120px;
   }
-  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info { gap: 10px; }
-  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { display: none; }
+  /* the overview where a phone has the room (upright), smaller; the queries below take it out where it has not */
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { font-size: 0.9375em; line-height: 1.5; }
   /* the transport above the other buttons, both centred; no volume (phones have their own) and no label */
   :is(.layout-desktop, .layout-mobile) #videoOsdPage .videoOsdBottom .buttons.ambientdark-osd-buttons {
     grid-template-columns: minmax(0, 1fr);
@@ -844,25 +848,41 @@
     --t-player-top: 16px;
     --t-player-pad-bottom: 16px;
     --t-player-info-gap: 20px;
-    --t-player-title-size: 32px;
-    --t-player-episode-size: 15px;
-    --t-player-episode-line: 20px;
     --t-player-float-bottom: 24px;
     --t-player-preview-height: 120px;
   }
-  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info { gap: 10px; }
   :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { display: none; }
 }
-/* the smaller info of phones and short screens: title lines 33.6px (32px at 1.05), an episode's line 20px, chips 28px,
-   10px between: 135.2px */
+/* the smaller info of phones and short screens, at a fixed 16px text: title lines 33.6px (32px at 1.05), an episode's
+   line 20px, chips 28px, a phone's overview lines 22.5px (15px at 1.5, short screens have none), 10px between: 212.7px
+   with all of it. As above, what matters least goes first: overview lines, the title's second line, an episode's line,
+   then the chips, so the title is the last to go and never cut */
 @media (max-width: 760px), (max-height: 600px) {
   /* the Playback Info panel at Jellyfin's size: larger, it would cover most of the picture */
-  :is(.layout-desktop, .layout-mobile) { --t-player-stats-size: 100%; }
+  :is(.layout-desktop, .layout-mobile) {
+    --t-player-stats-size: 100%;
+    --t-player-info-text: 16px;
+    --t-player-title-size: 2em;
+    --t-player-episode-size: 0.9375em;
+  }
+  :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-info { gap: 0.625em; }
+  @container ambientdark-player-info (max-height: 212.5px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { -webkit-line-clamp: 2; line-clamp: 2; }
+  }
+  @container ambientdark-player-info (max-height: 190px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { -webkit-line-clamp: 1; line-clamp: 1; }
+  }
+  @container ambientdark-player-info (max-height: 167.5px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-overview { display: none; }
+  }
   @container ambientdark-player-info (max-height: 135px) {
     :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-title { -webkit-line-clamp: 1; line-clamp: 1; }
   }
   @container ambientdark-player-info (max-height: 101.5px) {
     :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-episode { display: none; }
+  }
+  @container ambientdark-player-info (max-height: 71.5px) {
+    :is(.layout-desktop, .layout-mobile) #videoOsdPage .ambientdark-player-chips { display: none; }
   }
 }
 
