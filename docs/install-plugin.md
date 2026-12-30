@@ -1,10 +1,12 @@
-# Installing Ambient Dark
+# Installing and uninstalling Ambient Dark
 
 Ambient Dark needs Jellyfin 12.1 or newer. There are two ways to install it:
 
 1. [From the Ambient Dark repository](#from-the-ambient-dark-repository): Jellyfin downloads it and shows new versions.
    Use this one unless you have a reason not to.
 2. [By hand](#by-hand): you unpack the release zip into Jellyfin's plugins folder yourself.
+
+To remove it again, see [Uninstall](#uninstall).
 
 ## From the Ambient Dark repository
 
@@ -13,7 +15,7 @@ Ambient Dark needs Jellyfin 12.1 or newer. There are two ways to install it:
    - Repository Name: `Ambient Dark`
    - Repository URL: `https://raw.githubusercontent.com/Jan-Albrecht/jellyfin-plugin-ambient-dark/main/manifest.json`
 
-   ![The New Repository dialog with the name Ambient Dark and the repository address](images/new-repository.png)
+   <img src="images/new-repository.png" alt="The New Repository dialog with the name Ambient Dark and the repository address" width="400">
 
 3. Go back to **Plugins**, choose **Available** and open **Ambient Dark**.
 4. Click **Install** and confirm.
@@ -99,7 +101,7 @@ lists only the installed version.
 
 Open **Dashboard → Plugins → Ambient Dark → Settings**. The status box at the top shows whether everything works:
 
-![Status box on the Ambient Dark settings page](images/status-box.png)
+<img src="images/status-box.png" alt="Status box on the Ambient Dark settings page" width="600">
 
 | Line | Good | If not |
 |---|---|---|
@@ -108,3 +110,16 @@ Open **Dashboard → Plugins → Ambient Dark → Settings**. The status box at 
 | Repository | "Listed …" | The line says what is missing and how to fix it. |
 
 Changes on the settings page take effect after saving and reloading the browser with Ctrl+Shift+R.
+
+## Uninstall
+
+Open **Dashboard → Plugins → Ambient Dark**, click **Uninstall** and restart Jellyfin. Ambient Dark removes what it
+added to Jellyfin: the theme block in `index.html` (if it had to write to that file), the `@import` line in
+Branding → Custom CSS (if it used one) and its repository entry "Ambient Dark (this server)".
+
+It leaves these in place:
+
+- the gallery pictures, in `plugins/configurations/AmbientDark` inside Jellyfin's data folder; delete that
+  folder if you don't need them any more;
+- the profile pictures users picked, which are normal Jellyfin profile pictures;
+- the "Ambient Dark" repository, if you added it; remove it under Manage Repositories.
