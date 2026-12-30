@@ -3,6 +3,23 @@
 One section per released version. When a version is released, its section becomes the changelog Jellyfin
 shows on the plugin page under "Revision History", so write it for people who use the plugin.
 
+## 1.4.0.0
+
+- **New settings page.** Every setting is a row with a short name, a one-line hint and a switch; a click
+  anywhere on the row turns it on or off. Extra CSS moved into the Extras section.
+- **Accent colour presets.** Pick one of six colours (violet, the default, cyan, teal, amber, orange and red)
+  or "Custom" for any colour of your own. The tile design is now three buttons: Glow, Cinema and Light Streak.
+- **Preview before saving.** Under the Branding settings, a preview shows your library tiles and a sample of
+  buttons, a card and a playing track in the chosen colour and design.
+- **Background glow, live.** Switching the background glow or picking another colour shows the result on the
+  page behind the settings at once. Leave the page without saving, and the saved look comes back.
+- **The paused info grows with the screen.** The title, details and overview shown while a video is paused
+  take 40% of the width on screens from 1920px up, instead of a fixed size. On phones the details make room
+  before the title gets cut off, and on a phone held upright the overview shows under the title.
+- The "Next track" button in the video player no longer shows on the last item of what is playing (the
+  show's last episode, or the season's last when you played a season), where it did nothing.
+- The settings page's texts are shorter, in English and German.
+
 ## 1.3.0.0
 
 - **New music pages.** Album, playlist and artist pages get the layout of the other detail pages. An album
